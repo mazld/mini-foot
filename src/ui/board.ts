@@ -39,7 +39,30 @@ export function initBoard(S: MatchState): void {
   board.style.setProperty('--cb', B.k.p);
   byId('stadium').textContent = `🏟️ ${stadiumLabel(S.teams[S.home])}`;
   byId('log').replaceChildren();
+  carrierKey = '';
   renderLineups(S);
+}
+
+let carrierKey = '';
+
+/**
+ * Porteur du ballon, sous le chrono. Pendant une passe ou un tir, on garde le dernier
+ * joueur qui l'a touché, en grisé : le nom ne clignote pas à chaque passe.
+ */
+function updateCarrier(S: MatchState): void {
+  const b = S.ball;
+  const p = b.owner ?? b.last;
+  const key = p ? `${p.team}|${p.num}|${b.owner ? 1 : 0}` : '';
+  if (key === carrierKey) return;
+  carrierKey = key;
+  const host = byId('carrier');
+  host.classList.toggle('loose', !b.owner);
+  if (!p) {
+    host.replaceChildren();
+    return;
+  }
+  host.style.setProperty('--tc', S.teams[p.team].k.p);
+  host.replaceChildren(el('span', 'sb-dot'), flagElement(p.nat, 10), el('b', undefined, String(p.num)), el('span', 'sb-carrier-name', p.name));
 }
 
 function lineupRow(S: MatchState, p: Player): HTMLElement {
@@ -95,6 +118,7 @@ export function updateScore(S: MatchState): void {
   byId('clock').textContent = formatClock(S);
   byId('added').textContent = formatAdded(S);
   byId('period').textContent = formatPeriod(S);
+  updateCarrier(S);
   byId('tab').textContent = formatShootout(S);
   for (const [t, k] of [[0, 'A'], [1, 'B']] as const) {
     byId(`goals${k}`).textContent = scorersLine(S, t);

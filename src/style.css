@@ -90,6 +90,11 @@ option { color:var(--txt); font-weight:400; }
 .sb-time { margin-top:5px; display:inline-flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; font-weight:800; font-size:15px; background:#e8eef7; color:#0b1120; border-radius:7px; padding:2px 10px; }
 .sb-added { background:var(--acc); color:#04220f; border-radius:5px; padding:0 5px; font-size:13px; }
 .sb-added:empty { display:none; }
+.sb-carrier { display:flex; align-items:center; justify-content:center; gap:5px; font-size:12.5px; margin:4px auto 0; min-height:17px; max-width:240px; white-space:nowrap; transition:opacity .2s; }
+.sb-carrier.loose { opacity:.45; }
+.sb-carrier b { font-variant-numeric:tabular-nums; color:#cbd5e1; }
+.sb-carrier-name { overflow:hidden; text-overflow:ellipsis; }
+.sb-dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--tc); box-shadow:0 0 0 1px rgba(255,255,255,.55); }
 .sb-period { color:var(--mut); font-size:10.5px; letter-spacing:1px; text-transform:uppercase; margin-top:3px; }
 .tab { color:var(--gold); font-size:13px; font-weight:700; white-space:pre; font-variant-numeric:tabular-nums; margin-top:4px; }
 .tab:empty { display:none; }
@@ -175,6 +180,7 @@ option { color:var(--txt); font-weight:400; }
   .sb-score span:not(.sb-sep) { min-width:36px; padding:3px 5px; }
   .sb-center { min-width:0; }
   .sb-time { font-size:13px; }
+  .sb-carrier { font-size:11px; max-width:130px; }
   .sb-plan, .sb-goals { font-size:10.5px; }
   #match #pitch { max-height:none; min-height:0; }
   .controls button { padding:5px 9px; font-size:13px; }

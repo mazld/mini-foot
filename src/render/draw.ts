@@ -111,43 +111,6 @@ function drawPlayer(ctx: CanvasRenderingContext2D, S: MatchState, p: Player): vo
   }
 }
 
-/**
- * Nom affiché au-dessus du porteur, façon retransmission : le nom de famille
- * (tout ce qui suit le prénom), ou le dernier mot s'il est trop long.
- */
-export function shortName(name: string): string {
-  const words = name.trim().split(/\s+/);
-  if (words.length < 2) return name.trim();
-  const rest = words.slice(1).join(' ');
-  return rest.length <= 18 ? rest : words[words.length - 1]!;
-}
-
-/** Étiquette discrète au-dessus du porteur du ballon (en dessous s'il est collé au haut du terrain). */
-function drawCarrierName(ctx: CanvasRenderingContext2D, S: MatchState): void {
-  const p = S.ball.owner;
-  if (!p) return;
-  const text = shortName(p.name);
-  ctx.font = '700 11px system-ui,sans-serif';
-  const tw = ctx.measureText(text).width;
-  const w = tw + 20;
-  const h = 17;
-  const above = p.y - S.pr - 8 - h > 2;
-  const y = above ? p.y - S.pr - 8 - h : p.y + S.pr + 8;
-  const x = Math.min(W - w - 2, Math.max(2, p.x - w / 2));
-  ctx.fillStyle = 'rgba(15,23,42,0.78)';
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
-  // Pastille aux couleurs de l'équipe
-  ctx.fillStyle = S.teams[p.team].k.p;
-  circle(ctx, x + 8, y + h / 2, 3.5); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x + 14, y + h / 2 + 0.5);
-}
-
 function drawBanner(ctx: CanvasRenderingContext2D, text: string, size: number, band: boolean): void {
   ctx.fillStyle = band ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.35)';
   if (band) ctx.fillRect(0, H / 2 - 46, W, 92);
@@ -292,7 +255,6 @@ export function drawMatch(ctx: CanvasRenderingContext2D, S: MatchState | null, p
   if (!air) drawBall(ctx, S);
   for (const p of [...S.players].sort((a, c) => a.y - c.y)) drawPlayer(ctx, S, p);
   if (air) drawBall(ctx, S);
-  if (!S.banner) drawCarrierName(ctx, S);
 
   if (S.notice) drawNotice(ctx, S.notice, 6);
   if (S.flash) drawNotice(ctx, S.flash, S.notice ? 36 : 6, true);
