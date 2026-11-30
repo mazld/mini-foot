@@ -141,6 +141,52 @@ function drawBanner(ctx: CanvasRenderingContext2D, text: string, size: number, b
   ctx.letterSpacing = '0px';
 }
 
+/**
+ * Habillage du ralenti, façon retransmission : bandes noires en haut et en bas,
+ * pastille « RALENTI » qui clignote, barre de progression et rappel pour passer.
+ */
+export function drawReplayOverlay(ctx: CanvasRenderingContext2D, progress: number, now: number): void {
+  const bar = 26;
+  ctx.fillStyle = 'rgba(5,8,15,0.78)';
+  ctx.fillRect(0, 0, W, bar);
+  ctx.fillRect(0, H - bar, W, bar);
+  // Filet néon sous la bande du haut
+  ctx.fillStyle = 'rgba(34,211,238,0.55)';
+  ctx.fillRect(0, bar, W, 1);
+  ctx.fillRect(0, H - bar - 1, W, 1);
+
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 12px "Cascadia Code","JetBrains Mono",ui-monospace,Consolas,monospace';
+  ctx.letterSpacing = '3px';
+  const blink = 0.55 + 0.45 * Math.sin(now * 6);
+  ctx.fillStyle = `rgba(244,63,94,${blink})`;
+  ctx.shadowColor = 'rgba(244,63,94,0.9)';
+  ctx.shadowBlur = 8;
+  circle(ctx, 18, bar / 2, 4.5); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#e6edf7';
+  ctx.textAlign = 'left';
+  ctx.fillText('RALENTI', 30, bar / 2 + 1);
+  ctx.font = '400 11px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
+  ctx.letterSpacing = '0.5px';
+  ctx.fillStyle = 'rgba(230,237,247,0.55)';
+  ctx.textAlign = 'right';
+  ctx.fillText('Cliquer pour passer', W - 14, bar / 2 + 1);
+  ctx.letterSpacing = '0px';
+
+  // Progression du ralenti
+  const w = W - 28;
+  ctx.fillStyle = 'rgba(148,163,184,0.2)';
+  ctx.fillRect(14, H - bar / 2 - 1, w, 2);
+  ctx.fillStyle = '#22d3ee';
+  ctx.shadowColor = 'rgba(34,211,238,0.8)';
+  ctx.shadowBlur = 6;
+  ctx.fillRect(14, H - bar / 2 - 1, w * Math.max(0, Math.min(1, progress)), 2);
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+}
+
 /** Petite annonce en haut du terrain (touche, corner, carton…). */
 function drawNotice(ctx: CanvasRenderingContext2D, text: string, y: number, accent = false): void {
   ctx.font = '500 13px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';

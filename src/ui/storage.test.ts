@@ -31,12 +31,15 @@ describe('préférences d’affichage', () => {
   it('le champ de vision est caché par défaut, et l’option est retenue', () => {
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    expect(loadView(storage)).toEqual({ vision: false });
-    saveView(storage, { vision: true });
+    expect(loadView(storage)).toEqual({ vision: false, replays: true });
+    saveView(storage, { vision: true, replays: false });
     expect(mem.has(VIEW_KEY)).toBe(true);
-    expect(loadView(storage)).toEqual({ vision: true });
+    expect(loadView(storage)).toEqual({ vision: true, replays: false });
+    // Ancienne sauvegarde, sans l'option des ralentis : ils sont activés
+    mem.set(VIEW_KEY, '{"vision":true}');
+    expect(loadView(storage)).toEqual({ vision: true, replays: true });
     mem.set(VIEW_KEY, '{abîmé');
-    expect(loadView(storage)).toEqual({ vision: false });
-    expect(loadView(undefined)).toEqual({ vision: false });
+    expect(loadView(storage)).toEqual({ vision: false, replays: true });
+    expect(loadView(undefined)).toEqual({ vision: false, replays: true });
   });
 });

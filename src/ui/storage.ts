@@ -56,16 +56,22 @@ export function saveSettings(storage: Pick<Storage, 'setItem'> | undefined, s: S
 export interface ViewPrefs {
   /** Montrer le champ de vision des joueurs. */
   vision: boolean;
+  /** Revoir chaque but au ralenti (activé par défaut). */
+  replays: boolean;
 }
+
+const VIEW_DEFAULTS: ViewPrefs = { vision: false, replays: true };
 
 export const VIEW_KEY = 'mini-foot:view';
 
 export function loadView(storage: Pick<Storage, 'getItem'> | undefined): ViewPrefs {
   try {
     const raw: unknown = JSON.parse(storage?.getItem(VIEW_KEY) ?? 'null');
-    return { vision: !!raw && typeof raw === 'object' && (raw as { vision?: unknown }).vision === true };
+    if (!raw || typeof raw !== 'object') return { ...VIEW_DEFAULTS };
+    const o = raw as { vision?: unknown; replays?: unknown };
+    return { vision: o.vision === true, replays: o.replays !== false };
   } catch {
-    return { vision: false };
+    return { ...VIEW_DEFAULTS };
   }
 }
 

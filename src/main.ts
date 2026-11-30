@@ -1,5 +1,6 @@
 import './style.css';
-import { drawMatch } from './render/draw';
+import { drawMatch, drawReplayOverlay } from './render/draw';
+import { type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, advanceReplay, frameAt, replayLength, replayView } from './render/replay';
 import { createMatch, step } from './sim/match';
 import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
@@ -19,6 +20,12 @@ let speed = 1;
 let paused = false;
 let shownEvents = 0;
 let statsTimer = 0;
+// Ralentis des buts : les dernières secondes de jeu, le ralenti en cours et l'attente avant de le lancer
+const recorder = new Recorder();
+let replay: Replay | null = null;
+let replayIn = -1;
+let goalsSeen = 0;
+let pendingFrames: Frame[] = [];
 const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
 const view = loadView(storage);
 
@@ -31,6 +38,10 @@ function start(choice: SetupChoice): void {
   lastChoice = choice;
   S = createMatch(choice);
   shownEvents = 0;
+  recorder.clear();
+  replay = null;
+  replayIn = -1;
+  goalsSeen = 0;
   initBoard(S);
   byId('setup').hidden = true;
   byId('match').hidden = false;
@@ -42,6 +53,8 @@ initSetup(start);
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 byId('newBtn').onclick = () => {
   S = null;
+  replay = null;
+  replayIn = -1;
   byId('match').hidden = true;
   byId('setup').hidden = false;
   document.body.classList.remove('in-match');
@@ -58,6 +71,29 @@ visionBtn.onclick = () => {
   saveView(storage, view);
   showVision();
 };
+const slowmoBtn = byId('slowmoBtn');
+const showSlowmo = (): void => {
+  slowmoBtn.classList.toggle('on', view.replays);
+  slowmoBtn.setAttribute('aria-pressed', String(view.replays));
+};
+showSlowmo();
+slowmoBtn.onclick = () => {
+  view.replays = !view.replays;
+  saveView(storage, view);
+  showSlowmo();
+  if (!view.replays) {
+    replay = null;
+    replayIn = -1;
+  }
+};
+// Un clic sur le terrain (ou Échap) passe le ralenti
+const skipReplay = (): void => {
+  replay = null;
+};
+byId('pitch').addEventListener('click', skipReplay);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') skipReplay();
+});
 const speedButtons = document.querySelectorAll<HTMLButtonElement>('.spd');
 speedButtons.forEach((btn) => {
   btn.onclick = () => {
@@ -72,17 +108,41 @@ let acc = 0;
 function frame(now: number): void {
   const real = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
-  if (S && !paused) {
+  if (S && !paused && replay) {
+    // Pendant le ralenti, le match attend
+    if (!advanceReplay(replay, real)) replay = null;
+  } else if (S && !paused) {
     acc += real * speed;
     let n = 0;
     while (acc >= STEP && n < MAX_STEPS_PER_FRAME) {
+      // Jeu arrêté (but, remise en jeu) : on repart d'un enregistrement vide,
+      // pour ne pas recoller deux actions séparées par un arrêt de jeu
+      const live = S.freeze <= 0 && !S.restart;
       step(S, STEP);
+      if (live) recorder.record(S);
+      else recorder.clear();
+      // But marqué : on garde tout de suite les images de l'action
+      if (S.goals.length > goalsSeen) {
+        goalsSeen = S.goals.length;
+        if (view.replays && recorder.size > 0) {
+          pendingFrames = recorder.last(REPLAY_BEFORE);
+          // On laisse le bandeau « BUT ! » un instant (moins longtemps en accéléré), puis le ralenti
+          replayIn = Math.min(REPLAY_DELAY, (S.freeze / speed) * 0.6);
+        }
+      }
       acc -= STEP;
       n++;
     }
     if (n >= MAX_STEPS_PER_FRAME) acc = 0;
+    if (replayIn >= 0) {
+      replayIn -= real;
+      if (replayIn < 0 && view.replays && pendingFrames.length > 0) replay = { frames: pendingFrames, t: 0 };
+    }
   }
-  drawMatch(ctx!, S, paused, view);
+  if (S && replay) {
+    drawMatch(ctx!, replayView(S, frameAt(replay.frames, replay.t)), paused, { ...view, vision: false });
+    drawReplayOverlay(ctx!, replay.t / replayLength(replay), now / 1000);
+  } else drawMatch(ctx!, S, paused, view);
   if (S) {
     updateScore(S);
     shownEvents = appendEvents(S, shownEvents);
