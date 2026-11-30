@@ -13,15 +13,19 @@ function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number):
 }
 
 export function drawPitch(ctx: CanvasRenderingContext2D): void {
-  ctx.fillStyle = '#14532d';
+  // Pelouse sombre et bandes de tonte discrètes, lignes fines (thème « verre et néon »)
+  ctx.fillStyle = '#0c2418';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#2f8a3a';
+  const grass = ctx.createLinearGradient(0, F.t, 0, F.b);
+  grass.addColorStop(0, '#22703a');
+  grass.addColorStop(1, '#1c6233');
+  ctx.fillStyle = grass;
   ctx.fillRect(F.l, F.t, F.w, F.h);
-  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
   for (let i = 0; i < 10; i += 2) ctx.fillRect(F.l + (i * F.w) / 10, F.t, F.w / 10, F.h);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+  ctx.lineWidth = 2;
   ctx.strokeRect(F.l, F.t, F.w, F.h);
   ctx.beginPath(); ctx.moveTo(F.cx, F.t); ctx.lineTo(F.cx, F.b); ctx.stroke();
   circle(ctx, F.cx, F.cy, CENTER_R); ctx.stroke();
@@ -112,26 +116,47 @@ function drawPlayer(ctx: CanvasRenderingContext2D, S: MatchState, p: Player): vo
 }
 
 function drawBanner(ctx: CanvasRenderingContext2D, text: string, size: number, band: boolean): void {
-  ctx.fillStyle = band ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.35)';
-  if (band) ctx.fillRect(0, H / 2 - 46, W, 92);
-  else ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = band ? 'rgba(5,8,15,0.62)' : 'rgba(5,8,15,0.45)';
+  if (band) {
+    ctx.fillRect(0, H / 2 - 46, W, 92);
+    // Filets néon au-dessus et au-dessous du bandeau
+    const edge = ctx.createLinearGradient(0, 0, W, 0);
+    edge.addColorStop(0, 'rgba(34,211,238,0)');
+    edge.addColorStop(0.5, 'rgba(34,211,238,0.9)');
+    edge.addColorStop(1, 'rgba(34,211,238,0)');
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, H / 2 - 46, W, 1.5);
+    ctx.fillRect(0, H / 2 + 44.5, W, 1.5);
+  } else ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#fff';
-  ctx.font = `800 ${size}px system-ui,sans-serif`;
+  ctx.font = `300 ${size}px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif`;
+  ctx.letterSpacing = `${Math.round(size * 0.12)}px`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(34,211,238,0.7)';
+  ctx.shadowBlur = 18;
   ctx.fillText(text, W / 2, H / 2 + 2);
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+  ctx.letterSpacing = '0px';
 }
 
 /** Petite annonce en haut du terrain (touche, corner, carton…). */
 function drawNotice(ctx: CanvasRenderingContext2D, text: string, y: number, accent = false): void {
-  ctx.font = '700 15px system-ui,sans-serif';
-  const w = ctx.measureText(text).width + 28;
-  ctx.fillStyle = accent ? 'rgba(250,204,21,0.95)' : 'rgba(15,23,42,0.85)';
-  ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y, w, 26, 13); ctx.fill();
-  ctx.fillStyle = accent ? '#111' : '#fff';
+  ctx.font = '500 13px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
+  ctx.letterSpacing = '0.5px';
+  const w = ctx.measureText(text).width + 30;
+  const tint = accent ? '250,204,21' : '34,211,238';
+  ctx.fillStyle = 'rgba(5,8,15,0.72)';
+  ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y + 2, w, 24, 8); ctx.fill();
+  ctx.strokeStyle = `rgba(${tint},0.65)`;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = accent ? '#fde68a' : '#e6edf7';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, W / 2, y + 13.5);
+  ctx.fillText(text, W / 2, y + 14.5);
+  ctx.letterSpacing = '0px';
 }
 
 /**
