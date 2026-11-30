@@ -10,6 +10,10 @@
   <header class="top">
     <h1><span class="logo-ball">⚽</span> Mini Foot</h1>
     <small class="tagline">Six championnats européens</small>
+    <nav class="modes" aria-label="Mode">
+      <button id="modeMatch" type="button" class="on">Match</button>
+      <button id="modeCup" type="button">🏆 Compétition</button>
+    </nav>
   </header>
 
   <section id="setup">
@@ -26,6 +30,40 @@
     <div class="start">
       <button id="shuffleBtn" type="button" title="Tirer d’autres titulaires">🔀 Autres titulaires</button>
       <button class="primary" id="startBtn">Coup d'envoi</button>
+    </div>
+  </section>
+
+  <section id="cup" hidden>
+    <div id="cupSetup" class="cup-setup">
+      <div class="box">
+        <h3>Équipes engagées</h3>
+        <div id="cupPresets" class="cup-presets"></div>
+        <div id="cupTeams" class="cup-teams scroll"></div>
+      </div>
+      <div class="opts">
+        <div class="opt"><span class="opt-label">Format</span><div id="cupFormat" class="segs" aria-label="Format"></div></div>
+        <div class="opt"><span class="opt-label">Joueurs par équipe</span><div id="cupNbp" class="segs" aria-label="Joueurs par équipe"></div></div>
+        <div class="opt"><span class="opt-label">Durée simulée d’un match</span><div id="cupDur" class="segs" aria-label="Durée d’un match"></div></div>
+      </div>
+      <div class="start">
+        <span id="cupEstimate" class="cup-estimate"></span>
+        <button class="primary" id="cupStartBtn">Lancer la compétition</button>
+      </div>
+    </div>
+    <div id="cupRun" class="cup-run" hidden>
+      <div class="box cup-head">
+        <div class="cup-title"><b id="cupTitle"></b><small id="cupSub"></small></div>
+        <div class="cup-progress"><div class="cup-bar"><i id="cupBar"></i></div><span id="cupCount" class="cup-count"></span></div>
+        <div class="cup-actions"><button id="cupStopBtn" type="button">■ Arrêter</button><button id="cupNewBtn" type="button">Nouvelle compétition</button></div>
+      </div>
+      <div id="cupChampion" class="cup-champion" hidden></div>
+      <div class="cup-grid">
+        <div class="box cup-main"><h3 id="cupMainTitle">Classement</h3><div id="cupTable" class="scroll"></div></div>
+        <div class="cup-side">
+          <div class="box cup-rounds-box"><h3>Matchs</h3><div id="cupRounds" class="cup-rounds scroll"></div></div>
+          <div class="box"><h3>Buteurs</h3><div id="cupScorers"></div><div id="cupFacts" class="cup-facts"></div></div>
+        </div>
+      </div>
     </div>
   </section>
 

@@ -4,6 +4,7 @@ import { type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, advance
 import { createMatch, step } from './sim/match';
 import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
+import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
 import { type SetupChoice, initSetup } from './ui/setup';
 import { loadView, saveView } from './ui/storage';
@@ -15,7 +16,9 @@ const ctx = byId<HTMLCanvasElement>('pitch').getContext('2d');
 if (!ctx) throw new Error('Canvas 2D indisponible');
 
 let S: MatchState | null = null;
-let lastChoice: SetupChoice | null = null;
+let lastChoice: SetupChoice | WatchChoice | null = null;
+/** Écran où revenir après le match : sélection des équipes ou compétition. */
+let back: 'setup' | 'cup' = 'setup';
 let speed = 1;
 let paused = false;
 let shownEvents = 0;
@@ -34,8 +37,22 @@ function setPaused(value: boolean): void {
   byId('pauseBtn').textContent = paused ? '▶ Reprendre' : '⏸ Pause';
 }
 
-function start(choice: SetupChoice): void {
+type View = 'setup' | 'match' | 'cup';
+function show(v: View): void {
+  byId('setup').hidden = v !== 'setup';
+  byId('match').hidden = v !== 'match';
+  byId('cup').hidden = v !== 'cup';
+  document.body.classList.toggle('in-match', v === 'match');
+  document.body.classList.toggle('in-cup', v === 'cup');
+  byId('modeMatch').classList.toggle('on', v === 'setup');
+  byId('modeCup').classList.toggle('on', v === 'cup');
+  window.scrollTo(0, 0);
+}
+
+function start(choice: SetupChoice | WatchChoice, from: 'setup' | 'cup' = back): void {
   lastChoice = choice;
+  back = from;
+  byId('newBtn').textContent = from === 'cup' ? '← Retour à la compétition' : "Changer d'équipes";
   S = createMatch(choice);
   shownEvents = 0;
   recorder.clear();
@@ -43,21 +60,20 @@ function start(choice: SetupChoice): void {
   replayIn = -1;
   goalsSeen = 0;
   initBoard(S);
-  byId('setup').hidden = true;
-  byId('match').hidden = false;
-  document.body.classList.add('in-match');
+  show('match');
   setPaused(false);
 }
 
-initSetup(start);
+initSetup((choice) => start(choice, 'setup'));
+initCompetition((choice) => start(choice, 'cup'));
+byId('modeMatch').onclick = () => show('setup');
+byId('modeCup').onclick = () => show('cup');
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 byId('newBtn').onclick = () => {
   S = null;
   replay = null;
   replayIn = -1;
-  byId('match').hidden = true;
-  byId('setup').hidden = false;
-  document.body.classList.remove('in-match');
+  show(back);
 };
 byId('pauseBtn').onclick = () => setPaused(!paused);
 const visionBtn = byId('visionBtn');

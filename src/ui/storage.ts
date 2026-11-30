@@ -82,3 +82,41 @@ export function saveView(storage: Pick<Storage, 'setItem'> | undefined, v: ViewP
     // Stockage plein ou interdit : on ignore
   }
 }
+
+/** Réglages de l'écran « Compétition ». */
+export interface CupSettings {
+  teams: string[];
+  format: 'league' | 'league2' | 'cup';
+  players: number;
+  duration: number;
+}
+
+export const CUP_KEY = 'mini-foot:cup';
+
+/** Valide des réglages de compétition lus ; `defaultTeams` sert si la sélection est vide ou inconnue. */
+export function sanitizeCup(raw: unknown, knownTeam: (id: string) => boolean, defaultTeams: string[]): CupSettings {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof CupSettings, unknown>>;
+  const teams = Array.isArray(o.teams) ? [...new Set(o.teams.filter((t): t is string => typeof t === 'string' && knownTeam(t)))] : [];
+  return {
+    teams: teams.length >= 2 ? teams : defaultTeams,
+    format: o.format === 'league' || o.format === 'cup' ? o.format : 'league2',
+    players: (PLAYER_CHOICES as readonly unknown[]).includes(o.players) ? (o.players as number) : 5,
+    duration: DURATION_CHOICES.some(([d]) => d === o.duration) ? (o.duration as number) : 90,
+  };
+}
+
+export function loadCup(storage: Pick<Storage, 'getItem'> | undefined, knownTeam: (id: string) => boolean, defaultTeams: string[]): CupSettings {
+  try {
+    return sanitizeCup(JSON.parse(storage?.getItem(CUP_KEY) ?? 'null'), knownTeam, defaultTeams);
+  } catch {
+    return sanitizeCup(null, knownTeam, defaultTeams);
+  }
+}
+
+export function saveCup(storage: Pick<Storage, 'setItem'> | undefined, s: CupSettings): void {
+  try {
+    storage?.setItem(CUP_KEY, JSON.stringify(s));
+  } catch {
+    // Stockage plein ou interdit : on ignore
+  }
+}

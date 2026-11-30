@@ -275,6 +275,8 @@ export interface MatchState {
   flashT: number;
   restart: Restart | null;
   shootout: Shootout | null;
+  /** Match de championnat : le nul est un résultat, pas de tirs au but. */
+  allowDraw?: boolean;
   over: boolean;
   shots: Pair;
   onTarget: Pair;

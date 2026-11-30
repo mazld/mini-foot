@@ -36,6 +36,8 @@ export interface MatchOptions {
   home?: Side;
   /** Graine des compositions : la même graine redonne les mêmes titulaires (celles de l'aperçu). */
   lineupSeed?: number;
+  /** Le nul est accepté (championnat) : pas de tirs au but en cas d'égalité. */
+  allowDraw?: boolean;
 }
 
 /** Titulaires et remplaçants des deux équipes, tirés avec le hasard donné. */
@@ -77,6 +79,7 @@ export function createMatch(o: MatchOptions): MatchState {
     flashT: 0,
     restart: null,
     shootout: null,
+    allowDraw: o.allowDraw ?? false,
     over: false,
     shots: [0, 0],
     onTarget: [0, 0],
@@ -186,7 +189,7 @@ function endPeriod(S: MatchState): void {
     pauseFor(S, 'MI-TEMPS', HALFTIME_PAUSE, { type: 'kickoff', team: 1 });
     return;
   }
-  if (S.score[0] === S.score[1]) beginShootout(S);
+  if (S.score[0] === S.score[1] && !S.allowDraw) beginShootout(S);
   else endMatch(S);
 }
 

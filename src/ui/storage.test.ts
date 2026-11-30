@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, STORAGE_KEY, VIEW_KEY, loadSettings, loadView, sanitize, saveSettings, saveView } from './storage';
+import { DEFAULTS, STORAGE_KEY, VIEW_KEY, loadSettings, loadView, sanitize, sanitizeCup, saveSettings, saveView } from './storage';
 
 const known = (id: string) => ['psg', 'om', 'liv'].includes(id);
 
@@ -41,5 +41,25 @@ describe('préférences d’affichage', () => {
     mem.set(VIEW_KEY, '{abîmé');
     expect(loadView(storage)).toEqual({ vision: false, replays: true });
     expect(loadView(undefined)).toEqual({ vision: false, replays: true });
+  });
+});
+
+describe('réglages de compétition', () => {
+  it('garde une sélection valide et écarte les clubs inconnus ou en double', () => {
+    expect(sanitizeCup({ teams: ['psg', 'om', 'nantes', 'om'], format: 'cup', players: 11, duration: 180 }, known, ['liv'])).toEqual({
+      teams: ['psg', 'om'],
+      format: 'cup',
+      players: 11,
+      duration: 180,
+    });
+  });
+
+  it('revient aux valeurs par défaut si tout est abîmé', () => {
+    expect(sanitizeCup({ teams: ['psg'], format: 'x', players: 2, duration: 1 }, known, ['psg', 'liv'])).toEqual({
+      teams: ['psg', 'liv'],
+      format: 'league2',
+      players: 5,
+      duration: 90,
+    });
   });
 });

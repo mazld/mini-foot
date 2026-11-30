@@ -56,3 +56,40 @@ export function kitElement(kit: Kit, size: number, num = '9'): HTMLElement {
   c.className = 'kitpreview';
   return c;
 }
+
+const crestCache = new Map<string, string>();
+
+/**
+ * Adresse d'une image du blason, dessinée une seule fois par club et par taille :
+ * pratique pour les longues listes (classement, calendrier).
+ */
+export function crestUrl(team: TeamDef, size: number): string {
+  const logo = logoUrl(team.id);
+  if (logo) return logo;
+  const key = `${team.id}|${size}`;
+  let url = crestCache.get(key);
+  if (!url) {
+    const scale = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+    const c = document.createElement('canvas');
+    const h = Math.round(size * 1.12);
+    c.width = size * scale;
+    c.height = h * scale;
+    const ctx = c.getContext('2d')!;
+    ctx.scale(scale, scale);
+    drawBadge(ctx, team, size, h);
+    url = c.toDataURL();
+    crestCache.set(key, url);
+  }
+  return url;
+}
+
+/** Petit blason en image (léger, pour les listes). */
+export function crestImg(team: TeamDef, size: number): HTMLImageElement {
+  const img = document.createElement('img');
+  img.src = crestUrl(team, size);
+  img.alt = '';
+  img.className = 'crest-img';
+  img.style.width = `${size}px`;
+  img.style.height = `${Math.round(size * 1.12)}px`;
+  return img;
+}
