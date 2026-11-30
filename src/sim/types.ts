@@ -1,0 +1,304 @@
+import type { Rng } from '../core/random';
+
+export type StatKey = 'vit' | 'passe' | 'tir' | 'def' | 'gk';
+/** Notes de 1 à 10. */
+export type Stats = Record<StatKey, number>;
+
+/** Motif du maillot. */
+export type KitPattern =
+  | 'plain'     // uni
+  | 'stripes'   // rayures verticales
+  | 'hoops'     // cerceaux horizontaux
+  | 'halves'    // moitié / moitié
+  | 'diagonal'  // coupé en diagonale (style Monaco)
+  | 'sash'      // écharpe en diagonale
+  | 'band'      // bande sur la poitrine
+  | 'hechter';  // bande centrale bordée de blanc (style PSG)
+
+/** Maillot : couleur principale (p), secondaire (s), motif, couleur d'accent (t) et des manches (sl). */
+export interface Kit {
+  p: string;
+  s: string;
+  pattern?: KitPattern;
+  t?: string;
+  sl?: string;
+}
+
+/** Style de jeu d'une équipe (valeurs de 0 à 1). */
+export interface Tactic {
+  /** Libellé affiché. */
+  label: string;
+  /** Hauteur du pressing : 1 = presse partout, 0 = attend dans son camp. */
+  press: number;
+  /** Hauteur de la ligne défensive. */
+  line: number;
+  /** Largeur du jeu en attaque. */
+  width: number;
+  /** Goût pour la passe (1 = jeu de possession). */
+  passing: number;
+  /** Jeu vers l'avant : 1 = cherche la profondeur tout de suite. */
+  directness: number;
+}
+
+/** Championnat : Ligue 1, Premier League, Liga, Bundesliga, Liga Portugal ou Ekstraklasa. */
+export type League = 'L1' | 'PL' | 'LL' | 'BL' | 'LP' | 'EK';
+
+export interface TeamDef {
+  id: string;
+  league: League;
+  name: string;
+  /** Sigle affiché dans le blason (ex. « PSG »). */
+  short: string;
+  style: string;
+  kit: Kit;
+  alt: Kit;
+  st: Stats;
+  tactic: Tactic;
+}
+
+/** Profil de joueur : change sa façon de jouer. */
+export type Trait = 'gardien' | 'buteur' | 'dribbleur' | 'meneur' | 'ailier' | 'recuperateur' | 'defenseur' | 'polyvalent';
+
+/** Équipe engagée dans un match, avec le maillot effectivement porté. */
+export interface TeamState extends TeamDef {
+  k: Kit;
+}
+
+/** 0 = équipe de gauche (attaque vers la droite), 1 = équipe de droite. */
+export type Side = 0 | 1;
+export type Role = 'GK' | 'D' | 'M' | 'A';
+export type Pair = [number, number];
+
+export interface Player {
+  team: Side;
+  role: Role;
+  /** Poste de base : fraction depuis son propre but (x) et de la largeur (y). */
+  base: [number, number];
+  num: number;
+  name: string;
+  st: Stats;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** Cible de déplacement. */
+  tx: number;
+  ty: number;
+  /** Facteur de vitesse demandé par l'IA (1 = sprint). */
+  spd: number;
+  /** Temps avant de pouvoir toucher le ballon à nouveau. */
+  cool: number;
+  /** Temps avant de pouvoir retenter un tacle. */
+  tcd: number;
+  /** Temps avant la prochaine décision du porteur. */
+  decide: number;
+  /** Temps passé ballon en main (gardien) ; pour un joueur de champ, 1 s’il est déjà sous pression. */
+  hold: number;
+  phase: number;
+  goals: number;
+  /** Direction du regard (radians) : sert à dessiner les bras. */
+  face: number;
+  /** Ce que le joueur sait du ballon (dernière position vue, extrapolée). */
+  mem: BallMemory;
+  /** Cycle de course : fait balancer les bras. */
+  stride: number;
+  /** Couleur de peau (mains). */
+  skin: string;
+  trait: Trait;
+  /** Nationalité (code ISO du drapeau), si on la connaît. */
+  nat?: string;
+  /** Cartons jaunes reçus (un deuxième = rouge). */
+  yellow: number;
+  /** Expulsé : n'est plus sur le terrain. */
+  red: boolean;
+}
+
+export type BallKind = 'pass' | 'shot' | null;
+/** Issue décidée à l'avance pour un penalty (pour l'animation). */
+export type PenaltyOutcome = 'goal' | 'save' | 'miss';
+
+/** Souvenir du ballon : où le joueur l'a vu pour la dernière fois, et depuis combien de temps. */
+export interface BallMemory {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  z: number;
+  vz: number;
+  /** Secondes écoulées depuis que le joueur a vu le ballon (0 = il le voit). */
+  unseen: number;
+}
+
+export interface Ball {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** Hauteur au-dessus du sol (0 = au sol) et vitesse verticale. */
+  z: number;
+  vz: number;
+  owner: Player | null;
+  /** Dernier joueur à avoir frappé ou contrôlé le ballon. */
+  last: Player | null;
+  kind: BallKind;
+  /** Destinataire d'une passe en cours. */
+  target: Player | null;
+  /** Penalty en cours : issue imposée, et où plonge le gardien. */
+  forced: PenaltyOutcome | null;
+  diveY: number | null;
+  /** Joueurs en position de hors-jeu au moment de la dernière frappe (et où ils étaient). */
+  offside: OffsideMark | null;
+}
+
+export interface OffsideMark {
+  team: Side;
+  players: Map<Player, { x: number; y: number }>;
+}
+
+/** Remises en jeu. */
+export type RestartKind = 'throw' | 'corner' | 'goalkick' | 'freekick' | 'penalty';
+
+export interface Restart {
+  kind: RestartKind;
+  /** Équipe qui remet le ballon en jeu. */
+  team: Side;
+  x: number;
+  y: number;
+  taker: Player;
+  /** Temps écoulé depuis le début de la remise en jeu. */
+  t: number;
+  /** Places imposées (penalty, corner) ; les autres joueurs gardent leur placement habituel. */
+  slots: Map<Player, { x: number; y: number }>;
+  /** Coup franc indirect (hors-jeu) : pas de tir direct. */
+  indirect?: boolean;
+}
+
+export interface Shootout {
+  /** Résultat de chaque tir, par équipe. */
+  kicks: [boolean[], boolean[]];
+  /** Équipe qui tire (ou va tirer). */
+  current: Side;
+  /** Ordre des tireurs de chaque équipe. */
+  order: [Player[], Player[]];
+  inFlight: boolean;
+  winner: Side | null;
+  /** Tireur en cours. */
+  taker: Player | null;
+}
+
+/** Ce qui se passe à la fin d'une pause de jeu. */
+export type Pending = { type: 'kickoff'; team: Side } | { type: 'shootoutKick' } | { type: 'end' } | null;
+
+/** Type d'événement : sert à choisir l'icône du résumé. */
+export type EventKind = 'goal' | 'yellow' | 'red' | 'offside' | 'corner' | 'penalty' | 'sub' | 'whistle' | 'shootout' | 'info';
+
+export interface MatchEvent {
+  minute: number;
+  /** Minutes de temps additionnel (« 45+2' »), 0 sinon. */
+  extra: number;
+  text: string;
+  team: Side | null;
+  kind: EventKind;
+}
+
+export interface GoalRecord {
+  team: Side;
+  /** Nom du buteur (celui qui a marqué contre son camp le cas échéant). */
+  name: string;
+  minute: number;
+  extra: number;
+  penalty: boolean;
+  ownGoal: boolean;
+}
+
+/** Joueur sur le banc. */
+export interface BenchPlayer {
+  num: number;
+  name: string;
+  /** Nationalité (code ISO du drapeau). */
+  nat?: string;
+}
+
+/** Phase du plan de jeu de l'équipe qui a le ballon. */
+export type Phase = 'conservation' | 'progression' | 'attaque' | 'contre';
+
+/** Plan de jeu collectif de l'équipe en possession (voir strategy.ts). */
+export interface TeamPlan {
+  /** Équipe en possession (null avant le premier contrôle). */
+  team: Side | null;
+  phase: Phase;
+  /** Temps passé dans la phase. */
+  t: number;
+  /** Passes réussies depuis le début de la phase. */
+  passes: number;
+  /** Passes voulues avant d'avancer. */
+  patience: number;
+  /** Couloir visé (fraction de la largeur). */
+  side: number;
+  /** Dernier porteur. */
+  owner: Player | null;
+}
+
+export interface MatchState {
+  rng: Rng;
+  teams: [TeamState, TeamState];
+  players: Player[];
+  ball: Ball;
+  /** Rayon des joueurs (dépend du nombre de joueurs). */
+  pr: number;
+  score: Pair;
+  /** Temps écoulé en secondes réelles. */
+  time: number;
+  /** Durée du match en secondes réelles. */
+  dur: number;
+  half: 1 | 2;
+  /** Arrêts de jeu cumulés dans la mi-temps (secondes de jeu) : servent au temps additionnel. */
+  stoppage: number;
+  /** Temps additionnel annoncé pour la mi-temps en cours (minutes), null tant qu'il n'est pas annoncé. */
+  added: number | null;
+  /** Temps réel déjà joué dans le temps additionnel. */
+  extra: number;
+  /** Joueurs par équipe au coup d'envoi. */
+  perTeam: number;
+  /** Équipe qui reçoit dans son stade. */
+  home: Side;
+  /** Pause de jeu en cours (but, mi-temps). */
+  freeze: number;
+  /** Action à la fin de la pause. */
+  pending: Pending;
+  /** Gros bandeau (but, mi-temps…). */
+  banner: string | null;
+  /** Petite annonce en haut du terrain (touche, corner…). */
+  notice: string | null;
+  /** Annonce brève (« Avantage ! », « +3 ») et son temps restant. */
+  flash: string | null;
+  flashT: number;
+  restart: Restart | null;
+  shootout: Shootout | null;
+  over: boolean;
+  shots: Pair;
+  onTarget: Pair;
+  passes: Pair;
+  saves: Pair;
+  tackles: Pair;
+  corners: Pair;
+  fouls: Pair;
+  yellows: Pair;
+  reds: Pair;
+  offsides: Pair;
+  /** Joueurs expulsés. */
+  sentOff: Player[];
+  bench: [BenchPlayer[], BenchPlayer[]];
+  /** Hors-jeu à siffler (détecté quand le joueur touche le ballon). */
+  offsideCall: { p: Player; x: number; y: number } | null;
+  /** Buts marqués, dans l'ordre. */
+  goals: GoalRecord[];
+  poss: Pair;
+  chaser: [Player | null, Player | null];
+  cover: [Player | null, Player | null];
+  /** Marquage individuel de l'équipe qui défend. */
+  markOf: Map<Player, Player>;
+  /** Plan de jeu de l'équipe qui a le ballon. */
+  plan: TeamPlan;
+  events: MatchEvent[];
+}

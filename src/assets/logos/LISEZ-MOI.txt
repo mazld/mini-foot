@@ -1,0 +1,13 @@
+Logos des clubs
+===============
+
+Déposez ici les logos des clubs, nommés avec l'identifiant du club, par exemple :
+
+  psg.png   om.png   asm.png   losc.png   ol.png   rcl.png
+  srfc.png  ogcn.png rcsa.png  sb29.png   tfc.png  pfc.png
+  fcl.png   hac.png  aja.png   sco.png    estac.png  mfc.png
+
+Formats acceptés : png, svg, webp, jpg.
+Un logo présent ici remplace automatiquement le blason dessiné par le jeu
+(dans l'écran de choix, sur le tableau d'affichage et dans les compositions).
+Relancez `npm run dev` après avoir ajouté des fichiers.

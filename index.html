@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Foot – Simulateur</title>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1><span class="logo-ball">⚽</span> Mini Foot</h1>
+    <small class="tagline">Six championnats européens</small>
+  </header>
+
+  <section id="setup">
+    <div class="teams">
+      <div class="pick"><span class="pick-label">Équipe de gauche</span><div id="pickA"></div><div class="card" id="cardA"></div><div class="lineup-preview" id="lineupA"></div></div>
+      <div class="vs">VS</div>
+      <div class="pick"><span class="pick-label">Équipe de droite</span><div id="pickB"></div><div class="card" id="cardB"></div><div class="lineup-preview" id="lineupB"></div></div>
+    </div>
+    <div class="opts">
+      <div class="opt"><span class="opt-label">Joueurs par équipe</span><div id="nbp" class="segs" aria-label="Joueurs par équipe"></div></div>
+      <div class="opt"><span class="opt-label">Durée du match</span><div id="dur" class="segs" aria-label="Durée du match"></div></div>
+      <div class="opt opt-venue"><span class="opt-label">Lieu du match</span><div id="venue" class="segs venue" aria-label="Lieu du match"></div></div>
+    </div>
+    <div class="start">
+      <button id="shuffleBtn" type="button" title="Tirer d’autres titulaires">🔀 Autres titulaires</button>
+      <button class="primary" id="startBtn">Coup d'envoi</button>
+    </div>
+  </section>
+
+  <section id="match" hidden>
+    <div class="match-main">
+    <div id="board" class="scoreboard">
+      <div class="sb-team">
+        <span class="sb-crest" id="crestA"></span>
+        <div class="sb-info">
+          <div class="sb-name"><span id="kitA" class="sb-kit"></span><b id="nameA"></b><span id="cardsA" class="sb-cards"></span></div>
+          <small id="leagueA" class="sb-league"></small>
+          <div id="planA" class="sb-plan"></div>
+          <div id="goalsA" class="sb-goals"></div>
+        </div>
+      </div>
+      <div class="sb-center">
+        <div class="sb-score"><span id="scA">0</span><span class="sb-sep"></span><span id="scB">0</span></div>
+        <div class="sb-time"><span id="clock">00:00</span><span id="added" class="sb-added"></span></div>
+        <div id="period" class="sb-period"></div>
+        <div id="tab" class="tab"></div>
+        <div id="stadium" class="sb-stadium"></div>
+      </div>
+      <div class="sb-team right">
+        <div class="sb-info">
+          <div class="sb-name"><span id="cardsB" class="sb-cards"></span><b id="nameB"></b><span id="kitB" class="sb-kit"></span></div>
+          <small id="leagueB" class="sb-league"></small>
+          <div id="planB" class="sb-plan"></div>
+          <div id="goalsB" class="sb-goals"></div>
+        </div>
+        <span class="sb-crest" id="crestB"></span>
+      </div>
+    </div>
+    <canvas id="pitch" width="900" height="560"></canvas>
+    <div class="controls">
+      <button id="pauseBtn">⏸ Pause</button>
+      <button class="spd on" data-s="1">×1</button>
+      <button class="spd" data-s="2">×2</button>
+      <button class="spd" data-s="4">×4</button>
+      <button id="visionBtn" aria-pressed="false" title="Afficher le champ de vision des joueurs">👁 Champ de vision</button>
+      <button id="replayBtn">↻ Rejouer</button>
+      <button id="newBtn">Changer d'équipes</button>
+    </div>
+    </div>
+    <aside class="match-side">
+      <div class="box log-box"><h3>Fil du match</h3><div id="log" class="scroll"></div></div>
+      <div class="box stats-box"><h3>Statistiques</h3><div id="stats"></div></div>
+    </aside>
+    <div class="box lineups-box"><h3>Compositions</h3><div id="lineups"></div></div>
+  </section>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "mini-foot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Mini simulateur de match de foot : des petits joueurs qui jouent tout seuls.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "flag-icons": "^7.6.0"
+  }
+}

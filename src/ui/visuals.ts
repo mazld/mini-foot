@@ -1,0 +1,58 @@
+import { logoUrl } from '../data/logos';
+import { drawBadge } from '../render/badge';
+import { drawShirt } from '../render/kit';
+import type { Kit, TeamDef } from '../sim/types';
+
+/** Canvas net sur les écrans haute densité. */
+function hiDpiCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const dpr = window.devicePixelRatio || 1;
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * dpr);
+  c.height = Math.round(h * dpr);
+  c.style.width = `${w}px`;
+  c.style.height = `${h}px`;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(dpr, dpr);
+  return [c, ctx];
+}
+
+/** Logo du club s'il a été fourni, sinon blason dessiné aux couleurs du club. */
+export function badgeElement(team: TeamDef, size: number): HTMLElement {
+  const url = logoUrl(team.id);
+  if (url) {
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = team.name;
+    img.className = 'badge';
+    Object.assign(img.style, { width: `${size}px`, height: `${size}px`, objectFit: 'contain' });
+    return img;
+  }
+  const h = Math.round(size * 1.12);
+  const [c, ctx] = hiDpiCanvas(size, h);
+  drawBadge(ctx, team, size, h);
+  c.className = 'badge';
+  c.title = team.name;
+  return c;
+}
+
+/** Petit joueur vu de dessus avec le maillot, pour l'aperçu. */
+export function kitElement(kit: Kit, size: number, num = '9'): HTMLElement {
+  const [c, ctx] = hiDpiCanvas(size, size);
+  const r = size / 2 - 3;
+  drawShirt(ctx, kit, size / 2, size / 2, r, -Math.PI / 2);
+  ctx.strokeStyle = kit.s;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.font = `800 ${Math.round(size * 0.36)}px system-ui,sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.strokeText(num, size / 2, size / 2 + 1);
+  ctx.fillStyle = kit.s;
+  ctx.fillText(num, size / 2, size / 2 + 1);
+  c.className = 'kitpreview';
+  return c;
+}

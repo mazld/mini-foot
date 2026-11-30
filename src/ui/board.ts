@@ -1,0 +1,152 @@
+import { TRAIT_LABEL } from '../data/people';
+import { LEAGUE_LABEL } from '../data/teams';
+import { minuteLabel } from '../sim/clock';
+import { planLabel } from '../sim/strategy';
+import { flagElement } from './flags';
+import { stadiumLabel } from './setup';
+import type { MatchState, Player, Side } from '../sim/types';
+import { byId } from './dom';
+import { EVENT_ICON, formatAdded, formatClock, formatPeriod, formatShootout, scorersLine, statRows } from './format';
+import { badgeElement, kitElement } from './visuals';
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+/** Petit carton dessiné en CSS. */
+const cardChip = (color: 'yellow' | 'red', count?: number): HTMLElement => {
+  const c = el('span', `card-chip ${color}`);
+  if (count && count > 1) c.textContent = String(count);
+  return c;
+};
+
+/** Prépare le tableau d'affichage pour un nouveau match. */
+export function initBoard(S: MatchState): void {
+  const [A, B] = S.teams;
+  byId('nameA').textContent = A.name;
+  byId('nameB').textContent = B.name;
+  byId('leagueA').textContent = LEAGUE_LABEL[A.league];
+  byId('leagueB').textContent = LEAGUE_LABEL[B.league];
+  byId('crestA').replaceChildren(badgeElement(A, 46));
+  byId('crestB').replaceChildren(badgeElement(B, 46));
+  byId('kitA').replaceChildren(kitElement(A.k, 22));
+  byId('kitB').replaceChildren(kitElement(B.k, 22));
+  const board = byId('board');
+  board.style.setProperty('--ca', A.k.p);
+  board.style.setProperty('--cb', B.k.p);
+  byId('stadium').textContent = `🏟️ ${stadiumLabel(S.teams[S.home])}`;
+  byId('log').replaceChildren();
+  renderLineups(S);
+}
+
+function lineupRow(S: MatchState, p: Player): HTMLElement {
+  const row = el('div', `lu-row${p.red ? ' off' : ''}`);
+  const skin = el('span', 'skin');
+  skin.style.background = p.skin;
+  const name = el('span', 'lu-name', p.name);
+  const marks = el('span', 'lu-marks');
+  const goals = S.goals.filter((g) => g.team === p.team && !g.ownGoal && g.name === p.name).length;
+  if (goals > 0) marks.append(el('span', 'lu-goal', '⚽'.repeat(Math.min(goals, 4))));
+  if (p.yellow > 0) marks.append(cardChip('yellow', p.yellow));
+  if (p.red) marks.append(cardChip('red'));
+  row.append(skin, el('b', 'lu-num', String(p.num)), flagElement(p.nat), name, marks, el('small', 'lu-trait', p.role === 'GK' ? 'Gardien' : TRAIT_LABEL[p.trait]));
+  return row;
+}
+
+/** Compositions : chaque joueur avec sa couleur de peau, son numéro, son nom, ses buts et ses cartons. */
+export function renderLineups(S: MatchState): void {
+  byId('lineups').replaceChildren(
+    ...S.teams.map((team, i) => {
+      const t = i as Side;
+      const col = el('div', 'lu-col scroll');
+      const head = el('div', 'lu-head');
+      const title = el('div');
+      title.append(el('b', undefined, team.name), el('br'), el('small', undefined, team.tactic.label));
+      head.append(badgeElement(team, 30), title);
+      col.append(head);
+      const onPitch = S.players.filter((p) => p.team === t);
+      const order = { GK: 0, D: 1, M: 2, A: 3 } as const;
+      for (const p of [...onPitch].sort((a, c) => order[a.role] - order[c.role] || a.num - c.num)) col.append(lineupRow(S, p));
+      for (const p of S.sentOff.filter((q) => q.team === t)) col.append(lineupRow(S, p));
+      if (S.bench[t].length > 0) {
+        col.append(el('div', 'lu-bench-title', 'Remplaçants'));
+        const bench = el('div', 'lu-bench');
+        for (const b of S.bench[t]) {
+          const item = el('span', 'lu-bench-item');
+          item.append(el('b', undefined, String(b.num)), flagElement(b.nat, 10), document.createTextNode(b.name));
+          bench.append(item);
+        }
+        col.append(bench);
+      }
+      return col;
+    }),
+  );
+}
+
+let lineupKey = '';
+
+/** Met à jour le score, l'horloge, les buteurs et les cartons. */
+export function updateScore(S: MatchState): void {
+  byId('scA').textContent = String(S.score[0]);
+  byId('scB').textContent = String(S.score[1]);
+  byId('clock').textContent = formatClock(S);
+  byId('added').textContent = formatAdded(S);
+  byId('period').textContent = formatPeriod(S);
+  byId('tab').textContent = formatShootout(S);
+  for (const [t, k] of [[0, 'A'], [1, 'B']] as const) {
+    byId(`goals${k}`).textContent = scorersLine(S, t);
+    const plan = byId(`plan${k}`);
+    const label = planLabel(S, t);
+    if (plan.textContent !== label) {
+      plan.textContent = label;
+      plan.dataset.phase = S.plan.team === t ? S.plan.phase : 'defense';
+    }
+    const cards = byId(`cards${k}`);
+    cards.replaceChildren();
+    if (S.yellows[t] > 0) cards.append(cardChip('yellow', S.yellows[t]));
+    if (S.reds[t] > 0) cards.append(cardChip('red', S.reds[t]));
+  }
+  // Les compositions ne changent qu'avec un but, un carton ou une entrée en jeu
+  const key = `${S.goals.length}|${S.yellows}|${S.reds}|${S.players.length}|${S.bench[0].length}|${S.bench[1].length}`;
+  if (key !== lineupKey) {
+    lineupKey = key;
+    renderLineups(S);
+  }
+}
+
+/** Statistiques face à face, avec une barre aux couleurs des deux équipes. */
+export function updateStats(S: MatchState): void {
+  byId('stats').replaceChildren(
+    ...statRows(S).map(([label, a, b, va, vb]) => {
+      const row = el('div', 'srow');
+      const line = el('div', 'srow-line');
+      line.append(el('b', undefined, a), el('span', undefined, label), el('b', undefined, b));
+      const bar = el('div', 'srow-bar');
+      const total = va + vb;
+      const left = el('i', 'l');
+      const right = el('i', 'r');
+      left.style.width = `${total > 0 ? (va / total) * 100 : 50}%`;
+      right.style.width = `${total > 0 ? (vb / total) * 100 : 50}%`;
+      bar.append(left, right);
+      row.append(line, bar);
+      return row;
+    }),
+  );
+}
+
+/** Ajoute au résumé les événements apparus depuis le dernier appel ; renvoie le nouvel index. */
+export function appendEvents(S: MatchState, from: number): number {
+  const log = byId('log');
+  for (const ev of S.events.slice(from)) {
+    const row = el('div', `ev ev-${ev.kind}`);
+    row.style.setProperty('--tc', ev.team === null ? '#64748b' : S.teams[ev.team].k.p);
+    const icon =
+      ev.kind === 'yellow' || ev.kind === 'red' ? cardChip(ev.kind) : el('span', 'ev-icon', EVENT_ICON[ev.kind]);
+    row.append(el('span', 'ev-min', minuteLabel(ev.minute, ev.extra)), icon, el('span', 'ev-text', ev.text));
+    log.prepend(row);
+  }
+  return S.events.length;
+}
