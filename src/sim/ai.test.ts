@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { hyp } from '../core/math';
 import { freeBall, inPhase, keeperOf, outfieldOf, parkEveryone, place, testMatch } from '../test/helpers';
-import { computeRoles, contain, formTarget, keeper, lastDefenderFrac, nearestOpp, shouldPress, support, think } from './ai';
-import { F, GB, GT, fracOf } from './field';
+import { KEEPER_ROOM, computeRoles, contain, formTarget, keeper, lastDefenderFrac, nearestOpp, shouldPress, support, think } from './ai';
+import { AREA_R, F, GB, GT, fracOf, goalX } from './field';
 import { control } from './physics';
 
 describe('computeRoles', () => {
@@ -70,6 +70,24 @@ describe('placement', () => {
 });
 
 describe('gardien', () => {
+  it('quand le gardien adverse a le ballon en main, personne ne le presse : on sort de la surface', () => {
+    const S = testMatch(11);
+    parkEveryone(S);
+    const gk = place(keeperOf(S, 1), F.r - 20, F.cy);
+    freeBall(S, gk.x, gk.y);
+    control(S, gk);
+    // Deux attaquants juste devant lui
+    const near = outfieldOf(S, 0).slice(0, 2);
+    place(near[0]!, F.r - 50, F.cy);
+    place(near[1]!, F.r - 70, F.cy + 40);
+    computeRoles(S);
+    for (const p of near) {
+      think(S, p, 1 / 60);
+      expect(Math.hypot(p.tx - goalX(0), p.ty - F.cy)).toBeGreaterThanOrEqual(KEEPER_ROOM - 1e-6);
+      expect(KEEPER_ROOM).toBeGreaterThan(AREA_R);
+    }
+  });
+
   it('reste devant son but quelle que soit la position du ballon', () => {
     const S = testMatch();
     const gk = keeperOf(S, 0);

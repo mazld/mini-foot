@@ -136,6 +136,8 @@ export function think(S: MatchState, p: Player, dt: number): void {
     p.ty = f.y;
     return;
   }
+  // Le gardien adverse a le ballon en main : interdit de le charger, on sort de sa surface
+  if (b.owner!.role === 'GK') return leaveKeeper(S, p);
   // On défend (au sprint si l'adversaire part en contre)
   const counter = S.plan.team === poss && S.plan.phase === 'contre';
   if (S.chaser[t] === p) return shouldPress(S, p) ? chase(S, p) : contain(S, p);
@@ -148,6 +150,32 @@ export function think(S: MatchState, p: Player, dt: number): void {
   }
   mark(S, p);
   if (counter && fracOf(t, b.x) < 0.6) p.spd = 1;
+}
+
+/** Quand le gardien adverse a le ballon, on reste au moins à cette distance de son but (hors de la surface). */
+export const KEEPER_ROOM = AREA_R + 25;
+
+/**
+ * Gardien adverse ballon en main : personne ne le presse. Chacun garde son marquage,
+ * mais à l'extérieur de la surface, le temps qu'il relance.
+ */
+export function leaveKeeper(S: MatchState, p: Player): void {
+  mark(S, p);
+  const gx = goalX(p.team);
+  let dx = p.tx - gx;
+  let dy = p.ty - F.cy;
+  let d = hyp(dx, dy);
+  if (d < 1) {
+    dx = -dirOf(p.team);
+    dy = 0;
+    d = 1;
+  }
+  if (d < KEEPER_ROOM) {
+    p.tx = gx + (dx / d) * KEEPER_ROOM;
+    p.ty = clamp(F.cy + (dy / d) * KEEPER_ROOM, F.t + 10, F.b - 10);
+  }
+  // Encore dans la surface : on en sort sans traîner
+  p.spd = hyp(p.x - gx, p.y - F.cy) < KEEPER_ROOM ? 1 : 0.8;
 }
 
 /** Course vers le ballon, en anticipant sa trajectoire. */
