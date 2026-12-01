@@ -2,25 +2,18 @@ import type { Side } from '../sim/types';
 
 /** Nombres de joueurs proposés. */
 export const PLAYER_CHOICES = [3, 5, 7, 11] as const;
-/** Durées proposées (secondes réelles) et leur libellé. */
-export const DURATION_CHOICES = [
-  [90, '1 min 30'],
-  [180, '3 min'],
-  [300, '5 min'],
-] as const;
 
 /** Réglages du dernier match, gardés dans le navigateur. */
 export interface Saved {
   teamA: string;
   teamB: string;
   players: number;
-  duration: number;
   /** Équipe qui reçoit (0 = gauche, 1 = droite). */
   home: Side;
 }
 
 export const STORAGE_KEY = 'mini-foot:setup';
-export const DEFAULTS: Saved = { teamA: 'psg', teamB: 'om', players: 5, duration: 180, home: 0 };
+export const DEFAULTS: Saved = { teamA: 'psg', teamB: 'om', players: 5, home: 0 };
 
 /** Valide des réglages lus (ils peuvent venir d'une ancienne version ou avoir été modifiés à la main). */
 export function sanitize(raw: unknown, knownTeam: (id: string) => boolean): Saved {
@@ -30,7 +23,6 @@ export function sanitize(raw: unknown, knownTeam: (id: string) => boolean): Save
     teamA: team(o.teamA, DEFAULTS.teamA),
     teamB: team(o.teamB, DEFAULTS.teamB),
     players: (PLAYER_CHOICES as readonly unknown[]).includes(o.players) ? (o.players as number) : DEFAULTS.players,
-    duration: DURATION_CHOICES.some(([d]) => d === o.duration) ? (o.duration as number) : DEFAULTS.duration,
     home: o.home === 1 ? 1 : 0,
   };
 }
@@ -88,7 +80,6 @@ export interface CupSettings {
   teams: string[];
   format: 'league' | 'league2' | 'cup';
   players: number;
-  duration: number;
 }
 
 export const CUP_KEY = 'mini-foot:cup';
@@ -101,7 +92,6 @@ export function sanitizeCup(raw: unknown, knownTeam: (id: string) => boolean, de
     teams: teams.length >= 2 ? teams : defaultTeams,
     format: o.format === 'league' || o.format === 'cup' ? o.format : 'league2',
     players: (PLAYER_CHOICES as readonly unknown[]).includes(o.players) ? (o.players as number) : 5,
-    duration: DURATION_CHOICES.some(([d]) => d === o.duration) ? (o.duration as number) : 90,
   };
 }
 

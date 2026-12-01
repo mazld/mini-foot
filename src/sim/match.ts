@@ -16,6 +16,9 @@ import type { Ball, MatchState, Player, Side, TeamDef } from './types';
 
 export { GAME_MINUTES, extraMinute, gameSeconds, log, minute, minuteLabel, playedSeconds } from './clock';
 
+/** Durée réelle d'un match à vitesse ×1 (secondes) : 90 minutes de jeu en 3 minutes. */
+export const MATCH_DURATION = 180;
+
 export const GOAL_PAUSE = 2.2;
 export const HALFTIME_PAUSE = 2.5;
 /** Durée d'affichage d'une petite annonce (« Avantage ! »). */
@@ -26,8 +29,8 @@ export const ADVANTAGE_CHANCE = 0.4;
 export interface MatchOptions {
   teamA: TeamDef;
   teamB: TeamDef;
-  /** Durée réelle du match en secondes (à vitesse ×1). */
-  duration: number;
+  /** Durée réelle du match en secondes (à vitesse ×1) : MATCH_DURATION par défaut, plus court dans les tests. */
+  duration?: number;
   playersPerTeam: number;
   /** Graine du hasard : même graine → même match. */
   seed?: number;
@@ -48,7 +51,8 @@ export function pickLineups(teamA: TeamDef, teamB: TeamDef, playersPerTeam: numb
 }
 
 export function createMatch(o: MatchOptions): MatchState {
-  if (!(o.duration > 0)) throw new RangeError(`Durée invalide : ${o.duration}`);
+  const duration = o.duration ?? MATCH_DURATION;
+  if (!(duration > 0)) throw new RangeError(`Durée invalide : ${duration}`);
   const form = makeFormation(o.playersPerTeam);
   const rng = o.rng ?? mulberry32(o.seed ?? randomSeed());
   const home: Side = o.home ?? 0;
@@ -65,7 +69,7 @@ export function createMatch(o: MatchOptions): MatchState {
     pr: playerRadius(o.playersPerTeam),
     score: [0, 0],
     time: 0,
-    dur: o.duration,
+    dur: duration,
     half: 1,
     stoppage: 0,
     added: null,

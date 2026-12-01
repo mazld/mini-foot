@@ -43,8 +43,6 @@ body.in-match .wrap { max-width:1440px; }
 .top { display:flex; align-items:baseline; justify-content:center; gap:12px; margin:2px 0 12px; }
 .top h1 { margin:0; font-size:18px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; }
 .top h1 .logo-ball { margin-right:4px; }
-.tagline { font-family:var(--mono); font-size:10.5px; color:var(--mut); letter-spacing:.22em; text-transform:uppercase; }
-.tagline::before { content:"// "; color:var(--neon); opacity:.7; }
 body.in-match .top { justify-content:flex-start; margin-bottom:8px; }
 body.in-match .top h1 { font-size:15px; }
 .logo-ball { display:inline-block; animation:spin 8s linear infinite; filter:drop-shadow(0 0 6px rgba(34,211,238,.45)); }
@@ -439,7 +437,6 @@ button:disabled { opacity:.4; cursor:not-allowed; filter:grayscale(1); }
   .teams, .match-side, #lineups { grid-template-columns:1fr; }
   .vs { grid-auto-flow:column; align-items:center; }
   .vs::before, .vs::after { width:44px; height:1px; background:linear-gradient(90deg, transparent, var(--line-2), transparent); }
-  .tagline { display:none; }
   .top-tools { margin-left:0; }
   /* Tableau d'affichage : une seule ligne, sans blasons ni championnat */
   .scoreboard { gap:6px; padding:6px 10px; }

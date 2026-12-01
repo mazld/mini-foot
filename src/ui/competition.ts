@@ -26,14 +26,13 @@ import type { League, TeamDef } from '../sim/types';
 import { byId } from './dom';
 import { flagElement } from './flags';
 import { MatchPool, poolSize } from './pool';
-import { type CupSettings, DURATION_CHOICES, PLAYER_CHOICES, loadCup, saveCup } from './storage';
+import { type CupSettings, PLAYER_CHOICES, loadCup, saveCup } from './storage';
 import { crestImg } from './visuals';
 
 /** Ce qu'il faut pour revoir un match de la compétition à l'écran. */
 export interface WatchChoice {
   teamA: TeamDef;
   teamB: TeamDef;
-  duration: number;
   playersPerTeam: number;
   home: 0;
   seed: number;
@@ -121,7 +120,7 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
     }
     const n = selected.size;
     const total = totalMatches({ teams: [...selected], format: s.format });
-    const time = (total * estimateMatchMs(s.players, s.duration)) / poolSize();
+    const time = (total * estimateMatchMs(s.players)) / poolSize();
     byId('cupEstimate').textContent =
       n < 2 ? 'Choisissez au moins 2 équipes' : `${n} équipes · ${total} matchs · ≈ ${formatDuration(time)} de calcul`;
     byId<HTMLButtonElement>('cupStartBtn').disabled = n < 2;
@@ -189,10 +188,6 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
     s.players = n;
     refreshSelection();
   });
-  segmented(byId('cupDur'), DURATION_CHOICES, s.duration, (d) => {
-    s.duration = d;
-    refreshSelection();
-  });
   refreshSelection();
 
   // ----------------------------------------------------------------
@@ -242,8 +237,8 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
 
   const startPool = (): void => {
     if (!comp) return;
-    const { format, playersPerTeam, duration } = comp.config;
-    pool = new MatchPool({ format, playersPerTeam, duration }, nextFixture, onReply);
+    const { format, playersPerTeam } = comp.config;
+    pool = new MatchPool({ format, playersPerTeam }, nextFixture, onReply);
     startedAt = performance.now();
     pool.fill();
     byId('cupStopBtn').textContent = '■ Arrêter';
@@ -272,7 +267,7 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
   byId('cupStartBtn').onclick = () => {
     if (selected.size < 2) return;
     save();
-    const config: CompetitionConfig = { teams: [...s.teams], format: s.format, playersPerTeam: s.players, duration: s.duration, seed: randomSeed() };
+    const config: CompetitionConfig = { teams: [...s.teams], format: s.format, playersPerTeam: s.players, seed: randomSeed() };
     comp = createCompetition(config);
     live.clear();
     dispatched.clear();
@@ -364,7 +359,6 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
       onWatch({
         teamA: ht,
         teamB: at,
-        duration: c.config.duration,
         playersPerTeam: c.config.playersPerTeam,
         home: 0,
         seed: f.seed,

@@ -7,7 +7,7 @@ describe('sauvegarde des réglages', () => {
   it('relit ce qui a été enregistré', () => {
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    const s = { teamA: 'liv', teamB: 'psg', players: 11, duration: 300, home: 1 as const };
+    const s = { teamA: 'liv', teamB: 'psg', players: 11, home: 1 as const };
     saveSettings(storage, s);
     expect(mem.has(STORAGE_KEY)).toBe(true);
     expect(loadSettings(storage, known)).toEqual(s);
@@ -50,7 +50,6 @@ describe('réglages de compétition', () => {
       teams: ['psg', 'om'],
       format: 'cup',
       players: 11,
-      duration: 180,
     });
   });
 
@@ -59,7 +58,6 @@ describe('réglages de compétition', () => {
       teams: ['psg', 'liv'],
       format: 'league2',
       players: 5,
-      duration: 90,
     });
   });
 });

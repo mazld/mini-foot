@@ -1,6 +1,6 @@
 import { mulberry32 } from '../core/random';
 import { teamById } from '../data/teams';
-import { createMatch, minute, step, winner } from './match';
+import { MATCH_DURATION, createMatch, minute, step, winner } from './match';
 import { shootoutScore } from './shootout';
 import type { Side } from './types';
 
@@ -23,8 +23,8 @@ export interface CompetitionConfig {
   teams: string[];
   format: Format;
   playersPerTeam: number;
-  /** Durée d'un match (secondes réelles à ×1) : plus c'est long, plus c'est réaliste… et lent. */
-  duration: number;
+  /** Durée d'un match (secondes réelles à ×1) : MATCH_DURATION par défaut, plus court dans les tests. */
+  duration?: number;
   /** Graine : même graine → même compétition, match par match. */
   seed: number;
 }
@@ -352,7 +352,7 @@ export function summary(c: Competition): { matches: number; goals: number; draws
  * Estimation grossière du temps de calcul d'un match (ms), mesurée sur un PC de bureau :
  * le coût d'un pas grandit un peu plus vite que le nombre de joueurs.
  */
-export function estimateMatchMs(playersPerTeam: number, duration: number): number {
+export function estimateMatchMs(playersPerTeam: number, duration = MATCH_DURATION): number {
   const steps = duration * 60 * 1.12;
   return (steps * 0.12 * Math.pow(playersPerTeam * 2, 1.75)) / 1000;
 }

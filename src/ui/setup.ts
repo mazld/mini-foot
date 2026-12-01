@@ -7,14 +7,13 @@ import { pickLineups } from '../sim/match';
 import type { Role, Side, TeamDef } from '../sim/types';
 import { byId } from './dom';
 import { flagElement } from './flags';
-import { DURATION_CHOICES, PLAYER_CHOICES, type Saved, loadSettings, saveSettings } from './storage';
+import { PLAYER_CHOICES, type Saved, loadSettings, saveSettings } from './storage';
 import { createTeamPicker } from './teampicker';
 import { badgeElement, kitElement } from './visuals';
 
 export interface SetupChoice {
   teamA: TeamDef;
   teamB: TeamDef;
-  duration: number;
   playersPerTeam: number;
   /** Équipe qui reçoit dans son stade. */
   home: Side;
@@ -174,10 +173,6 @@ export function initSetup(onStart: (choice: SetupChoice) => void): void {
     save();
     showLineups();
   });
-  segmented(byId('dur'), DURATION_CHOICES, s.duration, (d) => {
-    s.duration = d;
-    save();
-  });
 
   byId('shuffleBtn').onclick = () => {
     lineupSeed = randomSeed();
@@ -186,6 +181,6 @@ export function initSetup(onStart: (choice: SetupChoice) => void): void {
 
   byId('startBtn').onclick = () => {
     save();
-    onStart({ teamA: pickA.value, teamB: pickB.value, duration: s.duration, playersPerTeam: s.players, home: s.home, lineupSeed });
+    onStart({ teamA: pickA.value, teamB: pickB.value, playersPerTeam: s.players, home: s.home, lineupSeed });
   };
 }
