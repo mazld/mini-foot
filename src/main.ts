@@ -7,6 +7,7 @@ import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
 import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
+import { initDebug } from './ui/fps';
 import { initShare } from './ui/share';
 import { initTheme } from './ui/theme';
 import { type SetupChoice, initSetup } from './ui/setup';
@@ -114,6 +115,7 @@ byId('modeMatch').onclick = () => show('setup');
 byId('modeCup').onclick = () => show('cup');
 initTheme(byId('themeBtn'));
 initShare(byId('qrBtn'), byId<HTMLDialogElement>('qrDialog'));
+const countFrame = initDebug(byId('debugBtn'), byId('fpsPanel'));
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 byId('newBtn').onclick = () => {
   S = null;
@@ -178,6 +180,7 @@ let acc = 0;
 let before: Frame | null = null;
 let after: Frame | null = null;
 function frame(now: number): void {
+  countFrame(now);
   const real = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   if (S && !paused && replay) {
