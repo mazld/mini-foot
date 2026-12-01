@@ -4,8 +4,6 @@ import type { Ball, MatchState, Player } from './types';
 
 /** Demi-angle du champ de vision : 85° de chaque côté du regard, soit 170° en tout. */
 export const FOV_HALF = (85 * Math.PI) / 180;
-/** Rayon du cône dessiné quand l'option d'affichage est active. */
-export const VISION_DRAW_R = 46;
 /** Tout près, le joueur sent le ballon même sans le voir (dans ses pieds, contre lui). */
 export const FEEL_DIST = 18;
 /** Au bout de ce temps sans voir le ballon, le joueur tourne la tête pour le chercher. */

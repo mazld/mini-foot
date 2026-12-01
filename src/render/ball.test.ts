@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BR } from '../sim/field';
-import { ballRadius, ballShadow } from './draw';
+import { ballRadius, ballShadow, withAlpha } from './draw';
 
 describe('ballon dessiné en hauteur', () => {
   it('au sol : taille normale, ombre collée', () => {
@@ -18,5 +18,12 @@ describe('ballon dessiné en hauteur', () => {
     expect(Math.hypot(high.dx, high.dy)).toBeGreaterThan(Math.hypot(low.dx, low.dy) + 20);
     expect(high.alpha).toBeLessThan(low.alpha);
     expect(high.alpha).toBeGreaterThan(0);
+  });
+});
+
+describe('couleurs du champ de vision', () => {
+  it('ajoute une transparence aux couleurs des maillots', () => {
+    expect(withAlpha('#ff8000', 0.3)).toBe('rgba(255,128,0,0.3)');
+    expect(withAlpha('#fff', 0)).toBe('rgba(255,255,255,0)');
   });
 });

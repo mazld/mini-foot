@@ -1,6 +1,6 @@
 import { AREA_R, BR, CENTER_R, F, GB, GOAL_DEPTH, GOAL_H, GT, H, PENALTY_SPOT, W } from '../sim/field';
 import { AIR_Z } from '../sim/physics';
-import { FOV_HALF, VISION_DRAW_R } from '../sim/vision';
+import { FEEL_DIST, FOV_HALF, inFieldOfView, seesBall } from '../sim/vision';
 import { armPositions } from './arms';
 import { drawShirt, luminance } from './kit';
 import type { Kit, MatchState, Player } from '../sim/types';
@@ -269,21 +269,107 @@ function drawCornerFlags(ctx: CanvasRenderingContext2D, S: MatchState): void {
 }
 
 /** Cône de vision de chaque joueur : deux traits et un arc, presque transparents. */
+/** Couleur #rgb ou #rrggbb avec une transparence. */
+export function withAlpha(hex: string, a: number): string {
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = h.replace(/./g, (c) => c + c);
+  const n = parseInt(h.slice(0, 6), 16);
+  return Number.isNaN(n) ? `rgba(255,255,255,${a})` : `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/** Portée du cône dessiné : la vue porte en fait jusqu'au bout du terrain, le dégradé s'efface au loin. */
+export const VISION_FADE_R = 150;
+
+/**
+ * Champ de vision tel que le moteur le calcule (src/sim/vision.ts) :
+ * cône de 170° devant le joueur, portée illimitée (le dégradé s'efface seulement pour rester lisible),
+ * petit cercle où il sent le ballon sans le voir, et ballon caché par un autre joueur quand il est au sol.
+ * Trait plein vers le ballon : il le voit. Pointillés vers un ballon fantôme : il ne le voit pas
+ * et l'imagine là où sa mémoire le place (orange s'il est masqué par un joueur, gris s'il est hors du champ).
+ */
 function drawVision(ctx: CanvasRenderingContext2D, S: MatchState): void {
+  const b = S.ball;
   ctx.save();
-  ctx.lineWidth = 0.6;
+  // Cônes : dégradé à la couleur de l'équipe, bords nets
   for (const p of S.players) {
-    const sees = p.mem.unseen === 0;
-    ctx.strokeStyle = sees ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.07)';
+    const color = S.teams[p.team].k.p;
     const a0 = p.face - FOV_HALF;
     const a1 = p.face + FOV_HALF;
+    const g = ctx.createRadialGradient(p.x, p.y, S.pr, p.x, p.y, VISION_FADE_R);
+    g.addColorStop(0, withAlpha(color, 0.24));
+    g.addColorStop(1, withAlpha(color, 0));
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(p.x + Math.cos(a0) * VISION_DRAW_R, p.y + Math.sin(a0) * VISION_DRAW_R);
+    ctx.moveTo(p.x, p.y);
+    ctx.arc(p.x, p.y, VISION_FADE_R, a0, a1);
+    ctx.closePath();
+    ctx.fill();
+    const e = ctx.createRadialGradient(p.x, p.y, S.pr, p.x, p.y, VISION_FADE_R);
+    e.addColorStop(0, 'rgba(255,255,255,0.45)');
+    e.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = e;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x + Math.cos(a0) * VISION_FADE_R, p.y + Math.sin(a0) * VISION_FADE_R);
     ctx.lineTo(p.x, p.y);
-    ctx.lineTo(p.x + Math.cos(a1) * VISION_DRAW_R, p.y + Math.sin(a1) * VISION_DRAW_R);
-    ctx.arc(p.x, p.y, VISION_DRAW_R, a1, a0, true);
+    ctx.lineTo(p.x + Math.cos(a1) * VISION_FADE_R, p.y + Math.sin(a1) * VISION_FADE_R);
     ctx.stroke();
+    // Zone où il sent le ballon même dans son dos
+    ctx.setLineDash([2, 3]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    circle(ctx, p.x, p.y, FEEL_DIST);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
+  // Ce que chacun sait du ballon (pendant une remise en jeu, tout le monde sait où il est)
+  ctx.lineWidth = 1.2;
+  for (const p of S.restart ? [] : S.players) {
+    if (b.owner === p) continue;
+    if (seesBall(S, p)) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      continue;
+    }
+    const masked = inFieldOfView(p, b.x, b.y);
+    const tint = masked ? '251,146,60' : '203,213,225';
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = `rgba(${tint},0.75)`;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.mem.x, p.mem.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = `rgba(${tint},0.18)`;
+    circle(ctx, p.mem.x, p.mem.y, BR + 1.5); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Légende du champ de vision, en bas à gauche de l'écran. */
+function drawVisionLegend(ctx: CanvasRenderingContext2D): void {
+  const H = ctx.canvas.height;
+  const items: [string, string, boolean][] = [
+    ['rgba(255,255,255,0.9)', 'voit le ballon', false],
+    ['rgba(251,146,60,1)', 'masqué par un joueur', true],
+    ['rgba(203,213,225,1)', 'hors de son champ', true],
+  ];
+  ctx.save();
+  ctx.font = '500 11px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
+  const w = 14 + Math.max(...items.map(([, t]) => ctx.measureText(t).width)) + 34;
+  const h = items.length * 16 + 10;
+  const x = 8;
+  const y = H - h - 8;
+  ctx.fillStyle = 'rgba(5,8,15,0.62)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 1.5;
+  items.forEach(([color, text, dashed], i) => {
+    const ly = y + 13 + i * 16;
+    ctx.strokeStyle = color;
+    ctx.setLineDash(dashed ? [4, 3] : []);
+    ctx.beginPath(); ctx.moveTo(x + 10, ly); ctx.lineTo(x + 32, ly); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#e6edf7';
+    ctx.fillText(text, x + 40, ly + 0.5);
+  });
   ctx.restore();
 }
 
@@ -347,6 +433,7 @@ export function drawMatch(ctx: CanvasRenderingContext2D, S: MatchState | null, p
   if (S) drawWorld(ctx, S, view);
   ctx.restore();
   if (!S) return;
+  if (view.vision) drawVisionLegend(ctx);
   if (S.notice) drawNotice(ctx, S.notice, 6);
   if (S.flash) drawNotice(ctx, S.flash, S.notice ? 36 : 6, true);
   if (S.banner) drawBanner(ctx, S.banner, view.portrait ? 40 : 52, true);
