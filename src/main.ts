@@ -7,6 +7,7 @@ import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
 import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
 import { initShare } from './ui/share';
+import { initTheme } from './ui/theme';
 import { type SetupChoice, initSetup } from './ui/setup';
 import { loadView, saveView } from './ui/storage';
 
@@ -69,6 +70,7 @@ initSetup((choice) => start(choice, 'setup'));
 initCompetition((choice) => start(choice, 'cup'));
 byId('modeMatch').onclick = () => show('setup');
 byId('modeCup').onclick = () => show('cup');
+initTheme(byId('themeBtn'));
 initShare(byId('qrBtn'), byId<HTMLDialogElement>('qrDialog'));
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 byId('newBtn').onclick = () => {
