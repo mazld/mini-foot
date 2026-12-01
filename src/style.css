@@ -272,11 +272,33 @@ select { font:inherit; padding:9px; border-radius:10px; background:rgba(5,8,15,.
    Modes (match ou compétition)
    ------------------------------------------------------------------ */
 .top { flex-wrap:wrap; }
-.modes { display:inline-flex; gap:2px; margin-left:auto; background:rgba(5,8,15,.45); border:1px solid var(--line); border-radius:11px; padding:3px; align-self:center; }
+.top-tools { margin-left:auto; display:flex; align-items:center; gap:8px; align-self:center; }
+.modes { display:inline-flex; gap:2px; background:rgba(5,8,15,.45); border:1px solid var(--line); border-radius:11px; padding:3px; align-self:center; }
 .modes button { border:1px solid transparent; background:transparent; padding:5px 12px; font-size:12px; color:var(--mut); }
 .modes button.on { color:var(--neon); border-color:rgba(34,211,238,.55); background:rgba(34,211,238,.1); }
 body.in-match .modes { display:none; }
 body.in-cup .wrap { max-width:1320px; }
+
+/* Bouton QR code : discret, juste une icône */
+.qr-btn { display:inline-grid; place-items:center; width:32px; height:32px; padding:0; border-radius:9px; color:var(--mut); }
+.qr-btn:hover { color:var(--neon); }
+body.in-match .qr-btn { width:28px; height:28px; }
+
+/* Fenêtre du QR code */
+.qr-dialog { border:1px solid rgba(34,211,238,.35); border-radius:18px; padding:22px 24px 18px; width:min(92vw, 420px); color:var(--txt); background:rgba(10,15,26,.96); box-shadow:0 0 0 1px rgba(255,255,255,.04) inset, 0 30px 80px rgba(0,0,0,.7), 0 0 40px rgba(34,211,238,.12); text-align:center; }
+.qr-dialog[open] { animation:pop .2s ease-out; }
+.qr-dialog::backdrop { background:rgba(2,4,8,.72); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+.qr-dialog h2 { margin:0 0 14px; font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:.22em; text-transform:uppercase; color:var(--mut); }
+.qr-close { position:absolute; top:10px; right:10px; width:30px; height:30px; padding:0; border-radius:8px; color:var(--mut); }
+.qr-code { aspect-ratio:1; width:100%; border-radius:12px; overflow:hidden; background:#fff; box-shadow:0 0 30px rgba(34,211,238,.18); display:grid; place-items:center; }
+.qr-code:empty { background:rgba(148,163,184,.06); box-shadow:none; }
+.qr-code svg { display:block; width:100%; height:100%; }
+.qr-url { display:block; margin-top:14px; font-family:var(--mono); font-size:15px; color:var(--neon); text-decoration:none; word-break:break-all; }
+.qr-url:hover { text-decoration:underline; }
+.qr-others { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:10px; }
+.qr-others:empty { display:none; }
+.qr-others button { font-family:var(--mono); font-size:11px; padding:4px 9px; }
+.qr-hint { margin:12px 0 0; font-size:12px; color:var(--mut); line-height:1.45; }
 
 /* ------------------------------------------------------------------
    Compétition : organisation
@@ -418,7 +440,7 @@ button:disabled { opacity:.4; cursor:not-allowed; filter:grayscale(1); }
   .vs { grid-auto-flow:column; align-items:center; }
   .vs::before, .vs::after { width:44px; height:1px; background:linear-gradient(90deg, transparent, var(--line-2), transparent); }
   .tagline { display:none; }
-  .modes { margin-left:0; }
+  .top-tools { margin-left:0; }
   /* Tableau d'affichage : une seule ligne, sans blasons ni championnat */
   .scoreboard { gap:6px; padding:6px 10px; }
   .sb-crest, .sb-league, .sb-stadium, .sb-kit { display:none; }

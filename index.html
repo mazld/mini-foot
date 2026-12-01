@@ -10,11 +10,23 @@
   <header class="top">
     <h1><span class="logo-ball">⚽</span> Mini Foot</h1>
     <small class="tagline">Six championnats européens</small>
-    <nav class="modes" aria-label="Mode">
-      <button id="modeMatch" type="button" class="on">Match</button>
-      <button id="modeCup" type="button">🏆 Compétition</button>
-    </nav>
+    <div class="top-tools">
+      <nav class="modes" aria-label="Mode">
+        <button id="modeMatch" type="button" class="on">Match</button>
+        <button id="modeCup" type="button">🏆 Compétition</button>
+      </nav>
+      <button id="qrBtn" type="button" class="qr-btn" title="Ouvrir sur un téléphone (QR code)" aria-label="Ouvrir sur un téléphone (QR code)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm2 2h2v2h-2zm-6 2h2v2h-2zm4 0h2v2h-2zm-2 2h2v2h-2zm4 0h2v2h-2zM6 6h2v2H6zm10 0h2v2h-2zM6 16h2v2H6z"/></svg></button>
+    </div>
   </header>
+
+  <dialog id="qrDialog" class="qr-dialog" aria-label="Ouvrir sur un téléphone">
+    <button type="button" class="qr-close" aria-label="Fermer">✕</button>
+    <h2>Ouvrir sur un téléphone</h2>
+    <div class="qr-code"></div>
+    <a class="qr-url" target="_blank" rel="noopener" hidden></a>
+    <div class="qr-others"></div>
+    <p class="qr-hint"></p>
+  </dialog>
 
   <section id="setup">
     <div class="teams">
