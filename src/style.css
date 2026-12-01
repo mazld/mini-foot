@@ -37,6 +37,7 @@
   --role-d:#60a5fa;
   --role-m:#34d399;
   --role-a:#fb7185;
+  --surround:#0c2418;
   color-scheme:dark;
 }
 
@@ -66,6 +67,7 @@
   --role-d:#2563eb;
   --role-m:#059669;
   --role-a:#e11d48;
+  --surround:#3f8f57;
   color-scheme:light;
 }
 * { box-sizing:border-box; }
@@ -236,9 +238,23 @@ select { font:inherit; padding:9px; border-radius:10px; background:var(--well); 
 /* ------------------------------------------------------------------
    Terrain et commandes
    ------------------------------------------------------------------ */
-#pitch { width:auto; height:auto; max-width:100%; display:block; margin:0 auto; border-radius:var(--r); background:#0c2418; border:1px solid var(--line); box-shadow:0 0 0 1px rgba(0,0,0,.4), 0 20px 50px rgba(0,0,0,.45); }
+#pitch { width:auto; height:auto; max-width:100%; display:block; margin:0 auto; border-radius:var(--r); background:var(--surround); border:1px solid var(--line); box-shadow:0 0 0 1px rgba(0,0,0,.4), 0 20px 50px rgba(0,0,0,.45); }
 .controls { display:flex; gap:6px; justify-content:center; margin:10px 0 8px; flex-wrap:wrap; }
 .controls button { padding:6px 12px; font-size:12.5px; }
+
+/* Plein écran du match (téléphone) : tableau de score, terrain et commandes essentielles */
+.fs-only { display:none; }
+body.fs-open { overflow:hidden; }
+.match-main.fs {
+  position:fixed; inset:0; z-index:60; margin:0; background:var(--bg);
+  display:flex; flex-direction:column; gap:6px;
+  padding:max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+}
+.match-main.fs .scoreboard { flex:none; margin:0; }
+#match .match-main.fs #pitch { flex:1; min-height:0; width:100%; height:100%; max-height:none; object-fit:contain; background:transparent; border:0; box-shadow:none; border-radius:0; }
+.match-main.fs .controls { flex:none; margin:0; }
+.match-main.fs #visionBtn, .match-main.fs #slowmoBtn, .match-main.fs #replayBtn, .match-main.fs #newBtn { display:none; }
+.match-main.fs .fs-only { display:inline-block; }
 
 /* Page du match : le terrain tient dans la fenêtre ; sur grand écran, le fil et les statistiques sont à côté */
 #match { display:grid; gap:12px; }

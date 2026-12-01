@@ -1,6 +1,7 @@
 import './style.css';
 import { drawMatch, drawReplayOverlay } from './render/draw';
 import { type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, advanceReplay, frameAt, replayLength, replayView } from './render/replay';
+import { H, W } from './sim/field';
 import { createMatch, step } from './sim/match';
 import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
@@ -14,7 +15,8 @@ import { loadView, saveView } from './ui/storage';
 const STEP = 1 / 60;
 const MAX_STEPS_PER_FRAME = 30;
 
-const ctx = byId<HTMLCanvasElement>('pitch').getContext('2d');
+const canvas = byId<HTMLCanvasElement>('pitch');
+const ctx = canvas.getContext('2d');
 if (!ctx) throw new Error('Canvas 2D indisponible');
 
 let S: MatchState | null = null;
@@ -33,6 +35,44 @@ let goalsSeen = 0;
 let pendingFrames: Frame[] = [];
 const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
 const view = loadView(storage);
+
+// Plein écran sur téléphone : on touche le terrain, il occupe tout l'écran, dans la hauteur
+const touch = window.matchMedia('(pointer: coarse)');
+const isMobile = (): boolean => touch.matches || window.innerWidth <= 760;
+const stage = document.querySelector<HTMLElement>('.match-main')!;
+let fullscreen = false;
+type Lockable = ScreenOrientation & { lock?: (o: string) => Promise<void> };
+
+function setFullscreen(on: boolean): void {
+  if (on === fullscreen) return;
+  fullscreen = on;
+  stage.classList.toggle('fs', on);
+  document.body.classList.toggle('fs-open', on);
+  if (on) {
+    // Vrai plein écran quand le navigateur le permet (pas sur iPhone : la vue occupe alors toute la page),
+    // puis écran bloqué en portrait pour garder le terrain dans la hauteur
+    stage
+      .requestFullscreen?.()
+      .then(() => (screen.orientation as Lockable | undefined)?.lock?.('portrait'))
+      .catch(() => {});
+  } else if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) setFullscreen(false);
+});
+
+/** Taille du canvas : couché d'habitude, debout en plein écran sur un écran plus haut que large. */
+function fitCanvas(): boolean {
+  const portrait = fullscreen && stage.clientHeight > stage.clientWidth;
+  const [w, h] = portrait ? [H, W] : [W, H];
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  return portrait;
+}
 
 function setPaused(value: boolean): void {
   paused = value;
@@ -77,8 +117,10 @@ byId('newBtn').onclick = () => {
   S = null;
   replay = null;
   replayIn = -1;
+  setFullscreen(false);
   show(back);
 };
+byId('fsExitBtn').onclick = () => setFullscreen(false);
 byId('pauseBtn').onclick = () => setPaused(!paused);
 const visionBtn = byId('visionBtn');
 const showVision = (): void => {
@@ -106,13 +148,18 @@ slowmoBtn.onclick = () => {
     replayIn = -1;
   }
 };
-// Un clic sur le terrain (ou Échap) passe le ralenti
+// Un clic sur le terrain (ou Échap) passe le ralenti ; sur téléphone, toucher le terrain ouvre ou ferme le plein écran
 const skipReplay = (): void => {
   replay = null;
 };
-byId('pitch').addEventListener('click', skipReplay);
+canvas.addEventListener('click', () => {
+  if (replay) skipReplay();
+  else if (fullscreen || isMobile()) setFullscreen(!fullscreen);
+});
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') skipReplay();
+  if (e.key !== 'Escape') return;
+  if (replay) skipReplay();
+  else setFullscreen(false);
 });
 const speedButtons = document.querySelectorAll<HTMLButtonElement>('.spd');
 speedButtons.forEach((btn) => {
@@ -159,10 +206,11 @@ function frame(now: number): void {
       if (replayIn < 0 && view.replays && pendingFrames.length > 0) replay = { frames: pendingFrames, t: 0 };
     }
   }
+  const look = { ...view, light: document.documentElement.dataset.theme === 'light', portrait: fitCanvas() };
   if (S && replay) {
-    drawMatch(ctx!, replayView(S, frameAt(replay.frames, replay.t)), paused, { ...view, vision: false });
-    drawReplayOverlay(ctx!, replay.t / replayLength(replay), now / 1000);
-  } else drawMatch(ctx!, S, paused, view);
+    drawMatch(ctx!, replayView(S, frameAt(replay.frames, replay.t)), paused, { ...look, vision: false });
+    drawReplayOverlay(ctx!, replay.t / replayLength(replay), now / 1000, touch.matches ? 'Toucher pour passer' : 'Cliquer pour passer');
+  } else drawMatch(ctx!, S, paused, look);
   if (S) {
     updateScore(S);
     shownEvents = appendEvents(S, shownEvents);

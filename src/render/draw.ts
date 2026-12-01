@@ -7,14 +7,20 @@ import type { Kit, MatchState, Player } from '../sim/types';
 
 const TAU = Math.PI * 2;
 
+/** Rotation à annuler pour écrire les numéros à l'endroit (terrain tourné en vue portrait). */
+let upright = 0;
+
 function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
 }
 
-export function drawPitch(ctx: CanvasRenderingContext2D): void {
-  // Pelouse sombre et bandes de tonte discrètes, lignes fines (thème « verre et néon »)
-  ctx.fillStyle = '#0c2418';
+/** Couleur du bord de pelouse (hors des lignes) : presque noire en sombre, verte en clair. */
+export const SURROUND = { dark: '#0c2418', light: '#3f8f57' } as const;
+
+export function drawPitch(ctx: CanvasRenderingContext2D, light = false): void {
+  // Pelouse et bandes de tonte discrètes, lignes fines (thème « verre et néon »)
+  ctx.fillStyle = light ? SURROUND.light : SURROUND.dark;
   ctx.fillRect(0, 0, W, H);
   const grass = ctx.createLinearGradient(0, F.t, 0, F.b);
   grass.addColorStop(0, '#22703a');
@@ -101,9 +107,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, S: MatchState, p: Player): vo
   ctx.lineJoin = 'round';
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = luminance(numColor) > 0.6 ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.75)';
-  ctx.strokeText(String(p.num), p.x, p.y + 0.5);
+  ctx.save();
+  ctx.translate(p.x, p.y + 0.5);
+  ctx.rotate(upright);
+  ctx.strokeText(String(p.num), 0, 0);
   ctx.fillStyle = numColor;
-  ctx.fillText(String(p.num), p.x, p.y + 0.5);
+  ctx.fillText(String(p.num), 0, 0);
+  ctx.restore();
   // Joueur averti : petit carton jaune au-dessus de l'épaule
   if (p.yellow > 0) {
     const cw = Math.max(4, pr * 0.42);
@@ -116,6 +126,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, S: MatchState, p: Player): vo
 }
 
 function drawBanner(ctx: CanvasRenderingContext2D, text: string, size: number, band: boolean): void {
+  const W = ctx.canvas.width;
+  const H = ctx.canvas.height;
   ctx.fillStyle = band ? 'rgba(5,8,15,0.62)' : 'rgba(5,8,15,0.45)';
   if (band) {
     ctx.fillRect(0, H / 2 - 46, W, 92);
@@ -145,7 +157,9 @@ function drawBanner(ctx: CanvasRenderingContext2D, text: string, size: number, b
  * Habillage du ralenti, façon retransmission : bandes noires en haut et en bas,
  * pastille « RALENTI » qui clignote, barre de progression et rappel pour passer.
  */
-export function drawReplayOverlay(ctx: CanvasRenderingContext2D, progress: number, now: number): void {
+export function drawReplayOverlay(ctx: CanvasRenderingContext2D, progress: number, now: number, hint = 'Cliquer pour passer'): void {
+  const W = ctx.canvas.width;
+  const H = ctx.canvas.height;
   const bar = 26;
   ctx.fillStyle = 'rgba(5,8,15,0.78)';
   ctx.fillRect(0, 0, W, bar);
@@ -172,7 +186,7 @@ export function drawReplayOverlay(ctx: CanvasRenderingContext2D, progress: numbe
   ctx.letterSpacing = '0.5px';
   ctx.fillStyle = 'rgba(230,237,247,0.55)';
   ctx.textAlign = 'right';
-  ctx.fillText('Cliquer pour passer', W - 14, bar / 2 + 1);
+  ctx.fillText(hint, W - 14, bar / 2 + 1);
   ctx.letterSpacing = '0px';
 
   // Progression du ralenti
@@ -189,6 +203,7 @@ export function drawReplayOverlay(ctx: CanvasRenderingContext2D, progress: numbe
 
 /** Petite annonce en haut du terrain (touche, corner, carton…). */
 function drawNotice(ctx: CanvasRenderingContext2D, text: string, y: number, accent = false): void {
+  const W = ctx.canvas.width;
   ctx.font = '500 13px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
   ctx.letterSpacing = '0.5px';
   const w = ctx.measureText(text).width + 30;
@@ -312,12 +327,34 @@ function drawBall(ctx: CanvasRenderingContext2D, S: MatchState): void {
 export interface ViewOptions {
   /** Montrer le champ de vision des joueurs (traits fins, très discrets). */
   vision: boolean;
+  /** Thème clair de la page : bord de pelouse plus clair. */
+  light?: boolean;
+  /** Vue portrait (téléphone en plein écran) : terrain tourné d'un quart de tour, dans la hauteur. */
+  portrait?: boolean;
 }
 
 /** Dessine le terrain, les joueurs, le ballon et les bandeaux. */
 export function drawMatch(ctx: CanvasRenderingContext2D, S: MatchState | null, paused: boolean, view: ViewOptions = { vision: false }): void {
-  drawPitch(ctx);
+  // En portrait, le canvas fait H × W : on tourne le terrain d'un quart de tour (le but de gauche en haut)
+  ctx.save();
+  upright = 0;
+  if (view.portrait) {
+    ctx.translate(ctx.canvas.width, 0);
+    ctx.rotate(Math.PI / 2);
+    upright = -Math.PI / 2;
+  }
+  drawPitch(ctx, view.light);
+  if (S) drawWorld(ctx, S, view);
+  ctx.restore();
   if (!S) return;
+  if (S.notice) drawNotice(ctx, S.notice, 6);
+  if (S.flash) drawNotice(ctx, S.flash, S.notice ? 36 : 6, true);
+  if (S.banner) drawBanner(ctx, S.banner, view.portrait ? 40 : 52, true);
+  if (paused && !S.over) drawBanner(ctx, 'PAUSE', 40, false);
+}
+
+/** Joueurs, ballon et drapeaux, dans les coordonnées du terrain. */
+function drawWorld(ctx: CanvasRenderingContext2D, S: MatchState, view: ViewOptions): void {
   drawCornerFlags(ctx, S);
   if (view.vision) drawVision(ctx, S);
   // L'ombre est au sol ; un ballon en l'air passe au-dessus des joueurs
@@ -326,9 +363,4 @@ export function drawMatch(ctx: CanvasRenderingContext2D, S: MatchState | null, p
   if (!air) drawBall(ctx, S);
   for (const p of [...S.players].sort((a, c) => a.y - c.y)) drawPlayer(ctx, S, p);
   if (air) drawBall(ctx, S);
-
-  if (S.notice) drawNotice(ctx, S.notice, 6);
-  if (S.flash) drawNotice(ctx, S.flash, S.notice ? 36 : 6, true);
-  if (S.banner) drawBanner(ctx, S.banner, 52, true);
-  if (paused && !S.over) drawBanner(ctx, 'PAUSE', 40, false);
 }
