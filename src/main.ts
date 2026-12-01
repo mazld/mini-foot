@@ -1,6 +1,6 @@
 import './style.css';
 import { drawMatch, drawReplayOverlay } from './render/draw';
-import { type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, advanceReplay, frameAt, replayLength, replayView } from './render/replay';
+import { type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, advanceReplay, frameAt, replayLength, replayView, snapshot } from './render/replay';
 import { H, W } from './sim/field';
 import { createMatch, step } from './sim/match';
 import type { MatchState } from './sim/types';
@@ -101,6 +101,8 @@ function start(choice: SetupChoice | WatchChoice, from: 'setup' | 'cup' = back):
   replay = null;
   replayIn = -1;
   goalsSeen = 0;
+  before = null;
+  after = null;
   initBoard(S);
   show('match');
   setPaused(false);
@@ -172,6 +174,9 @@ speedButtons.forEach((btn) => {
 // Boucle principale : simulation à pas fixe, affichage à chaque image
 let lastT = performance.now();
 let acc = 0;
+// Vitesses lentes (×0,5, ×0,25) : moins de pas que d'images affichées, on dessine entre les deux derniers pas
+let before: Frame | null = null;
+let after: Frame | null = null;
 function frame(now: number): void {
   const real = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
@@ -185,7 +190,10 @@ function frame(now: number): void {
       // Jeu arrêté (but, remise en jeu) : on repart d'un enregistrement vide,
       // pour ne pas recoller deux actions séparées par un arrêt de jeu
       const live = S.freeze <= 0 && !S.restart;
+      before = speed < 1 && live ? (after ?? snapshot(S)) : null;
       step(S, STEP);
+      // Pas d'entre-deux à travers un arrêt de jeu (les joueurs sont replacés d'un coup)
+      after = before && S.freeze <= 0 && !S.restart ? snapshot(S) : null;
       if (live) recorder.record(S);
       else recorder.clear();
       // But marqué : on garde tout de suite les images de l'action
@@ -210,6 +218,10 @@ function frame(now: number): void {
   if (S && replay) {
     drawMatch(ctx!, replayView(S, frameAt(replay.frames, replay.t)), paused, { ...look, vision: false });
     drawReplayOverlay(ctx!, replay.t / replayLength(replay), now / 1000, touch.matches ? 'Toucher pour passer' : 'Cliquer pour passer');
+  } else if (S && speed < 1 && before && after) {
+    // Entre-deux pas, avec les annonces du match en cours
+    const smooth = replayView(S, frameAt([before, after], acc / STEP));
+    drawMatch(ctx!, { ...smooth, banner: S.banner, notice: S.notice, flash: S.flash }, paused, look);
   } else drawMatch(ctx!, S, paused, look);
   if (S) {
     updateScore(S);
