@@ -39,8 +39,8 @@ export interface WatchChoice {
   allowDraw: boolean;
 }
 
-const LEAGUES: readonly League[] = ['L1', 'PL', 'LL', 'BL', 'LP', 'EK'];
-const LEAGUE_FLAG: Record<League, string> = { L1: 'fr', PL: 'gb-eng', LL: 'es', BL: 'de', LP: 'pt', EK: 'pl' };
+const LEAGUES: readonly League[] = ['L1', 'PL', 'LL', 'BL', 'LP', 'EK', 'WC'];
+const LEAGUE_FLAG: Record<League, string> = { L1: 'fr', PL: 'gb-eng', LL: 'es', BL: 'de', LP: 'pt', EK: 'pl', WC: 'un' };
 const FORMATS: readonly Format[] = ['league2', 'league', 'cup'];
 const FORMAT_SHORT: Record<Format, string> = { league2: 'Championnat aller-retour', league: 'Championnat aller simple', cup: 'Coupe' };
 
@@ -142,7 +142,7 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
   };
   presetHost.replaceChildren(
     ...LEAGUES.map((l) => presetButton(l, LEAGUE_LABEL[l], LEAGUE_FLAG[l], () => leagueTeams(l))),
-    presetButton('all', `Tous les clubs (${TEAMS.length})`, null, () => TEAMS.map((t) => t.id)),
+    presetButton('all', `Toutes les équipes (${TEAMS.length})`, null, () => TEAMS.map((t) => t.id)),
     presetButton('custom', 'Vider la sélection', null, () => []),
   );
   // « Sur mesure » s'allume dès que la sélection ne correspond à aucun championnat
@@ -278,7 +278,7 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
     roundsHost.replaceChildren();
     const preset = presetOf(config.teams);
     byId('cupTitle').textContent =
-      preset === 'all' ? 'Tous les clubs' : preset ? LEAGUE_LABEL[preset] : 'Compétition sur mesure';
+      preset === 'all' ? 'Toutes les équipes' : preset ? LEAGUE_LABEL[preset] : 'Compétition sur mesure';
     byId('cupSub').textContent = `${FORMAT_LABEL[config.format]} · ${config.teams.length} équipes · ${config.playersPerTeam} contre ${config.playersPerTeam}`;
     byId('cupMainTitle').textContent = config.format === 'cup' ? 'Tableau' : 'Classement';
     byId('cupSetup').hidden = true;

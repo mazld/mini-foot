@@ -242,6 +242,10 @@ select { font:inherit; padding:9px; border-radius:10px; background:var(--well); 
 .controls { display:flex; gap:6px; justify-content:center; margin:10px 0 8px; flex-wrap:wrap; }
 .controls button { padding:6px 12px; font-size:12.5px; }
 
+/* Sélections nationales : le drapeau tient lieu de blason */
+.badge-flag { border-radius:3px; box-shadow:0 0 0 1px rgba(var(--slate-rgb),0.35); object-fit:cover; }
+.crest-flag { object-fit:contain; }
+
 /* Plein écran du match (téléphone) : tableau de score, terrain et commandes essentielles */
 .fs-only { display:none; }
 body.fs-open { overflow:hidden; }

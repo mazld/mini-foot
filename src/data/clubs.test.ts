@@ -14,9 +14,14 @@ describe('clubs', () => {
     expect(TEAMS.filter((t) => t.league === 'BL')).toHaveLength(18);
     expect(TEAMS.filter((t) => t.league === 'LP')).toHaveLength(18);
     expect(TEAMS.filter((t) => t.league === 'EK')).toHaveLength(18);
+    expect(TEAMS.filter((t) => t.league === 'WC')).toHaveLength(48);
     expect(new Set(TEAMS.map((t) => t.id)).size).toBe(TEAMS.length);
-    expect(new Set(TEAMS.map((t) => t.short)).size).toBe(TEAMS.length);
-    for (const name of ['Paris Saint-Germain', 'Olympique de Marseille', 'ESTAC Troyes', 'Le Mans FC', 'Arsenal', 'Sunderland', 'Coventry City', 'Real Madrid', 'FC Barcelone', 'Racing de Santander', 'Bayern Munich', 'Schalke 04', 'SV Elversberg', 'FC Porto', 'Sporting CP', 'Académico de Viseu', 'Legia Varsovie', 'Wisła Cracovie', 'Wieczysta Cracovie']) {
+    // Sigles uniques au sein d'un même championnat (les sélections gardent le code FIFA, ESP comme l'Espanyol)
+    for (const l of new Set(TEAMS.map((t) => t.league))) {
+      const shorts = TEAMS.filter((t) => t.league === l).map((t) => t.short);
+      expect(new Set(shorts).size, l).toBe(shorts.length);
+    }
+    for (const name of ['Paris Saint-Germain', 'Olympique de Marseille', 'ESTAC Troyes', 'Le Mans FC', 'Arsenal', 'Sunderland', 'Coventry City', 'Real Madrid', 'FC Barcelone', 'Racing de Santander', 'Bayern Munich', 'Schalke 04', 'SV Elversberg', 'FC Porto', 'Sporting CP', 'Académico de Viseu', 'Legia Varsovie', 'Wisła Cracovie', 'Wieczysta Cracovie', 'France', 'Espagne', 'Argentine', 'Curaçao', 'Nouvelle-Zélande']) {
       expect(TEAMS.map((t) => t.name)).toContain(name);
     }
   });

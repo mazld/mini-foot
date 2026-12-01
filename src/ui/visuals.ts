@@ -1,6 +1,7 @@
 import { logoUrl } from '../data/logos';
 import { drawBadge } from '../render/badge';
 import { drawShirt } from '../render/kit';
+import { flagUrl } from './flags';
 import type { Kit, TeamDef } from '../sim/types';
 
 /** Canvas net sur les écrans haute densité. */
@@ -16,8 +17,20 @@ function hiDpiCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingC
   return [c, ctx];
 }
 
-/** Logo du club s'il a été fourni, sinon blason dessiné aux couleurs du club. */
+/** Drapeau d'une sélection nationale, à la place du blason. */
+const teamFlag = (team: TeamDef): string | undefined => (team.flag ? flagUrl(team.flag) : undefined);
+
+/** Logo du club s'il a été fourni, drapeau pour une sélection, sinon blason dessiné aux couleurs du club. */
 export function badgeElement(team: TeamDef, size: number): HTMLElement {
+  const flag = teamFlag(team);
+  if (flag) {
+    const img = document.createElement('img');
+    img.src = flag;
+    img.alt = team.name;
+    img.className = 'badge badge-flag';
+    Object.assign(img.style, { width: `${size}px`, height: `${Math.round(size * 0.75)}px` });
+    return img;
+  }
   const url = logoUrl(team.id);
   if (url) {
     const img = document.createElement('img');
@@ -64,7 +77,7 @@ const crestCache = new Map<string, string>();
  * pratique pour les longues listes (classement, calendrier).
  */
 export function crestUrl(team: TeamDef, size: number): string {
-  const logo = logoUrl(team.id);
+  const logo = teamFlag(team) ?? logoUrl(team.id);
   if (logo) return logo;
   const key = `${team.id}|${size}`;
   let url = crestCache.get(key);
@@ -88,7 +101,7 @@ export function crestImg(team: TeamDef, size: number): HTMLImageElement {
   const img = document.createElement('img');
   img.src = crestUrl(team, size);
   img.alt = '';
-  img.className = 'crest-img';
+  img.className = team.flag ? 'crest-img crest-flag' : 'crest-img';
   img.style.width = `${size}px`;
   img.style.height = `${Math.round(size * 1.12)}px`;
   return img;

@@ -40,8 +40,8 @@ export interface Tactic {
   directness: number;
 }
 
-/** Championnat : Ligue 1, Premier League, Liga, Bundesliga, Liga Portugal ou Ekstraklasa. */
-export type League = 'L1' | 'PL' | 'LL' | 'BL' | 'LP' | 'EK';
+/** Championnat : Ligue 1, Premier League, Liga, Bundesliga, Liga Portugal, Ekstraklasa, ou les sélections de la Coupe du Monde. */
+export type League = 'L1' | 'PL' | 'LL' | 'BL' | 'LP' | 'EK' | 'WC';
 
 export interface TeamDef {
   id: string;
@@ -49,6 +49,8 @@ export interface TeamDef {
   name: string;
   /** Sigle affiché dans le blason (ex. « PSG »). */
   short: string;
+  /** Sélection nationale : code du drapeau, affiché à la place du blason. */
+  flag?: string;
   style: string;
   kit: Kit;
   alt: Kit;
