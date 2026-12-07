@@ -2,11 +2,13 @@ import { STADIUMS } from '../data/squads/nationalities';
 import { LEAGUE_LABEL, STAT_LABELS, TEAMS } from '../data/teams';
 import { mulberry32, randomSeed } from '../core/random';
 import type { Lineup } from '../data/squads';
+import { makeAttributes } from '../sim/attributes';
 import { makeFormation } from '../sim/formation';
 import { pickLineups } from '../sim/match';
 import type { Role, Side, TeamDef } from '../sim/types';
 import { byId } from './dom';
 import { flagElement } from './flags';
+import { showPlayerCard } from './playercard';
 import { PLAYER_CHOICES, type Saved, loadSettings, saveSettings } from './storage';
 import { createTeamPicker } from './teampicker';
 import { badgeElement, kitElement } from './visuals';
@@ -25,8 +27,8 @@ const ROLE_ORDER: Record<Role, number> = { GK: 0, D: 1, M: 2, A: 3 };
 const ROLE_SHORT: Record<Role, string> = { GK: 'G', D: 'D', M: 'M', A: 'A' };
 const ROLE_NAME: Record<Role, string> = { GK: 'Gardien', D: 'Défenseur', M: 'Milieu', A: 'Attaquant' };
 
-/** Aperçu des titulaires : poste, numéro, drapeau et nom, du gardien aux attaquants. */
-function renderLineup(host: HTMLElement, roles: readonly Role[], lineup: Lineup): void {
+/** Aperçu des titulaires : poste, numéro, drapeau et nom, du gardien aux attaquants ; un clic ouvre la fiche du joueur. */
+function renderLineup(host: HTMLElement, roles: readonly Role[], lineup: Lineup, team: TeamDef): void {
   const title = document.createElement('div');
   title.className = 'lp-title';
   title.textContent = 'Titulaires';
@@ -37,8 +39,11 @@ function renderLineup(host: HTMLElement, roles: readonly Role[], lineup: Lineup)
   const order = roles.map((r, i) => [r, i] as const).sort((a, b) => ROLE_ORDER[a[0]] - ROLE_ORDER[b[0]] || a[1] - b[1]);
   for (const [role, i] of order) {
     const p = lineup.starters[i]!;
-    const row = document.createElement('div');
+    const row = document.createElement('button');
+    row.type = 'button';
     row.className = 'lp-row';
+    row.title = `Fiche de ${p.name}`;
+    row.onclick = () => showPlayerCard(row, { ...p, role, team: team.name, attr: makeAttributes(p.name, role, team.st) });
     const r = document.createElement('span');
     r.className = 'lp-role';
     r.dataset.role = role;
@@ -50,7 +55,6 @@ function renderLineup(host: HTMLElement, roles: readonly Role[], lineup: Lineup)
     const name = document.createElement('span');
     name.className = 'lp-name';
     name.textContent = p.name;
-    name.title = p.name;
     row.append(r, num, flagElement(p.nat, 11), name);
     list.append(row);
   }
@@ -128,8 +132,8 @@ export function initSetup(onStart: (choice: SetupChoice) => void): void {
   const showLineups = (): void => {
     const roles = makeFormation(s.players).map((x) => x.role);
     const [a, b] = pickLineups(pickA.value, pickB.value, s.players, mulberry32(lineupSeed));
-    renderLineup(byId('lineupA'), roles, a);
-    renderLineup(byId('lineupB'), roles, b);
+    renderLineup(byId('lineupA'), roles, a, pickA.value);
+    renderLineup(byId('lineupB'), roles, b, pickB.value);
   };
 
   const venueButtons = (): void => {

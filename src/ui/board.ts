@@ -7,6 +7,7 @@ import { stadiumLabel } from './setup';
 import type { MatchState, Player, Side } from '../sim/types';
 import { byId } from './dom';
 import { EVENT_ICON, formatAdded, formatClock, formatPeriod, formatShootout, scorersLine, statRows } from './format';
+import { closePlayerCard, showPlayerCard } from './playercard';
 import { badgeElement, kitElement } from './visuals';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -65,8 +66,26 @@ function updateCarrier(S: MatchState): void {
   host.replaceChildren(el('span', 'sb-dot'), flagElement(p.nat, 10), el('b', undefined, String(p.num)), el('span', 'sb-carrier-name', p.name));
 }
 
+/** Jauge de fraîcheur de chaque joueur affiché, mise à jour pendant le match. */
+const fitness = new Map<Player, HTMLElement>();
+
 function lineupRow(S: MatchState, p: Player): HTMLElement {
   const row = el('div', `lu-row${p.red ? ' off' : ''}`);
+  row.tabIndex = 0;
+  row.title = `Fiche de ${p.name}`;
+  const open = () =>
+    showPlayerCard(row, { ...p, team: S.teams[p.team].name, live: () => ({ fatigue: p.fatigue, morale: p.morale }) });
+  row.onclick = open;
+  row.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      open();
+    }
+  };
+  const fit = el('span', 'lu-fit');
+  fit.title = 'Fraîcheur';
+  fit.append(el('i'));
+  fitness.set(p, fit);
   const skin = el('span', 'skin');
   skin.style.background = p.skin;
   const name = el('span', 'lu-name', p.name);
@@ -75,12 +94,14 @@ function lineupRow(S: MatchState, p: Player): HTMLElement {
   if (goals > 0) marks.append(el('span', 'lu-goal', '⚽'.repeat(Math.min(goals, 4))));
   if (p.yellow > 0) marks.append(cardChip('yellow', p.yellow));
   if (p.red) marks.append(cardChip('red'));
-  row.append(skin, el('b', 'lu-num', String(p.num)), flagElement(p.nat), name, marks, el('small', 'lu-trait', p.role === 'GK' ? 'Gardien' : TRAIT_LABEL[p.trait]));
+  row.append(skin, el('b', 'lu-num', String(p.num)), flagElement(p.nat), name, marks, fit, el('small', 'lu-trait', p.role === 'GK' ? 'Gardien' : TRAIT_LABEL[p.trait]));
   return row;
 }
 
 /** Compositions : chaque joueur avec sa couleur de peau, son numéro, son nom, ses buts et ses cartons. */
 export function renderLineups(S: MatchState): void {
+  fitness.clear();
+  closePlayerCard();
   byId('lineups').replaceChildren(
     ...S.teams.map((team, i) => {
       const t = i as Side;
@@ -141,8 +162,14 @@ export function updateScore(S: MatchState): void {
   }
 }
 
-/** Statistiques face à face, avec une barre aux couleurs des deux équipes. */
+/** Statistiques face à face, avec une barre aux couleurs des deux équipes (et la fraîcheur des joueurs). */
 export function updateStats(S: MatchState): void {
+  for (const [p, fit] of fitness) {
+    const fresh = 1 - p.fatigue;
+    (fit.firstChild as HTMLElement).style.width = `${Math.round(fresh * 100)}%`;
+    fit.classList.toggle('low', fresh < 0.5);
+    fit.title = `Fraîcheur : ${Math.round(fresh * 100)} %`;
+  }
   byId('stats').replaceChildren(
     ...statRows(S).map(([label, a, b, va, vb]) => {
       const row = el('div', 'srow');

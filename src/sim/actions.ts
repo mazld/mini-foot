@@ -5,6 +5,7 @@ import { AIR_DRAG, GRAVITY, GROUND_DRAG } from './physics';
 import { phaseOf } from './strategy';
 import { isOffsidePosition, offsideMark } from './rules';
 import type { BallKind, MatchState, Phase, Player } from './types';
+import { boost, daring, nerve, shakiness, stakes } from './attributes';
 
 /** Frappe le ballon vers (tx, ty) à la vitesse sp ; vz le soulève (0 = frappe à ras de terre). */
 export function kick(S: MatchState, p: Player, tx: number, ty: number, sp: number, kind: BallKind, vz = 0): void {
@@ -125,6 +126,10 @@ export function bestPass(S: MatchState, p: Player): PassOption | null {
   const direct = S.teams[p.team].tactic.directness;
   const gx = goalX(p.team);
   const pf = fracOf(p.team, p.x);
+  // Un joueur qui ose regarde d'abord vers l'avant ; un prudent d'abord la sécurité
+  const dare = daring(p);
+  const fwdK = 0.8 + dare * 0.04;
+  const safeK = 1.25 - dare * 0.05;
   for (const q of S.players) {
     if (q.team !== p.team || q === p) continue;
     const d = hyp(q.x - p.x, q.y - p.y);
@@ -145,8 +150,8 @@ export function bestPass(S: MatchState, p: Player): PassOption | null {
     const prog = (fracOf(p.team, q.x) - pf) * F.w;
     let space = Infinity;
     for (const o of S.players) if (o.team !== p.team) space = Math.min(space, hyp(o.x - q.x, o.y - q.y));
-    let s = (prog > 0 ? prog * W.fwd : prog * W.back) * (0.7 + direct * 0.6)
-      + clamp(seen, -0.6, 0.55) * 150
+    let s = (prog > 0 ? prog * W.fwd * fwdK : prog * W.back) * (0.7 + direct * 0.6)
+      + clamp(seen, -0.6, 0.55) * 150 * safeK
       + Math.min(space, 110) * 0.3
       - d * 0.05
       - (aerial ? 25 : 0)
@@ -159,11 +164,12 @@ export function bestPass(S: MatchState, p: Player): PassOption | null {
   return best;
 }
 
-/** Passe vers q, en anticipant sa course ; la précision dépend de la note de passe. */
+/** Passe vers q, en anticipant sa course ; la précision dépend de la note de passe, du sang-froid et de la fatigue. */
 export function pass(S: MatchState, p: Player, q: Player): void {
   const b = S.ball;
+  const shaky = shakiness(S, p);
   // Passe en retrait au gardien : on la soigne
-  const err = (11 - p.st.passe) * (q.role === 'GK' ? 1.5 : 3.5);
+  const err = (11 - p.st.passe) * (q.role === 'GK' ? 1.5 : 3.5) * shaky;
   const d = hyp(q.x - b.x, q.y - b.y);
   // Passe longue ou ligne coupée : le ballon part en l'air
   const aerial = d > LONG_PASS || (d > 110 && laneBlocked(S, p, q));
@@ -177,7 +183,8 @@ export function pass(S: MatchState, p: Player, q: Player): void {
   b.target = q;
   S.passes[p.team]++;
   // Passe ratée de temps en temps (plus souvent pour les mauvais passeurs) : le ballon part de travers
-  if (q.role !== 'GK' && S.rng() < (11 - p.st.passe) * 0.012) {
+  if (q.role !== 'GK' && S.rng() < (11 - p.st.passe) * 0.012 * shaky) {
+    boost(p, -0.04);
     const a0 = Math.atan2(b.vy, b.vx);
     const da = range(S.rng, 0.35, 0.8);
     // Près de son but, le ballon raté part vers l'avant, pas vers sa propre cage
@@ -194,10 +201,11 @@ export function pass(S: MatchState, p: Player, q: Player): void {
 
 /** Tir au but ; la précision et la puissance dépendent de la note de tir. */
 export function shoot(S: MatchState, p: Player): void {
-  const err = (11 - p.st.tir) * 6;
+  const shaky = shakiness(S, p);
+  const err = (11 - p.st.tir) * 6 * shaky;
   const ty = F.cy + range(S.rng, -1, 1) * (GOAL_H / 2 - 4) + range(S.rng, -err, err) * 1.6;
-  // Un tir mal frappé décolle et peut passer au-dessus de la barre
-  const vz = range(S.rng, 0, 40) + range(S.rng, 0, (11 - p.st.tir) * 9);
+  // Un tir mal frappé décolle et peut passer au-dessus de la barre (surtout sous pression)
+  const vz = range(S.rng, 0, 40) + range(S.rng, 0, (11 - p.st.tir) * 9 * shaky);
   kick(S, p, goalX(p.team) + dirOf(p.team) * 10, ty, 560 + p.st.tir * 30, 'shot', vz);
   S.shots[p.team]++;
   if (Math.abs(ty - F.cy) < GOAL_H / 2) S.onTarget[p.team]++;
@@ -216,7 +224,7 @@ export function lobChance(S: MatchState, p: Player): boolean {
 
 /** Lob : le ballon passe par-dessus le gardien et retombe dans le but. */
 export function lob(S: MatchState, p: Player): void {
-  const err = (11 - p.st.tir) * 5;
+  const err = (11 - p.st.tir) * 5 * shakiness(S, p);
   const gx = goalX(p.team);
   const ty = F.cy + range(S.rng, -0.6, 0.6) * (GOAL_H / 2) + range(S.rng, -err, err);
   const tx = gx - dirOf(p.team) * range(S.rng, 4, 20);
@@ -284,7 +292,7 @@ export function cross(S: MatchState, p: Player): void {
     }
   }
   const b = S.ball;
-  const err = (11 - p.st.passe) * 4;
+  const err = (11 - p.st.passe) * 4 * shakiness(S, p);
   const tx = (target ? target.x : gx - dirOf(p.team) * 80) + range(S.rng, -err, err);
   const ty = (target ? target.y : F.cy) + range(S.rng, -err, err);
   // Centre aérien : il retombe à hauteur de tête dans la surface
@@ -307,10 +315,14 @@ export function freeKick(S: MatchState, p: Player, indirect = false): void {
   loft(S, p, w.x, w.y, loftTime(hyp(w.x - p.x, w.y - p.y)));
 }
 
-/** Chances de marquer un penalty selon le tireur et le gardien. */
-export function penaltyOdds(shooter: Player, keeper: Player | null): { goal: number; miss: number } {
-  const goal = clamp(0.6 + shooter.st.tir * 0.035 - (keeper ? keeper.st.gk : 5) * 0.03, 0.45, 0.88);
-  return { goal, miss: 0.07 };
+/**
+ * Chances de marquer un penalty selon le tireur, le gardien et l'enjeu (0 à 1) :
+ * sous pression, le sang-froid fait la différence.
+ */
+export function penaltyOdds(shooter: Player, keeper: Player | null, pressure = 0): { goal: number; miss: number } {
+  const nerves = (nerve(shooter) - 5) * (0.012 + pressure * 0.012);
+  const goal = clamp(0.6 + shooter.st.tir * 0.035 - (keeper ? keeper.st.gk : 5) * 0.03 + nerves, 0.45, 0.9);
+  return { goal, miss: clamp(0.07 - nerves * 0.4, 0.03, 0.12) };
 }
 
 /**
@@ -319,7 +331,7 @@ export function penaltyOdds(shooter: Player, keeper: Player | null): { goal: num
  */
 export function penaltyKick(S: MatchState, p: Player): void {
   const keeper = S.players.find((q) => q.team !== p.team && q.role === 'GK') ?? null;
-  const odds = penaltyOdds(p, keeper);
+  const odds = penaltyOdds(p, keeper, S.shootout ? 1 : stakes(S));
   const r = S.rng();
   const outcome = r < odds.miss ? 'miss' : r < odds.miss + odds.goal ? 'goal' : 'save';
   const side = S.rng() < 0.15 ? 0 : S.rng() < 0.5 ? -1 : 1; // 0 = plein centre

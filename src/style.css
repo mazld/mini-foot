@@ -149,7 +149,7 @@ select { font:inherit; padding:9px; border-radius:10px; background:var(--well); 
 .lp-title { margin-bottom:6px; }
 .lp-list { display:grid; gap:1px 14px; }
 .lp-list.two { grid-template-columns:1fr 1fr; grid-auto-flow:column; }
-.lp-row { display:grid; grid-template-columns:16px 20px 16px minmax(0,1fr); align-items:center; gap:6px; font-size:12px; padding:2px 0; }
+.lp-row { width:100%; text-align:left; background:none; border:0; border-radius:6px; color:inherit; font:inherit; cursor:pointer; display:grid; grid-template-columns:16px 20px 16px minmax(0,1fr); align-items:center; gap:6px; font-size:12px; padding:2px 0; }
 .lp-role { font-family:var(--mono); font-size:9px; font-weight:600; text-align:center; border-radius:3px; padding:1px 0; color:var(--c); border:1px solid color-mix(in srgb, var(--c) 55%, transparent); background:color-mix(in srgb, var(--c) 10%, transparent); --c:#94a3b8; }
 .lp-role[data-role="GK"] { --c:var(--role-gk); }
 .lp-role[data-role="D"] { --c:var(--role-d); }
@@ -242,6 +242,36 @@ select { font:inherit; padding:9px; border-radius:10px; background:var(--well); 
 .controls { display:flex; gap:6px; justify-content:center; margin:10px 0 8px; flex-wrap:wrap; }
 .controls button { padding:6px 12px; font-size:12.5px; }
 
+/* Fiche joueur et jauge de fraîcheur */
+.lp-row:hover, .lu-row:hover, .lu-row:focus-visible { background:rgba(var(--neon-rgb),0.07); outline:none; }
+.lu-fit { display:block; height:4px; border-radius:2px; background:rgba(var(--slate-rgb),0.18); overflow:hidden; }
+.lu-fit i { display:block; height:100%; width:100%; background:#4ade80; transition:width .4s; }
+.lu-fit.low i { background:#fb923c; }
+.pcard {
+  position:absolute; z-index:90; width:290px; max-width:calc(100vw - 16px);
+  background:var(--solid); border:1px solid rgba(var(--neon-rgb),0.22); border-radius:12px;
+  box-shadow:var(--panel-shadow), 0 12px 32px rgba(0,0,0,0.35); backdrop-filter:blur(14px);
+  padding:12px 14px 10px; font-size:12.5px;
+}
+.pc-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.pc-num { min-width:26px; height:26px; display:inline-grid; place-items:center; border-radius:7px; font-weight:800; background:rgba(var(--neon-rgb),0.14); color:var(--neon); }
+.pc-who { display:flex; flex-direction:column; min-width:0; flex:1; }
+.pc-who b { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pc-who small { color:var(--dim); font-size:11px; }
+.pc-close { width:24px; height:24px; padding:0; border-radius:6px; color:var(--mut); }
+.pc-section { padding:6px 0 4px; border-top:1px solid rgba(var(--slate-rgb),0.12); }
+.pc-title { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin-bottom:5px; }
+.pc-facts { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:6px; }
+.pc-fact { display:flex; flex-direction:column; align-items:center; padding:4px 2px; border-radius:7px; background:rgba(var(--slate-rgb),0.08); }
+.pc-fact small { font-size:10px; color:var(--dim); }
+.pc-fact b { font-size:12.5px; white-space:nowrap; }
+.pc-stat { display:grid; grid-template-columns:96px 1fr 72px; align-items:center; gap:8px; padding:2px 0; }
+.pc-stat b { text-align:right; font-variant-numeric:tabular-nums; }
+.pc-bar { height:6px; border-radius:3px; background:rgba(var(--slate-rgb),0.16); overflow:hidden; }
+.pc-bar i { display:block; height:100%; background:var(--neon); border-radius:3px; }
+.pc-live .pc-bar i { background:#4ade80; transition:width .4s; }
+.pc-stat.warn .pc-bar i { background:#fb923c; }
+
 /* Sélections nationales : le drapeau tient lieu de blason */
 .badge-flag { border-radius:3px; box-shadow:0 0 0 1px rgba(var(--slate-rgb),0.35); object-fit:cover; }
 .crest-flag { object-fit:contain; }
@@ -307,7 +337,7 @@ body.fs-open { overflow:hidden; }
 .lu-head b { font-weight:600; }
 .lu-head small { font-family:var(--mono); font-size:10.5px; color:var(--neon); letter-spacing:.06em; }
 .lu-row small { color:var(--dim); }
-.lu-row { display:grid; grid-template-columns:10px 24px 16px 1fr auto auto; align-items:center; gap:8px; font-size:12.5px; padding:4px 4px; border-bottom:1px solid rgba(var(--slate-rgb),.06); }
+.lu-row { cursor:pointer; display:grid; grid-template-columns:10px 24px 16px 1fr auto 26px auto; align-items:center; gap:8px; font-size:12.5px; padding:4px 4px; border-bottom:1px solid rgba(var(--slate-rgb),.06); }
 .lu-row.off { opacity:.45; text-decoration:line-through; }
 .lu-num { text-align:right; font-family:var(--mono); font-weight:500; font-variant-numeric:tabular-nums; color:var(--mut); font-size:11.5px; }
 .lu-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

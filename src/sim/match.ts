@@ -13,6 +13,7 @@ import { newPlan, updatePlan } from './strategy';
 import { addedMinutes, book, judgeFoul } from './rules';
 import { beginShootout, setupShootoutKick, shootoutScore, shootoutStep } from './shootout';
 import type { Ball, MatchState, Player, Side, TeamDef } from './types';
+import { boost, calmDown, teamBoost, tire } from './attributes';
 
 export { GAME_MINUTES, extraMinute, gameSeconds, log, minute, minuteLabel, playedSeconds } from './clock';
 
@@ -190,6 +191,8 @@ function endPeriod(S: MatchState): void {
   if (S.half === 1) {
     log(S, `Mi-temps : ${S.score[0]} – ${S.score[1]}`, null, 'whistle');
     Object.assign(S, { half: 2, time: S.dur / 2, added: null, extra: 0, stoppage: 0, restart: null, notice: null });
+    // La pause fait du bien aux jambes
+    for (const p of S.players) p.fatigue *= 0.7;
     pauseFor(S, 'MI-TEMPS', HALFTIME_PAUSE, { type: 'kickoff', team: 1 });
     return;
   }
@@ -240,7 +243,11 @@ export function step(S: MatchState, dt: number): void {
     think(S, p, dt);
     S.ball = real;
   }
-  for (const p of S.players) movePlayer(p, dt, S.pr, p.mem, p.mem.unseen > SCAN_AFTER);
+  for (const p of S.players) {
+    movePlayer(p, dt, S.pr, p.mem, p.mem.unseen > SCAN_AFTER);
+    tire(S, p, dt);
+    calmDown(S, p, dt);
+  }
   separate(S.players, S.pr);
 
   const foul = tackles(S);
@@ -293,6 +300,10 @@ function onGoal(S: MatchState, t: Side): void {
   const penalty = b.forced !== null;
   S.score[t]++;
   S.stoppage += 30;
+  // Le but fait gonfler le moral de l'équipe (et du buteur), l'autre accuse le coup
+  teamBoost(S, t, 0.25);
+  teamBoost(S, other(t), -0.2);
+  if (sc && sc.team === t) boost(sc, 0.3);
   b.vx *= 0.15;
   b.vy *= 0.15;
   b.forced = null;

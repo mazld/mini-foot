@@ -1,6 +1,7 @@
 import { clamp, hyp } from '../core/math';
 import { range } from '../core/random';
 import { TRAIT_MODS } from '../data/people';
+import { daring } from './attributes';
 import { AREA_R, F, GB, GT, dirOf, fracOf, goalX, other, ownGoalX, toWorld } from './field';
 import { type PassOption, bestPass, clearBall, clearance, cross, lob, lobChance, pass, shoot } from './actions';
 import { AIR_Z, landingPoint } from './physics';
@@ -86,6 +87,9 @@ export function formTarget(S: MatchState, p: Player, attacking: boolean): { x: n
   // Profondeur : le bloc suit le ballon, plus ou moins haut selon la ligne défensive et la phase de jeu
   let fx = p.base[0] + (bf - 0.45) * 0.55 + (attacking ? 0.1 : -0.06) + (tac.line - 0.5) * 0.16 + mods.depth * (attacking ? 1 : 0.4);
   if (phase) fx += PHASE_DEPTH[phase] * (p.role === 'D' ? 0.5 : 1);
+  // Peu discipliné : il rechigne à redescendre (sauf les défenseurs, tenus par la ligne)
+  const lax = (6 - p.attr.discipline) / 5;
+  if (!attacking && p.role !== 'D' && lax > 0) fx += lax * 0.07;
   // La défense ne recule pas trop loin derrière le ballon : elle garde une ligne (et peut piéger un attaquant hors-jeu)
   if (p.role === 'D') fx = clamp(attacking ? fx : Math.max(fx, bf - 0.24 + tac.line * 0.06), 0.08, 0.45 + tac.line * 0.2);
   else if (p.role === 'M') fx = clamp(fx, 0.14, 0.8);
@@ -99,6 +103,8 @@ export function formTarget(S: MatchState, p: Player, attacking: boolean): { x: n
     fy = 0.5 + (p.base[1] - 0.5) * stretch;
     if (mods.wide) fy = p.base[1] < 0.5 ? 0.07 : 0.93;
     fy = fy * 0.85 + ballFy * 0.15;
+    // … et quitte son couloir pour se balader
+    if (lax > 0) fy += Math.sin(S.time * 0.45 + p.phase) * lax * 0.12;
     // Progression et attaque : le bloc glisse vers le couloir choisi
     if ((phase === 'progression' || phase === 'attaque') && !mods.wide) fy += (S.plan.side - 0.5) * 0.22;
   } else {
@@ -116,7 +122,7 @@ const PHASE_DEPTH: Record<Phase, number> = { conservation: -0.07, progression: 0
  */
 export function shouldPress(S: MatchState, p: Player): boolean {
   const ballFromOwnGoal = fracOf(p.team, S.ball.x);
-  const zone = (0.35 + tacticOf(S, p.team).press * 0.65) * TRAIT_MODS[p.trait].press;
+  const zone = (0.35 + tacticOf(S, p.team).press * 0.65) * TRAIT_MODS[p.trait].press * (0.85 + p.attr.aggression * 0.03);
   return ballFromOwnGoal < zone;
 }
 
@@ -303,8 +309,9 @@ export function support(S: MatchState, p: Player): void {
     }
   }
 
-  // Rester en jeu : pas plus loin que l'avant-dernier défenseur (sauf pendant un appel)
-  const line = secondLastDefender(S, p.team);
+  // Rester en jeu : pas plus loin que l'avant-dernier défenseur (sauf pendant un appel) ;
+  // un joueur peu discipliné laisse traîner un pied devant la ligne
+  const line = secondLastDefender(S, p.team) + Math.max(0, 6 - p.attr.discipline) * 0.006;
   if (!run && fracOf(p.team, f.x) > line) f.x = toWorld(p.team, Math.max(0.5, line - 0.005), 0.5).x;
 
   // Se démarquer : s'écarter de l'adversaire le plus proche
@@ -336,7 +343,8 @@ export function mark(S: MatchState, p: Player): void {
     p.tx = f.x;
     p.ty = f.y;
   }
-  p.spd = 0.85;
+  // Repli : les disciplinés se donnent, les autres trottinent
+  p.spd = 0.85 * (0.85 + p.attr.discipline * 0.025);
 }
 
 /** Gardien : suit le ballon sur sa ligne, plonge sur les tirs, sort sur les ballons dans sa surface. */
@@ -443,17 +451,20 @@ export function carrier(S: MatchState, p: Player, dt: number): void {
   if (pressed && p.hold === 0) p.decide = Math.min(p.decide, 0.02 + (11 - p.st.passe) * 0.012);
   p.hold = pressed ? 1 : 0;
   if (p.decide <= 0) {
-    p.decide = range(S.rng, 0.18, 0.36);
-    const shotRange = (150 + p.st.tir * 12 + mods.shootRange) * SHOT_REACH[phase];
+    // Fatigué, il met plus de temps à se décider
+    p.decide = range(S.rng, 0.18, 0.36) * (1 + 0.4 * p.fatigue);
+    const dare = daring(p);
+    const shotRange = (150 + p.st.tir * 12 + mods.shootRange + (dare - 5) * 6) * SHOT_REACH[phase];
     if (dGoal < shotRange && Math.abs(p.y - F.cy) < dGoal * 0.85 + 20) {
-      const prob = 0.06 + (1 - dGoal / shotRange) * 0.5 + (pressed ? 0.1 : 0) + mods.shootBias;
+      const prob = 0.06 + (1 - dGoal / shotRange) * 0.5 + (pressed ? 0.1 : 0) + mods.shootBias + (dare - 5) * 0.015;
       if (S.rng() < prob) return lobChance(S, p) && S.rng() < 0.5 + p.st.tir * 0.03 ? lob(S, p) : shoot(S, p);
     }
     // Arrivé près de la ligne de but adverse, sur le côté : on centre
     if ((phase === 'attaque' || phase === 'contre') && bf > 0.76 && Math.abs(p.y - F.cy) > 110 && S.rng() < (mods.wide ? 0.6 : 0.25)) return cross(S, p);
 
     const q = bestPass(S, p);
-    if (q && S.rng() < Math.min(0.95, passWant(q, phase, pressed) * mods.passWant * tac.passing)) return pass(S, p, q.p);
+    // Celui qui ose garde plus volontiers le ballon pour dribbler
+    if (q && S.rng() < Math.min(0.95, passWant(q, phase, pressed) * mods.passWant * tac.passing * (1.25 - dare * 0.05))) return pass(S, p, q.p);
     // Pressé près de son but sans solution sûre : on dégage (surtout les défenseurs rugueux)
     if (p.role !== 'A' && bf < 0.32 && pressed && (!q || q.safe < 0) && S.rng() < 0.5 * mods.clear) return clearance(S, p);
   }

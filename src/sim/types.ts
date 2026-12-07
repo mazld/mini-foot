@@ -58,6 +58,27 @@ export interface TeamDef {
   tactic: Tactic;
 }
 
+/**
+ * Caractéristiques individuelles (notes de 1 à 10, sauf la taille en cm et le poids en kg).
+ * Voir src/sim/attributes.ts pour leurs effets.
+ */
+export interface Attributes {
+  height: number;
+  weight: number;
+  /** Accélération : démarrage, changements d'allure. */
+  acc: number;
+  /** Endurance : la fatigue monte moins vite. */
+  endurance: number;
+  /** Sang-froid : précision sous pression et dans les moments chauds. */
+  composure: number;
+  /** Agressivité : tacle plus tôt et plus fort, mais fait plus de fautes. */
+  aggression: number;
+  /** Discipline tactique : tient son poste, revient défendre, surveille le hors-jeu. */
+  discipline: number;
+  /** Prise de risque : passes qui cassent les lignes, dribbles, frappes de loin. */
+  risk: number;
+}
+
 /** Profil de joueur : change sa façon de jouer. */
 export type Trait = 'gardien' | 'buteur' | 'dribbleur' | 'meneur' | 'ailier' | 'recuperateur' | 'defenseur' | 'polyvalent';
 
@@ -107,6 +128,12 @@ export interface Player {
   /** Couleur de peau (mains). */
   skin: string;
   trait: Trait;
+  /** Caractéristiques physiques et mentales, propres au joueur. */
+  attr: Attributes;
+  /** Fatigue du moment, de 0 (frais) à 1 (épuisé). */
+  fatigue: number;
+  /** Moral du moment, de -1 (abattu) à 1 (en pleine confiance). */
+  morale: number;
   /** Nationalité (code ISO du drapeau), si on la connaît. */
   nat?: string;
   /** Cartons jaunes reçus (un deuxième = rouge). */

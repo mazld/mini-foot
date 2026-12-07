@@ -1,6 +1,7 @@
 import { clamp, hyp } from '../core/math';
 import { range } from '../core/random';
 import { TRAIT_MODS } from '../data/people';
+import { accelRate, boost, headHeight, legs, powerOf } from './attributes';
 import { AREA_R, BR, F, GOAL_H, dirOf, goalX, inGoalMouth, ownGoalX } from './field';
 import { offsideMark, touchBall } from './rules';
 import type { Ball, MatchState, Player, Side } from './types';
@@ -44,9 +45,9 @@ export type BallEvent =
   | { type: 'out'; side: 'top' | 'bottom' | 'left' | 'right'; x: number; y: number }
   | null;
 
-/** Vitesse maximale du joueur (px/s), selon sa note et l'effort demandé. */
+/** Vitesse maximale du joueur (px/s), selon sa note, l'effort demandé et sa fatigue. */
 export function maxSpeed(p: Player): number {
-  return (95 + (p.role === 'GK' ? p.st.gk : p.st.vit) * 9) * p.spd;
+  return (95 + (p.role === 'GK' ? p.st.gk : p.st.vit) * 9) * p.spd * legs(p);
 }
 
 /** Rapproche l'angle a de l'angle b d'une fraction k (en passant par le plus court chemin). */
@@ -74,7 +75,8 @@ export function movePlayer(p: Player, dt: number, pr: number, look?: { x: number
     dvx = (dx / d) * s;
     dvy = (dy / d) * s;
   }
-  const k = Math.min(1, dt * 7);
+  // Vivacité propre au joueur : accélération, gabarit et fatigue
+  const k = Math.min(1, dt * accelRate(p));
   p.vx += (dvx - p.vx) * k;
   p.vy += (dvy - p.vy) * k;
   p.x = clamp(p.x + p.vx * dt, F.l + pr * 0.6, F.r - pr * 0.6);
@@ -174,7 +176,8 @@ export function header(S: MatchState, p: Player): boolean {
   let vz: number;
   let kind: Ball['kind'] = 'pass';
   if (dGoal < 190 && S.rng() < 0.75) {
-    const err = (11 - p.st.tir) * 5;
+    // Les grands placent mieux leur tête
+    const err = (11 - p.st.tir) * 5 * clamp(1 - (p.attr.height - 180) * 0.012, 0.75, 1.25);
     tx = gx + dirOf(p.team) * 10;
     ty = F.cy + range(S.rng, -1, 1) * (GOAL_H / 2 - 6) + range(S.rng, -err, err);
     sp = 380 + p.st.tir * 18;
@@ -217,14 +220,18 @@ export function tackles(S: MatchState): Foul | null {
   if (!c || c.role === 'GK') return null;
   for (const o of S.players) {
     if (o.team === c.team || o.tcd > 0 || hyp(o.x - c.x, o.y - c.y) > S.pr * 2 + 5) continue;
-    o.tcd = 0.7;
-    const drib = (c.st.vit + c.st.passe) / 2 + TRAIT_MODS[c.trait].dribble;
-    const def = o.st.def + TRAIT_MODS[o.trait].tackle;
+    // Les agressifs retentent leur chance plus vite
+    o.tcd = 0.85 - o.attr.aggression * 0.03;
+    // Duel : le gabarit compte (épaule contre épaule), la fatigue coûte cher
+    const drib = (c.st.vit + c.st.passe) / 2 + TRAIT_MODS[c.trait].dribble + powerOf(c.attr) * 0.6 - c.fatigue * 1.5;
+    const def = o.st.def + TRAIT_MODS[o.trait].tackle + powerOf(o.attr) * 0.6 + (o.attr.aggression - 5) * 0.15 - o.fatigue;
     // Porteur qui protège son ballon (il s'éloigne du tacleur) : plus dur de le lui prendre
     const shield = c.vx * (c.x - o.x) + c.vy * (c.y - o.y) > 0 ? 0.7 : 1;
     if (S.rng() < ((0.55 * def) / (def + drib)) * shield) {
       S.tackles[o.team]++;
       c.cool = 0.6;
+      boost(o, 0.06);
+      boost(c, -0.05);
       if (S.rng() < 0.55) {
         control(S, o);
       } else {
@@ -237,7 +244,9 @@ export function tackles(S: MatchState): Foul | null {
       return null;
     }
     const inBox = hyp(c.x - ownGoalX(o.team), c.y - F.cy) < AREA_R;
-    if (S.rng() < (inBox ? FOUL_CHANCE_IN_BOX : FOUL_CHANCE)) {
+    // Un tacleur agressif ou fatigué arrive plus souvent en retard
+    const rough = (0.35 + o.attr.aggression * 0.11) * (1 + o.fatigue * 0.6);
+    if (S.rng() < (inBox ? FOUL_CHANCE_IN_BOX : FOUL_CHANCE) * rough) {
       S.fouls[o.team]++;
       return { by: o, on: c };
     }
@@ -246,7 +255,7 @@ export function tackles(S: MatchState): Foul | null {
 }
 
 /** Le joueur peut-il atteindre le ballon à cette hauteur ? */
-export const canReachHeight = (b: Ball, p: Player): boolean => b.z < (p.role === 'GK' ? KEEPER_Z : HEAD_Z);
+export const canReachHeight = (b: Ball, p: Player): boolean => b.z < headHeight(p, p.role === 'GK' ? KEEPER_Z : HEAD_Z);
 
 export const isEnemyShot = (b: Ball, p: Player): boolean => b.kind === 'shot' && b.last !== null && b.last.team !== p.team;
 
@@ -254,7 +263,7 @@ export const isEnemyShot = (b: Ball, p: Player): boolean => b.kind === 'shot' &&
 export function reach(S: MatchState, p: Player): number {
   const b = S.ball;
   let dive = 0;
-  if (p.role === 'GK' && isEnemyShot(b, p)) dive = 6 + p.st.gk * 1.3 + (b.forced === 'save' ? 30 : 0);
+  if (p.role === 'GK' && isEnemyShot(b, p)) dive = 6 + p.st.gk * 1.3 + (p.attr.height - 188) * 0.1 + (b.forced === 'save' ? 30 : 0);
   return S.pr + BR + 3 + dive;
 }
 
@@ -263,7 +272,10 @@ export function capture(S: MatchState): void {
   const b = S.ball;
   const sp = hyp(b.vx, b.vy);
   const dist = (p: Player) => hyp(p.x - b.x, p.y - b.y);
-  const cands = S.players.filter((p) => p.cool <= 0 && canReachHeight(b, p) && dist(p) < reach(S, p)).sort((a, c) => dist(a) - dist(c));
+  // Ballon aérien : le plus grand et le plus costaud gagne le duel, pas seulement le plus proche
+  const aerial = b.z > AIR_Z;
+  const duel = (p: Player) => dist(p) - (aerial ? (p.attr.height - 180) * 0.3 + powerOf(p.attr) * 2 : 0);
+  const cands = S.players.filter((p) => p.cool <= 0 && canReachHeight(b, p) && dist(p) < reach(S, p)).sort((a, c) => duel(a) - duel(c));
 
   // Penalty : seul le gardien peut intervenir, et seulement si l'arrêt est prévu
   if (b.forced) {
@@ -281,6 +293,7 @@ export function capture(S: MatchState): void {
       if (p.role === 'GK') {
         if (S.rng() < 0.4 + p.st.gk * 0.055) {
           S.saves[p.team]++;
+          boost(p, 0.1);
           if (S.rng() < 0.55) control(S, p);
           else deflect(S, p, 0.55, true);
           return;
