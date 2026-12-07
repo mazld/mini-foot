@@ -1,12 +1,28 @@
 # Mini Foot
 
-Mini simulateur de match : des petits joueurs ronds qui jouent tout seuls (passes, tirs, tacles, arrêts).
-On choisit deux clubs de Ligue 1 ou de Premier League 2026-2027 (on peut les mélanger), le nombre de joueurs
-(2 à 30 par équipe) et la durée, puis on regarde.
+Un simulateur de football où l'on ne joue pas : on choisit deux équipes, on lance le coup d'envoi,
+et des petits joueurs ronds jouent tout seuls. Passes, appels en profondeur, pressing, dribbles,
+tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voit que ce qui est dans son champ de vision.
 
-Les joueurs sont les vrais effectifs des clubs (relevés sur Wikipédia en novembre 2026) : le gardien est un vrai
-gardien, les défenseurs jouent derrière, etc. Si un effectif est trop court pour le nombre de joueurs choisi,
-des joueurs inventés complètent l'équipe.
+![France – Espagne : une action conclue par Kylian Mbappé](docs/demo.gif)
+
+## Ce qu'on peut faire
+
+- **Plus de 150 équipes** : les clubs de six championnats 2026-2027 (Ligue 1, Premier League, Liga,
+  Bundesliga, Liga Portugal, Ekstraklasa) et les 48 sélections de la Coupe du Monde 2026,
+  avec leurs vrais effectifs (relevés sur Wikipédia), leurs maillots et leur style de jeu.
+- **De 2 à 30 joueurs par équipe**, pour du futsal comme pour de la grande bataille.
+- **Des joueurs qui ont chacun leur caractère** : taille, poids, accélération, endurance, sang-froid,
+  agressivité, discipline, goût du risque. La fatigue et le moral évoluent pendant le match ;
+  un clic sur un joueur ouvre sa fiche.
+- **Mode compétition** : championnat (aller simple ou aller-retour) ou coupe à élimination directe,
+  simulés en accéléré, sans affichage, sur tous les cœurs du processeur ; classement, tableau,
+  buteurs, et chaque match peut être revu.
+- **Vitesse** de ×0,25 à ×4, **champ de vision** des joueurs à l'écran, **ralenti** des buts.
+- **Mode clair ou sombre**, et **sur téléphone** : un QR code ouvre le jeu sur le même Wi-Fi,
+  et toucher le terrain le met en plein écran, dans la hauteur.
+
+Le moteur est déterministe : avec la même graine, le match se déroule exactement pareil.
 
 ## Règles
 
@@ -20,10 +36,11 @@ des joueurs inventés complètent l'équipe.
   À 5 ou moins par équipe, un remplaçant entre 2 minutes après l'expulsion (comme au futsal)
 - Touches, corners, sorties de but, et tirs au but en cas d'égalité (autant de tireurs de chaque côté)
 
-Chaque club a un maillot inspiré de ses couleurs, un style de jeu (pressing, possession, bloc bas…)
+Chaque équipe a un maillot inspiré de ses couleurs, un style de jeu (pressing, possession, bloc bas…)
 et des notes. Ces notes et styles sont une libre interprétation pour le jeu, pas des données officielles.
-Chaque joueur a une couleur de peau et un profil (buteur, dribbleur, meneur, ailier, récupérateur…)
-qui change sa façon de jouer.
+Chaque joueur a un profil (buteur, dribbleur, meneur, ailier, récupérateur…) et des caractéristiques
+physiques et mentales inventées mais plausibles (selon son poste et le niveau de son équipe),
+toujours les mêmes d'un match à l'autre.
 
 ## Logos des clubs
 
