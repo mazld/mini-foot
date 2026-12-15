@@ -51,11 +51,11 @@ déposez les fichiers dans `src/assets/logos/` en les nommant avec l'identifiant
 ## Commandes
 
 ```
-npm install        # une seule fois
-npm run dev        # lance le jeu sur http://localhost:5173
-npm test           # tests unitaires (Vitest)
-npm run typecheck  # vérification TypeScript
-npm run build      # version finale dans dist/
+pnpm install       # une seule fois
+pnpm dev           # lance le jeu sur http://localhost:5173
+pnpm test          # tests unitaires (Vitest)
+pnpm typecheck     # vérification TypeScript
+pnpm build         # version finale dans dist/
 ```
 
 ## Organisation du code

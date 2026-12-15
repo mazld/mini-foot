@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "packageManager": "pnpm@12.5.1",
   "description": "Mini simulateur de match de foot : des petits joueurs qui jouent tout seuls.",
   "scripts": {
     "dev": "vite",

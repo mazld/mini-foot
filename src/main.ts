@@ -5,10 +5,12 @@ import { H, W } from './sim/field';
 import { createMatch, step } from './sim/match';
 import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
+import { cuesBetween, watch } from './ui/cues';
 import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
 import { initDebug } from './ui/fps';
 import { initShare } from './ui/share';
+import { initSound } from './ui/sound';
 import { initTheme } from './ui/theme';
 import { type SetupChoice, initSetup } from './ui/setup';
 import { loadView, saveView } from './ui/storage';
@@ -107,6 +109,7 @@ function start(choice: SetupChoice | WatchChoice, from: 'setup' | 'cup' = back):
   initBoard(S);
   show('match');
   setPaused(false);
+  sfx.play('whistle');
 }
 
 initSetup((choice) => start(choice, 'setup'));
@@ -116,6 +119,7 @@ byId('modeCup').onclick = () => show('cup');
 initTheme(byId('themeBtn'));
 initShare(byId('qrBtn'), byId<HTMLDialogElement>('qrDialog'));
 const countFrame = initDebug(byId('debugBtn'), byId('fpsPanel'));
+const sfx = initSound(byId('soundBtn'));
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 byId('newBtn').onclick = () => {
   S = null;
@@ -194,7 +198,9 @@ function frame(now: number): void {
       // pour ne pas recoller deux actions séparées par un arrêt de jeu
       const live = S.freeze <= 0 && !S.restart;
       before = speed < 1 && live ? (after ?? snapshot(S)) : null;
+      const seen = watch(S);
       step(S, STEP);
+      for (const cue of cuesBetween(seen, S)) sfx.play(cue);
       // Pas d'entre-deux à travers un arrêt de jeu (les joueurs sont replacés d'un coup)
       after = before && S.freeze <= 0 && !S.restart ? snapshot(S) : null;
       if (live) recorder.record(S);

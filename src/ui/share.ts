@@ -79,7 +79,7 @@ export function initShare(button: HTMLElement, dialog: HTMLDialogElement): void 
     if (!url) {
       code.replaceChildren();
       link.hidden = true;
-      hint.textContent = 'Adresse réseau introuvable. Lancez le jeu avec « npm run dev » sur le PC, puis réessayez.';
+      hint.textContent = 'Adresse réseau introuvable. Lancez le jeu avec « pnpm dev » sur le PC, puis réessayez.';
       return;
     }
     code.replaceChildren(qrSvg(url));

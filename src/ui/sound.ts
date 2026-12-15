@@ -1,0 +1,183 @@
+/**
+ * Bruitages, fabriqués à la volée avec Web Audio (aucun fichier son) : frappes, sifflet, clameur de la foule.
+ * Le son peut être coupé ; le choix est gardé d'une visite à l'autre.
+ */
+import type { Cue } from './cues';
+
+export const SOUND_KEY = 'mini-foot:sound';
+
+/** Son activé sauf si on l'a coupé. */
+export const soundOn = (saved: string | null | undefined): boolean => saved !== 'off';
+
+/** Écart minimal entre deux sons du même genre (secondes) : en accéléré, les frappes s'enchaînent trop vite. */
+const MIN_GAP: Record<Cue, number> = { kick: 0.06, shot: 0.1, whistle: 0.4, half: 1, final: 2, goal: 2.5 };
+
+const VOLUME = 0.5;
+
+export class Sfx {
+  private ctx: AudioContext | null = null;
+  private out: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private last: Partial<Record<Cue, number>> = {};
+
+  constructor(public muted: boolean) {}
+
+  /** À appeler lors d'un geste de l'utilisateur : le navigateur n'autorise le son qu'après. */
+  unlock(): void {
+    if (this.muted) return;
+    if (!this.ctx) {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      this.ctx = new Ctx();
+      this.out = this.ctx.createGain();
+      this.out.gain.value = VOLUME;
+      this.out.connect(this.ctx.destination);
+      // Deux secondes de bruit blanc, réutilisées par la foule et le contact du pied
+      const n = this.ctx.sampleRate * 2;
+      this.noise = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+      const data = this.noise.getChannelData(0);
+      for (let i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    if (muted) void this.ctx?.suspend();
+    else this.unlock();
+  }
+
+  play(cue: Cue): void {
+    const ctx = this.ctx;
+    if (this.muted || !ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (now - (this.last[cue] ?? -Infinity) < MIN_GAP[cue]) return;
+    this.last[cue] = now;
+    switch (cue) {
+      case 'kick':
+        return this.thump(now, 0.35);
+      case 'shot':
+        return this.thump(now, 0.8);
+      case 'whistle':
+        return this.whistle(now, 0.22);
+      case 'half':
+        this.whistle(now, 0.3);
+        return this.whistle(now + 0.45, 0.3);
+      case 'final':
+        this.whistle(now, 0.3);
+        this.whistle(now + 0.45, 0.3);
+        return this.whistle(now + 0.9, 0.9);
+      case 'goal':
+        return this.crowd(now);
+    }
+  }
+
+  /** Frappe de balle : un son grave qui tombe vite, et le claquement du pied. */
+  private thump(t: number, power: number): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(170, t);
+    osc.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(power, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    osc.connect(g).connect(this.out!);
+    osc.start(t);
+    osc.stop(t + 0.15);
+
+    const click = this.noiseSource(t, 0.03);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1500;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(power * 0.25, t);
+    cg.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+    click.connect(hp).connect(cg).connect(this.out!);
+  }
+
+  /** Sifflet d'arbitre : une note aiguë qui roule (la bille du sifflet). */
+  private whistle(t: number, dur: number): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = 2900;
+    const trill = ctx.createOscillator();
+    trill.frequency.value = 32;
+    const depth = ctx.createGain();
+    depth.gain.value = 140;
+    trill.connect(depth).connect(osc.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+    g.gain.setValueAtTime(0.22, t + dur - 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(this.out!);
+    osc.start(t);
+    trill.start(t);
+    osc.stop(t + dur);
+    trill.stop(t + dur);
+  }
+
+  /** Clameur de la foule après un but : un bruit filtré qui monte, tient, puis retombe. */
+  private crowd(t: number): void {
+    const ctx = this.ctx!;
+    const dur = 3.2;
+    const src = this.noiseSource(t, dur);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(500, t);
+    bp.frequency.linearRampToValueAtTime(900, t + 0.6);
+    bp.frequency.linearRampToValueAtTime(600, t + dur);
+    bp.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.7, t + 0.35);
+    g.gain.setValueAtTime(0.7, t + 1.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(g).connect(this.out!);
+  }
+
+  private noiseSource(t: number, dur: number): AudioBufferSourceNode {
+    const src = this.ctx!.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    src.start(t, Math.random());
+    src.stop(t + dur);
+    return src;
+  }
+}
+
+const readSaved = (): string | null => {
+  try {
+    return localStorage.getItem(SOUND_KEY);
+  } catch {
+    return null;
+  }
+};
+
+/** Branche le bouton haut-parleur ; renvoie les bruitages, à jouer pendant le match. */
+export function initSound(button: HTMLElement): Sfx {
+  const sfx = new Sfx(!soundOn(readSaved()));
+  const apply = (): void => {
+    button.classList.toggle('muted', sfx.muted);
+    button.setAttribute('aria-pressed', String(sfx.muted));
+    const label = sfx.muted ? 'Activer les bruitages' : 'Couper les bruitages';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
+  apply();
+  button.onclick = () => {
+    sfx.setMuted(!sfx.muted);
+    try {
+      localStorage.setItem(SOUND_KEY, sfx.muted ? 'off' : 'on');
+    } catch {
+      // Stockage interdit : le choix ne vaut que pour cette visite
+    }
+    apply();
+  };
+  // Le navigateur n'autorise le son qu'après un geste : on prépare l'audio au premier clic ou toucher
+  document.addEventListener('pointerdown', () => sfx.unlock());
+  document.addEventListener('keydown', () => sfx.unlock());
+  return sfx;
+}
