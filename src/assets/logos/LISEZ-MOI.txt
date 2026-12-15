@@ -10,4 +10,4 @@ Déposez ici les logos des clubs, nommés avec l'identifiant du club, par exempl
 Formats acceptés : png, svg, webp, jpg.
 Un logo présent ici remplace automatiquement le blason dessiné par le jeu
 (dans l'écran de choix, sur le tableau d'affichage et dans les compositions).
-Relancez `npm run dev` après avoir ajouté des fichiers.
+Relancez `pnpm dev` après avoir ajouté des fichiers.

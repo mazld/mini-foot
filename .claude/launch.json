@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "mini-foot",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "--port", "5173", "--strictPort"],
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["exec", "vite", "--port", "5173", "--strictPort"],
       "port": 5173
     }
   ]
