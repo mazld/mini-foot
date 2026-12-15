@@ -17,7 +17,8 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
   un clic sur un joueur ouvre sa fiche.
 - **Mode compétition** : championnat (aller simple ou aller-retour) ou coupe à élimination directe,
   simulés en accéléré, sans affichage, sur tous les cœurs du processeur ; classement, tableau,
-  buteurs, et chaque match peut être revu.
+  buteurs, et chaque match peut être revu ; les 5 matchs les plus spectaculaires (remontadas,
+  buts dans les dernières minutes, tirs au but, exploits…) sont mis en avant, à revoir d’un clic.
 - **Vitesse** de ×0,25 à ×4, **champ de vision** des joueurs à l'écran, **ralenti** des buts.
 - **Mode clair ou sombre**, et **sur téléphone** : un QR code ouvre le jeu sur le même Wi-Fi,
   et toucher le terrain le met en plein écran, dans la hauteur.

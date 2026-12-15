@@ -21,6 +21,7 @@ import {
   totalMatches,
 } from '../sim/competition';
 import type { WorkerReply } from '../sim/competition.worker';
+import { HIGHLIGHT_LABEL, bestMatches } from '../sim/highlights';
 import { minuteLabel } from '../sim/match';
 import type { League, TeamDef } from '../sim/types';
 import { byId } from './dom';
@@ -326,6 +327,7 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
       lastTables = now;
       if (c.config.format === 'cup') renderBracket(c);
       else renderStandings(c);
+      renderBest(c);
       renderScorers(c);
       renderChampion(c);
     } else invalidate();
@@ -355,17 +357,21 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
     away.append(crestImg(at, 14), el('span', 'cm-name', at.name));
     row.append(home, el('span', 'cm-score'), away);
     row.onclick = () => {
-      if (!c.results[f.id]) return;
-      onWatch({
-        teamA: ht,
-        teamB: at,
-        playersPerTeam: c.config.playersPerTeam,
-        home: 0,
-        seed: f.seed,
-        allowDraw: c.config.format !== 'cup',
-      });
+      if (c.results[f.id]) watch(c, f);
     };
     return row;
+  }
+
+  /** Rejoue un match de la compétition à l'écran : même graine, donc exactement le même match. */
+  function watch(c: Competition, f: Fixture): void {
+    onWatch({
+      teamA: teamById(f.home),
+      teamB: teamById(f.away),
+      playersPerTeam: c.config.playersPerTeam,
+      home: 0,
+      seed: f.seed,
+      allowDraw: c.config.format !== 'cup',
+    });
   }
 
   function updateRow(c: Competition, f: Fixture, row: HTMLElement): void {
@@ -522,6 +528,33 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
       wrap.append(col);
     }
     byId('cupTable').replaceChildren(wrap);
+  }
+
+  /** Les 5 matchs les plus spectaculaires (jusqu'ici, tant que la compétition n'est pas finie), à revoir d'un clic. */
+  function renderBest(c: Competition): void {
+    byId('cupBestTitle').textContent = c.done ? 'Les 5 matchs à revoir' : 'Matchs à revoir (pour l’instant)';
+    const list = el('ol', 'best');
+    for (const b of bestMatches(c, 5)) {
+      const { fixture: f, result: r } = b;
+      const ht = teamById(f.home);
+      const at = teamById(f.away);
+      const li = el('li');
+      const btn = el('button', 'best-match');
+      btn.type = 'button';
+      btn.title = `Revoir ${ht.name} – ${at.name} à l'écran\n${goalLines(r)}`;
+      const teams = el('span', 'best-teams');
+      const score = `${r.score[0]}–${r.score[1]}${r.pens ? ` (${r.pens[0]}-${r.pens[1]} tab)` : ''}`;
+      teams.append(crestImg(ht, 14), el('span', 'best-name', ht.short), el('b', undefined, score), el('span', 'best-name', at.short), crestImg(at, 14));
+      const meta = el('span', 'best-meta');
+      const round = c.rounds[f.round]!.name;
+      meta.append(el('small', 'best-round', round));
+      for (const t of b.tags) meta.append(el('i', `best-tag t-${t}`, HIGHLIGHT_LABEL[t]));
+      btn.append(teams, meta, el('span', 'best-play', '▶ Revoir'));
+      btn.onclick = () => watch(c, f);
+      li.append(btn);
+      list.append(li);
+    }
+    byId('cupBest').replaceChildren(list.children.length ? list : el('p', 'cup-empty', 'Pas encore de match joué.'));
   }
 
   function renderScorers(c: Competition): void {

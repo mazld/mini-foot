@@ -535,6 +535,25 @@ button:disabled { opacity:.4; cursor:not-allowed; filter:grayscale(1); }
 .cup-facts { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line); font-family:var(--mono); font-size:10.5px; color:var(--mut); }
 .cup-facts:empty { display:none; }
 
+/* Les 5 matchs à revoir */
+.best { margin:0; padding:0; list-style:none; counter-reset:best; display:grid; gap:6px; }
+.best li { counter-increment:best; display:grid; grid-template-columns:18px minmax(0,1fr); align-items:center; gap:8px; }
+.best li::before { content:counter(best); font-family:var(--mono); font-size:10.5px; color:var(--dim); text-align:right; }
+.best li:first-child::before { color:var(--gold); }
+.best-match { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"teams play" "meta play"; align-items:center; gap:4px 10px; width:100%; padding:7px 10px; text-align:left; border-radius:9px; border:1px solid var(--line); background:var(--well); color:var(--txt); font:inherit; cursor:pointer; }
+.best-match:hover { border-color:rgba(var(--neon-rgb),.45); background:rgba(var(--neon-rgb),.06); }
+.best-teams { grid-area:teams; display:flex; align-items:center; gap:6px; min-width:0; font-size:12.5px; }
+.best-teams b { font-family:var(--mono); font-weight:600; font-variant-numeric:tabular-nums; color:var(--neon); white-space:nowrap; }
+.best-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.best-meta { grid-area:meta; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.best-round { font-family:var(--mono); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-right:2px; }
+.best-tag { font-style:normal; font-size:10px; padding:1px 6px; border-radius:999px; color:var(--mut); background:rgba(var(--slate-rgb),.12); }
+.best-tag.t-final, .best-tag.t-remontada { color:var(--gold); background:rgba(250,204,21,.12); }
+.best-tag.t-late, .best-tag.t-thriller { color:var(--neon); background:rgba(var(--neon-rgb),.1); }
+.best-tag.t-upset { color:#c4b5fd; background:rgba(167,139,250,.14); }
+.best-play { grid-area:play; font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--neon); white-space:nowrap; opacity:.7; }
+.best-match:hover .best-play { opacity:1; }
+
 @media (max-width:980px) {
   .cup-grid { grid-template-columns:1fr; }
   .cup-head { grid-template-columns:1fr; gap:10px; }
