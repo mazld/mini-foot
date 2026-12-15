@@ -77,6 +77,64 @@ const LIGUE1: readonly ClubDef[] = [
     st: { vit: 6, passe: 5, tir: 6, def: 5, gk: 5 }, tactic: T.pressing },
 ];
 
+/** Les 18 clubs de Ligue 2 2026-2027. */
+const LIGUE2: readonly ClubDef[] = [
+  { id: 'asse', name: 'AS Saint-Étienne', short: 'ASSE', style: 'Les Verts, ferveur et pressing',
+    kit: { p: '#009639', s: WHITE, pattern: 'plain', t: WHITE }, alt: { p: WHITE, s: '#009639', pattern: 'plain' },
+    st: { vit: 6, passe: 6, tir: 6, def: 6, gk: 6 }, tactic: T.pressing },
+  { id: 'fcn', name: 'FC Nantes', short: 'FCN', style: 'Les Canaris, jeu à la nantaise',
+    kit: { p: '#fcd405', s: '#00733b', pattern: 'plain', sl: '#00733b' }, alt: { p: '#00733b', s: '#fcd405', pattern: 'plain' },
+    st: { vit: 6, passe: 6, tir: 6, def: 6, gk: 7 }, tactic: T.possession },
+  { id: 'fcm', name: 'FC Metz', short: 'FCM', style: 'Grenat, solide et patient',
+    kit: { p: '#7a1f2b', s: WHITE, pattern: 'plain', t: WHITE }, alt: { p: WHITE, s: '#7a1f2b', pattern: 'plain' },
+    st: { vit: 6, passe: 6, tir: 6, def: 6, gk: 6 }, tactic: T.equilibre },
+  { id: 'sdr', name: 'Stade de Reims', short: 'SDR', style: 'Rouge et blanc, jeunes et vifs',
+    kit: { p: '#e2001a', s: WHITE, pattern: 'plain', sl: WHITE }, alt: { p: WHITE, s: '#e2001a', pattern: 'plain' },
+    st: { vit: 6, passe: 6, tir: 5, def: 6, gk: 6 }, tactic: T.pressing },
+  { id: 'mhsc', name: 'Montpellier HSC', short: 'MHSC', style: 'Orange et bleu, la Paillade',
+    kit: { p: '#1b2a5a', s: '#f58220', pattern: 'band', t: '#f58220' }, alt: { p: '#f58220', s: '#1b2a5a', pattern: 'plain' },
+    st: { vit: 6, passe: 6, tir: 5, def: 5, gk: 6 }, tactic: T.contre },
+  { id: 'cf63', name: 'Clermont Foot 63', short: 'CF63', style: 'Rouge et bleu, ballon au sol',
+    kit: { p: '#c8102e', s: '#1b3c87', pattern: 'halves', t: WHITE }, alt: { p: WHITE, s: '#c8102e', pattern: 'plain' },
+    st: { vit: 5, passe: 6, tir: 5, def: 5, gk: 5 }, tactic: T.possession },
+  { id: 'eag', name: 'En Avant Guingamp', short: 'EAG', style: 'Rouge et noir, accrocheurs',
+    kit: { p: '#d71920', s: BLACK, pattern: 'plain', sl: BLACK }, alt: { p: WHITE, s: '#d71920', pattern: 'plain' },
+    st: { vit: 6, passe: 5, tir: 5, def: 6, gk: 5 }, tactic: T.pressing },
+  { id: 'pau', name: 'Pau FC', short: 'PAU', style: 'Jaune et bleu, joueurs et culottés',
+    kit: { p: '#f6c400', s: '#003a80', pattern: 'plain', sl: '#003a80' }, alt: { p: '#003a80', s: '#f6c400', pattern: 'plain' },
+    st: { vit: 6, passe: 5, tir: 6, def: 4, gk: 5 }, tactic: T.direct },
+  { id: 'fca74', name: 'FC Annecy', short: 'FCA', style: 'Rouge et blanc, au pied des Alpes',
+    kit: { p: '#e30613', s: WHITE, pattern: 'plain', t: WHITE }, alt: { p: WHITE, s: '#e30613', pattern: 'plain' },
+    st: { vit: 5, passe: 6, tir: 5, def: 5, gk: 5 }, tactic: T.equilibre },
+  { id: 'gf38', name: 'Grenoble Foot 38', short: 'GF38', style: 'Bleu et blanc, bloc discipliné',
+    kit: { p: '#0055a4', s: WHITE, pattern: 'plain', sl: WHITE }, alt: { p: WHITE, s: '#0055a4', pattern: 'plain' },
+    st: { vit: 5, passe: 5, tir: 5, def: 6, gk: 5 }, tactic: T.bloc },
+  { id: 'rsfc', name: 'Red Star FC', short: 'RSFC', style: 'Vert et blanc, l’Étoile de Saint-Ouen',
+    kit: { p: '#00843d', s: WHITE, pattern: 'plain', t: WHITE }, alt: { p: WHITE, s: '#00843d', pattern: 'plain' },
+    st: { vit: 6, passe: 5, tir: 5, def: 5, gk: 5 }, tactic: T.contre },
+  { id: 'usld', name: 'USL Dunkerque', short: 'USLD', style: 'Bleu et blanc, jeu offensif',
+    kit: { p: '#0067b1', s: WHITE, pattern: 'stripes', t: WHITE }, alt: { p: WHITE, s: '#0067b1', pattern: 'plain' },
+    st: { vit: 5, passe: 6, tir: 5, def: 5, gk: 5 }, tactic: T.possession },
+  { id: 'sl53', name: 'Stade lavallois', short: 'SL53', style: 'Les Tango, orange et noir',
+    kit: { p: '#f58220', s: BLACK, pattern: 'plain', sl: BLACK }, alt: { p: BLACK, s: '#f58220', pattern: 'plain' },
+    st: { vit: 5, passe: 5, tir: 5, def: 6, gk: 5 }, tactic: T.bloc },
+  { id: 'raf', name: 'Rodez AF', short: 'RAF', style: 'Sang et or, jeu direct',
+    kit: { p: '#c8102e', s: '#fcd116', pattern: 'stripes', t: '#fcd116' }, alt: { p: WHITE, s: '#c8102e', pattern: 'plain' },
+    st: { vit: 5, passe: 5, tir: 6, def: 4, gk: 5 }, tactic: T.direct },
+  { id: 'asnl', name: 'AS Nancy Lorraine', short: 'ASNL', style: 'Le chardon, de retour et combatif',
+    kit: { p: WHITE, s: '#d7141a', pattern: 'band', t: '#d7141a' }, alt: { p: '#d7141a', s: WHITE, pattern: 'plain' },
+    st: { vit: 5, passe: 5, tir: 5, def: 5, gk: 5 }, tactic: T.equilibre },
+  { id: 'usbco', name: 'US Boulogne', short: 'USBCO', style: 'Rouge et noir, solide à domicile',
+    kit: { p: '#d71920', s: BLACK, pattern: 'stripes', t: BLACK }, alt: { p: WHITE, s: BLACK, pattern: 'plain' },
+    st: { vit: 5, passe: 5, tir: 4, def: 6, gk: 5 }, tactic: T.bloc },
+  { id: 'dfco', name: 'Dijon FCO', short: 'DFCO', style: 'Promu, rouge et ambitieux',
+    kit: { p: '#c8102e', s: WHITE, pattern: 'plain', sl: WHITE }, alt: { p: WHITE, s: '#c8102e', pattern: 'plain' },
+    st: { vit: 5, passe: 5, tir: 5, def: 5, gk: 4 }, tactic: T.pressing },
+  { id: 'fcsm', name: 'FC Sochaux-Montbéliard', short: 'FCSM', style: 'Promu, les Lionceaux jaune et bleu',
+    kit: { p: '#ffd200', s: '#003b7a', pattern: 'plain', sl: '#003b7a' }, alt: { p: '#003b7a', s: '#ffd200', pattern: 'plain' },
+    st: { vit: 5, passe: 5, tir: 5, def: 5, gk: 4 }, tactic: T.contre },
+];
+
 /** Les 20 clubs de Premier League 2026-2027. */
 const PREMIER_LEAGUE: readonly ClubDef[] = [
   { id: 'ars', name: 'Arsenal', short: 'ARS', style: 'Maîtrise, pressing et coups de pied arrêtés',
@@ -537,13 +595,14 @@ const WORLD_CUP: readonly ClubDef[] = [
 ];
 
 export const LEAGUE_LABEL: Record<League, string> = {
-  L1: 'Ligue 1', PL: 'Premier League', LL: 'Liga', BL: 'Bundesliga', LP: 'Liga Portugal', EK: 'Ekstraklasa',
+  L1: 'Ligue 1', L2: 'Ligue 2', PL: 'Premier League', LL: 'Liga', BL: 'Bundesliga', LP: 'Liga Portugal', EK: 'Ekstraklasa',
   WC: 'Coupe du Monde 2026',
 };
 
 /** Tous les clubs, championnat par championnat, puis les sélections nationales. */
 export const TEAMS: readonly TeamDef[] = [
   ...LIGUE1.map((t) => ({ ...t, league: 'L1' as const })),
+  ...LIGUE2.map((t) => ({ ...t, league: 'L2' as const })),
   ...PREMIER_LEAGUE.map((t) => ({ ...t, league: 'PL' as const })),
   ...LALIGA.map((t) => ({ ...t, league: 'LL' as const })),
   ...BUNDESLIGA.map((t) => ({ ...t, league: 'BL' as const })),

@@ -4,6 +4,7 @@ import { makeNames } from '../names';
 import { BUNDESLIGA_SQUADS } from './bundesliga';
 import { LALIGA_SQUADS } from './laliga';
 import { LIGUE1_SQUADS } from './ligue1';
+import { LIGUE2_SQUADS } from './ligue2';
 import { NATIONAL_SQUADS } from './national';
 import { NATIONALITIES } from './nationalities';
 import { POLAND_SQUADS } from './poland';
@@ -67,7 +68,7 @@ export function parseNationalities(text: string): Map<string, Map<string, string
 const NATS = parseNationalities(NATIONALITIES);
 
 export const SQUADS: ReadonlyMap<string, readonly SquadPlayer[]> = new Map(
-  [LIGUE1_SQUADS, PREMIER_LEAGUE_SQUADS, LALIGA_SQUADS, BUNDESLIGA_SQUADS, PORTUGAL_SQUADS, POLAND_SQUADS, NATIONAL_SQUADS].flatMap((text) => [...parseSquads(text)]).map(([id, players]) => {
+  [LIGUE1_SQUADS, LIGUE2_SQUADS, PREMIER_LEAGUE_SQUADS, LALIGA_SQUADS, BUNDESLIGA_SQUADS, PORTUGAL_SQUADS, POLAND_SQUADS, NATIONAL_SQUADS].flatMap((text) => [...parseSquads(text)]).map(([id, players]) => {
     const nats = NATS.get(id);
     return [id, players.map((p) => ({ ...p, nat: p.nat ?? nats?.get(normName(p.name)) }))] as const;
   }),

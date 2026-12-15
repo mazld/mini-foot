@@ -40,8 +40,8 @@ export interface WatchChoice {
   allowDraw: boolean;
 }
 
-const LEAGUES: readonly League[] = ['L1', 'PL', 'LL', 'BL', 'LP', 'EK', 'WC'];
-const LEAGUE_FLAG: Record<League, string> = { L1: 'fr', PL: 'gb-eng', LL: 'es', BL: 'de', LP: 'pt', EK: 'pl', WC: 'un' };
+const LEAGUES: readonly League[] = ['L1', 'L2', 'PL', 'LL', 'BL', 'LP', 'EK', 'WC'];
+const LEAGUE_FLAG: Record<League, string> = { L1: 'fr', L2: 'fr', PL: 'gb-eng', LL: 'es', BL: 'de', LP: 'pt', EK: 'pl', WC: 'un' };
 const FORMATS: readonly Format[] = ['league2', 'league', 'cup'];
 const FORMAT_SHORT: Record<Format, string> = { league2: 'Championnat aller-retour', league: 'Championnat aller simple', cup: 'Coupe' };
 

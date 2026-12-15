@@ -41,7 +41,7 @@ export interface Tactic {
 }
 
 /** Championnat : Ligue 1, Premier League, Liga, Bundesliga, Liga Portugal, Ekstraklasa, ou les sélections de la Coupe du Monde. */
-export type League = 'L1' | 'PL' | 'LL' | 'BL' | 'LP' | 'EK' | 'WC';
+export type League = 'L1' | 'L2' | 'PL' | 'LL' | 'BL' | 'LP' | 'EK' | 'WC';
 
 export interface TeamDef {
   id: string;

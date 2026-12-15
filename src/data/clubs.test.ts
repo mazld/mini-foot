@@ -7,8 +7,9 @@ import { TEAMS, awayKit, teamById } from './teams';
 const PATTERNS = ['plain', 'stripes', 'hoops', 'halves', 'diagonal', 'sash', 'band', 'hechter'];
 
 describe('clubs', () => {
-  it('les clubs des six championnats 2026-2027', () => {
+  it('les clubs des sept championnats 2026-2027', () => {
     expect(TEAMS.filter((t) => t.league === 'L1')).toHaveLength(18);
+    expect(TEAMS.filter((t) => t.league === 'L2')).toHaveLength(18);
     expect(TEAMS.filter((t) => t.league === 'PL')).toHaveLength(20);
     expect(TEAMS.filter((t) => t.league === 'LL')).toHaveLength(20);
     expect(TEAMS.filter((t) => t.league === 'BL')).toHaveLength(18);
@@ -21,7 +22,7 @@ describe('clubs', () => {
       const shorts = TEAMS.filter((t) => t.league === l).map((t) => t.short);
       expect(new Set(shorts).size, l).toBe(shorts.length);
     }
-    for (const name of ['Paris Saint-Germain', 'Olympique de Marseille', 'ESTAC Troyes', 'Le Mans FC', 'Arsenal', 'Sunderland', 'Coventry City', 'Real Madrid', 'FC Barcelone', 'Racing de Santander', 'Bayern Munich', 'Schalke 04', 'SV Elversberg', 'FC Porto', 'Sporting CP', 'Académico de Viseu', 'Legia Varsovie', 'Wisła Cracovie', 'Wieczysta Cracovie', 'France', 'Espagne', 'Argentine', 'Curaçao', 'Nouvelle-Zélande']) {
+    for (const name of ['Paris Saint-Germain', 'Olympique de Marseille', 'ESTAC Troyes', 'Le Mans FC', 'AS Saint-Étienne', 'FC Nantes', 'FC Sochaux-Montbéliard', 'Dijon FCO', 'Arsenal', 'Sunderland', 'Coventry City', 'Real Madrid', 'FC Barcelone', 'Racing de Santander', 'Bayern Munich', 'Schalke 04', 'SV Elversberg', 'FC Porto', 'Sporting CP', 'Académico de Viseu', 'Legia Varsovie', 'Wisła Cracovie', 'Wieczysta Cracovie', 'France', 'Espagne', 'Argentine', 'Curaçao', 'Nouvelle-Zélande']) {
       expect(TEAMS.map((t) => t.name)).toContain(name);
     }
   });
