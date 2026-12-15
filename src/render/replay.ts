@@ -75,6 +75,8 @@ export interface Replay {
   frames: Frame[];
   /** Position de lecture, en images depuis le début. */
   t: number;
+  /** Vitesse de lecture (REPLAY_SPEED par défaut). */
+  speed?: number;
 }
 
 /** Durée totale du ralenti, en images (le ballon dans les filets compris). */
@@ -82,7 +84,7 @@ export const replayLength = (r: Replay): number => Math.max(0, r.frames.length -
 
 /** Avance la lecture de `realDt` secondes réelles ; renvoie false quand le ralenti est fini. */
 export function advanceReplay(r: Replay, realDt: number): boolean {
-  r.t += realDt * FPS * REPLAY_SPEED;
+  r.t += realDt * FPS * (r.speed ?? REPLAY_SPEED);
   return r.t < replayLength(r);
 }
 

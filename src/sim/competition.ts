@@ -1,6 +1,7 @@
 import { mulberry32 } from '../core/random';
 import { teamById } from '../data/teams';
 import { MATCH_DURATION, createMatch, minute, step, winner } from './match';
+import { type GoalStyle, GoalWatcher } from './goalstyle';
 import { shootoutScore } from './shootout';
 import type { Side } from './types';
 
@@ -54,6 +55,8 @@ export interface GoalLine {
   extra: number;
   penalty: boolean;
   ownGoal: boolean;
+  /** Comment le but a été marqué (relevé pendant la simulation). */
+  style?: GoalStyle;
 }
 
 export interface MatchResult {
@@ -67,6 +70,10 @@ export interface MatchResult {
   shots: [number, number];
   /** Possession en pourcentage. */
   poss: [number, number];
+  /** Tirs cadrés, cartons (absents des résultats fabriqués à la main dans les tests). */
+  onTarget?: [number, number];
+  yellows?: [number, number];
+  reds?: [number, number];
 }
 
 export interface Competition {
@@ -216,8 +223,11 @@ export function playFixture(
     allowDraw: config.format !== 'cup',
   });
   let told = 0;
+  const watcher = new GoalWatcher();
   for (let i = 0; i < 2_000_000 && !S.over; i++) {
+    watcher.watch(S);
     step(S, 1 / 60);
+    watcher.seen(S);
     if (onTick && i % 60 === 0) {
       const m = minute(S);
       if (m >= told + 5) {
@@ -234,9 +244,20 @@ export function playFixture(
     score: [S.score[0], S.score[1]],
     pens: S.shootout ? shootoutScore(S.shootout) : null,
     winner: w === null ? null : ids[w],
-    goals: S.goals.map((g) => ({ team: ids[g.team], name: g.name, minute: g.minute, extra: g.extra, penalty: g.penalty, ownGoal: g.ownGoal })),
+    goals: S.goals.map((g, i) => ({
+      team: ids[g.team],
+      name: g.name,
+      minute: g.minute,
+      extra: g.extra,
+      penalty: g.penalty,
+      ownGoal: g.ownGoal,
+      style: watcher.styles[i],
+    })),
     shots: [S.shots[0], S.shots[1]],
     poss: [pa, 100 - pa],
+    onTarget: [S.onTarget[0], S.onTarget[1]],
+    yellows: [S.yellows[0], S.yellows[1]],
+    reds: [S.reds[0], S.reds[1]],
   };
 }
 

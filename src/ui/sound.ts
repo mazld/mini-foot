@@ -10,7 +10,7 @@ export const SOUND_KEY = 'mini-foot:sound';
 export const soundOn = (saved: string | null | undefined): boolean => saved !== 'off';
 
 /** Écart minimal entre deux sons du même genre (secondes) : en accéléré, les frappes s'enchaînent trop vite. */
-const MIN_GAP: Record<Cue, number> = { kick: 0.06, shot: 0.1, whistle: 0.4, half: 1, final: 2, goal: 2.5 };
+const MIN_GAP: Record<Cue, number> = { kick: 0.06, shot: 0.1, whistle: 0.4, half: 1, final: 2, goal: 2.5, fanfare: 3 };
 
 const VOLUME = 0.5;
 
@@ -69,6 +69,39 @@ export class Sfx {
         return this.whistle(now + 0.9, 0.9);
       case 'goal':
         return this.crowd(now);
+      case 'fanfare':
+        return this.fanfare(now);
+    }
+  }
+
+  /** Fanfare de cuivres pour la remise du trophée : un arpège montant, puis l'accord tenu. */
+  private fanfare(t: number): void {
+    const ctx = this.ctx!;
+    // Do – Mi – Sol – Do, puis l'accord de do majeur
+    const notes: [number, number, number][] = [
+      [523.25, 0, 0.16], [659.25, 0.18, 0.16], [783.99, 0.36, 0.16], [1046.5, 0.54, 1.3],
+      [659.25, 0.54, 1.3], [783.99, 0.54, 1.3],
+    ];
+    for (const [f, at, dur] of notes) {
+      const start = t + at;
+      for (const detune of [-6, 6]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = f;
+        osc.detune.value = detune;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(900, start);
+        lp.frequency.linearRampToValueAtTime(2600, start + 0.06);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(0.07, start + 0.03);
+        g.gain.setValueAtTime(0.07, start + dur - 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(lp).connect(g).connect(this.out!);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      }
     }
   }
 

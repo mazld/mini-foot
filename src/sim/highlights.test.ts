@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TEAMS } from '../data/teams';
 import { type Fixture, type GoalLine, type MatchResult, createCompetition, runCompetition } from './competition';
-import { bestMatches, rateMatch } from './highlights';
+import { bestGoals, bestMatches, rateGoal, rateMatch } from './highlights';
+import type { GoalStyle } from './goalstyle';
 
 const f: Fixture = { id: 0, round: 0, home: 'psg', away: 'om', seed: 1 };
 
@@ -63,5 +64,48 @@ describe('meilleurs matchs d’une compétition', () => {
   it('se contente des matchs déjà joués', () => {
     const c = createCompetition({ teams: TEAMS.slice(0, 4).map((t) => t.id), format: 'cup', playersPerTeam: 3, duration: 20, seed: 2 });
     expect(bestMatches(c)).toEqual([]);
+  });
+});
+
+const style = (o: Partial<GoalStyle>): GoalStyle => ({ dist: 8, passes: 0, carry: 0, header: false, lob: false, freeKick: false, corner: false, move: 1, ...o });
+
+describe('beauté d’un but', () => {
+  it('une frappe lointaine après une belle action vaut plus qu’un but à bout portant', () => {
+    const near = result([{ ...goal('psg', 30), style: style({ dist: 5 }) }]);
+    const far = result([{ ...goal('psg', 30), style: style({ dist: 28, passes: 4 }) }]);
+    expect(rateGoal(far, f, 0).score).toBeGreaterThan(rateGoal(near, f, 0).score);
+    expect(rateGoal(far, f, 0).tags).toEqual(expect.arrayContaining(['longshot', 'team']));
+  });
+
+  it('repère lob, tête, coup franc direct et rush solitaire', () => {
+    const tags = (s: Partial<GoalStyle>) => rateGoal(result([{ ...goal('psg', 30), style: style(s) }]), f, 0).tags;
+    expect(tags({ lob: true })).toContain('lob');
+    expect(tags({ header: true })).toContain('header');
+    expect(tags({ freeKick: true, dist: 25 })).toEqual(['freekick']);
+    expect(tags({ carry: 20 })).toContain('solo');
+  });
+
+  it('les penaltys comptent peu, les buts contre son camp pas du tout', () => {
+    const pen = result([{ ...goal('psg', 30), penalty: true }]);
+    expect(rateGoal(pen, f, 0)).toEqual({ score: 0.5, tags: ['penalty'] });
+    expect(rateGoal(result([{ ...goal('psg', 30), ownGoal: true }]), f, 0).score).toBe(0);
+  });
+
+  it('un but qui égalise ou fait gagner en fin de match est décisif, pas celui qui aggrave le score', () => {
+    expect(rateGoal(result([goal('om', 10), goal('psg', 88)]), f, 1).tags).toContain('decisive');
+    expect(rateGoal(result([goal('psg', 10), goal('psg', 20), goal('psg', 88)]), f, 2).tags).not.toContain('decisive');
+  });
+
+  it('la compétition relève le style de chaque but et donne les 5 plus beaux', () => {
+    const c = runCompetition(
+      createCompetition({ teams: TEAMS.slice(0, 6).map((t) => t.id), format: 'league', playersPerTeam: 3, duration: 20, seed: 5 }),
+    );
+    const goals = Object.values(c.results).flatMap((r) => r.goals);
+    expect(goals.length).toBeGreaterThan(5);
+    for (const g of goals) expect(g.style, g.name).toBeDefined();
+    const best = bestGoals(c);
+    expect(best).toHaveLength(5);
+    for (let i = 1; i < best.length; i++) expect(best[i - 1]!.score).toBeGreaterThanOrEqual(best[i]!.score);
+    for (const b of best) expect(c.results[b.fixture.id]!.goals[b.index]).toBe(b.goal);
   });
 });

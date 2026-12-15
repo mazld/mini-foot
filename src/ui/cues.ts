@@ -10,8 +10,9 @@ import type { MatchState, RestartKind } from '../sim/types';
  * - whistle : coup de sifflet bref (coup d'envoi, faute, hors-jeu, carton)
  * - half / final : deux coups de sifflet (mi-temps), trois (fin du match)
  * - goal : la foule exulte
+ * - fanfare : remise du trophée
  */
-export type Cue = 'kick' | 'shot' | 'whistle' | 'half' | 'final' | 'goal';
+export type Cue = 'kick' | 'shot' | 'whistle' | 'half' | 'final' | 'goal' | 'fanfare';
 
 /** Ce qu'on retient de l'état du match avant un pas. */
 export interface Watch {

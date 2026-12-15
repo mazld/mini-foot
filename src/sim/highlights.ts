@@ -3,7 +3,7 @@
  * d'après son scénario (buts, suspense, retournements, fin de match, tirs au but, exploit, enjeu).
  */
 import { teamById } from '../data/teams';
-import { type Competition, type Fixture, type MatchResult, fixtures } from './competition';
+import { type Competition, type Fixture, type GoalLine, type MatchResult, fixtures } from './competition';
 
 /** Ce qui rend le match remarquable, affiché sous forme d'étiquettes. */
 export type Highlight = 'remontada' | 'late' | 'pens' | 'goals' | 'upset' | 'final' | 'thriller';
@@ -113,4 +113,102 @@ export function bestMatches(c: Competition, n = 5): BestMatch[] {
   }
   // À note égale, le premier joué d'abord
   return out.sort((a, b) => b.score - a.score || a.fixture.id - b.fixture.id).slice(0, n);
+}
+
+// ------------------------------------------------------------------
+// Plus beaux buts
+// ------------------------------------------------------------------
+
+/** Ce qui rend le but remarquable. */
+export type GoalTag = 'longshot' | 'team' | 'solo' | 'header' | 'lob' | 'freekick' | 'corner' | 'decisive' | 'penalty';
+
+export const GOAL_TAG_LABEL: Record<GoalTag, string> = {
+  longshot: 'Frappe lointaine',
+  team: 'Action collective',
+  solo: 'Rush solitaire',
+  header: 'De la tête',
+  lob: 'Lob',
+  freekick: 'Coup franc direct',
+  corner: 'Sur corner',
+  decisive: 'But décisif',
+  penalty: 'Penalty',
+};
+
+export interface BestGoal {
+  fixture: Fixture;
+  result: MatchResult;
+  /** Rang du but dans le match (0 = premier but), pour le retrouver en rejouant le match. */
+  index: number;
+  goal: GoalLine;
+  score: number;
+  tags: GoalTag[];
+}
+
+/** Distance (m) à partir de laquelle une frappe est « lointaine ». */
+const LONG_SHOT = 22;
+/** Passes dans l'action pour parler d'action collective. */
+const TEAM_PASSES = 3;
+/** Course ballon au pied (m) pour parler de rush solitaire. */
+const SOLO_RUN = 10;
+
+/** Note de beauté d'un but (0 pour un but contre son camp). */
+export function rateGoal(r: MatchResult, f: Fixture, index: number, roundName = ''): { score: number; tags: GoalTag[] } {
+  const g = r.goals[index]!;
+  if (g.ownGoal) return { score: 0, tags: [] };
+  const tags: GoalTag[] = [];
+  const s = g.style;
+  let score = 1;
+  if (g.penalty) {
+    tags.push('penalty');
+    score = 0.5;
+  } else if (s) {
+    score += Math.max(0, s.dist - 12) * 0.3 + Math.min(s.passes, 8) * 1.2 + Math.max(0, s.carry - 3) * 0.35;
+    if (s.freeKick) {
+      score += 5;
+      tags.push('freekick');
+    } else if (s.dist >= LONG_SHOT) tags.push('longshot');
+    if (s.lob) {
+      score += 4;
+      tags.push('lob');
+    }
+    if (s.header) {
+      score += 2;
+      tags.push('header');
+    }
+    if (s.passes >= TEAM_PASSES) tags.push('team');
+    if (s.carry >= SOLO_RUN) tags.push('solo');
+    if (s.corner && !s.freeKick) {
+      score += 0.5;
+      tags.push('corner');
+    }
+  }
+  // Contexte : un but qui change l'issue dans les dernières minutes, ou en finale
+  const run: [number, number] = [0, 0];
+  for (let i = 0; i <= index; i++) run[r.goals[i]!.team === f.home ? 0 : 1]++;
+  const side = g.team === f.home ? 0 : 1;
+  const lead = run[side] - run[1 - side];
+  const changes = lead === 0 || lead === 1; // égalise ou prend l'avantage
+  if (changes && g.minute >= LATE_MINUTE) {
+    score += 2;
+    tags.push('decisive');
+  }
+  if (roundName === 'Finale') score += 1.5;
+  return { score: Math.round(score * 10) / 10, tags };
+}
+
+/** Les `n` plus beaux buts déjà marqués, du plus beau au moins beau. */
+export function bestGoals(c: Competition, n = 5): BestGoal[] {
+  const cup = c.config.format === 'cup';
+  const out: BestGoal[] = [];
+  for (const f of fixtures(c)) {
+    const result = c.results[f.id];
+    if (!result) continue;
+    const round = cup ? c.rounds[f.round]!.name : '';
+    result.goals.forEach((goal, index) => {
+      if (goal.ownGoal) return;
+      const { score, tags } = rateGoal(result, f, index, round);
+      out.push({ fixture: f, result, index, goal, score, tags });
+    });
+  }
+  return out.sort((a, b) => b.score - a.score || a.fixture.id - b.fixture.id || a.index - b.index).slice(0, n);
 }

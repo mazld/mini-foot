@@ -21,13 +21,16 @@ import {
   totalMatches,
 } from '../sim/competition';
 import type { WorkerReply } from '../sim/competition.worker';
-import { HIGHLIGHT_LABEL, bestMatches } from '../sim/highlights';
+import { GOAL_TAG_LABEL, HIGHLIGHT_LABEL, bestGoals, bestMatches } from '../sim/highlights';
+import { type MatchRef, PERIODS, competitionStats } from '../sim/stats';
 import { minuteLabel } from '../sim/match';
 import type { League, TeamDef } from '../sim/types';
 import { byId } from './dom';
 import { flagElement } from './flags';
 import { MatchPool, poolSize } from './pool';
 import { type CupSettings, PLAYER_CHOICES, loadCup, saveCup } from './storage';
+import { showCeremony } from './ceremony';
+import type { Cue } from './cues';
 import { crestImg } from './visuals';
 
 /** Ce qu'il faut pour revoir un match de la compétition à l'écran. */
@@ -38,6 +41,8 @@ export interface WatchChoice {
   home: 0;
   seed: number;
   allowDraw: boolean;
+  /** But à montrer tout de suite (rang dans le match) : le match est joué en coulisse jusqu'à lui. */
+  goal?: number;
 }
 
 const LEAGUES: readonly League[] = ['L1', 'L2', 'PL', 'LL', 'BL', 'LP', 'EK', 'WC'];
@@ -93,8 +98,11 @@ function segmented<T>(host: HTMLElement, options: readonly (readonly [T, string]
   }
 }
 
-/** Branche l'écran « Compétition » ; `onWatch` lance l'affichage d'un match déjà simulé. */
-export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
+/**
+ * Branche l'écran « Compétition » ; `onWatch` lance l'affichage d'un match déjà simulé,
+ * `play` les bruitages (cérémonie de fin).
+ */
+export function initCompetition(onWatch: (choice: WatchChoice) => void, play: (cue: Cue) => void = () => {}): void {
   const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
   const s: CupSettings = loadCup(storage, known, leagueTeams('L1'));
   const selected = new Set(s.teams);
@@ -328,6 +336,8 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
       if (c.config.format === 'cup') renderBracket(c);
       else renderStandings(c);
       renderBest(c);
+      renderGoals(c);
+      renderStats(c);
       renderScorers(c);
       renderChampion(c);
     } else invalidate();
@@ -363,7 +373,7 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
   }
 
   /** Rejoue un match de la compétition à l'écran : même graine, donc exactement le même match. */
-  function watch(c: Competition, f: Fixture): void {
+  function watch(c: Competition, f: Fixture, goal?: number): void {
     onWatch({
       teamA: teamById(f.home),
       teamB: teamById(f.away),
@@ -371,6 +381,7 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
       home: 0,
       seed: f.seed,
       allowDraw: c.config.format !== 'cup',
+      goal,
     });
   }
 
@@ -557,6 +568,117 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
     byId('cupBest').replaceChildren(list.children.length ? list : el('p', 'cup-empty', 'Pas encore de match joué.'));
   }
 
+  /** Les 5 plus beaux buts : un clic montre l'action au ralenti, puis le match reprend. */
+  function renderGoals(c: Competition): void {
+    byId('cupGoalsTitle').textContent = c.done ? 'Les 5 plus beaux buts' : 'Plus beaux buts (pour l’instant)';
+    const list = el('ol', 'best');
+    for (const b of bestGoals(c, 5)) {
+      const { fixture: f, result: r, goal: g } = b;
+      const scorer = teamById(g.team);
+      const li = el('li');
+      const btn = el('button', 'best-match');
+      btn.type = 'button';
+      const how = g.style && !g.penalty ? ` · tir à ${Math.round(g.style.dist)} m${g.style.passes ? `, ${g.style.passes} passe${g.style.passes > 1 ? 's' : ''}` : ''}` : '';
+      btn.title = `Revoir le but de ${g.name} (${minuteLabel(g.minute, g.extra)})${how}`;
+      const head = el('span', 'best-teams');
+      head.append(crestImg(scorer, 14), el('span', 'best-name', g.name), el('b', undefined, minuteLabel(g.minute, g.extra)));
+      const meta = el('span', 'best-meta');
+      meta.append(el('small', 'best-round', `${teamById(f.home).short} ${r.score[0]}–${r.score[1]} ${teamById(f.away).short}`));
+      for (const t of b.tags) meta.append(el('i', `best-tag g-${t}`, GOAL_TAG_LABEL[t]));
+      btn.append(head, meta, el('span', 'best-play', '▶ Revoir'));
+      btn.onclick = () => watch(c, f, b.index);
+      li.append(btn);
+      list.append(li);
+    }
+    byId('cupGoals').replaceChildren(list.children.length ? list : el('p', 'cup-empty', 'Pas encore de but.'));
+  }
+
+  /** Chiffres de la compétition, recalculés à chaque rafraîchissement : ils bougent pendant la simulation. */
+  function renderStats(c: Competition): void {
+    const st = competitionStats(c);
+    byId('cupStatsTitle').textContent = c.done ? 'Statistiques' : 'Statistiques en direct';
+    const host = byId('cupStats');
+    if (st.matches === 0) {
+      host.replaceChildren(el('p', 'cup-empty', 'Les chiffres arrivent avec les premiers résultats.'));
+      return;
+    }
+    const n = st.matches;
+    const pct = (a: number, b: number): string => (b > 0 ? `${Math.round((a / b) * 100)} %` : '–');
+    const per = (a: number): string => (a / n).toFixed(2).replace('.', ',');
+    const score = (m: MatchRef): string =>
+      `${teamById(m.fixture.home).short} ${m.result.score[0]}–${m.result.score[1]} ${teamById(m.fixture.away).short}`;
+    const tiles = el('div', 'cs-tiles');
+    const tile = (label: string, value: string, sub = '', onClick?: () => void): void => {
+      const t = el(onClick ? 'button' : 'div', `cs-tile${onClick ? ' cs-link' : ''}`);
+      t.append(el('small', undefined, label), el('b', undefined, value));
+      if (sub) t.append(el('span', undefined, sub));
+      if (onClick) {
+        (t as HTMLButtonElement).type = 'button';
+        t.title = 'Revoir ce match';
+        t.onclick = onClick;
+      }
+      tiles.append(t);
+    };
+    tile('Buts', String(st.goals), `${per(st.goals)} par match`);
+    tile('Matchs joués', String(n), `${st.goalless} sans but`);
+    tile('Tirs', String(st.shots), `${pct(st.onTarget, st.shots)} cadrés · ${pct(st.goals - st.ownGoals, st.shots)} convertis`);
+    tile('Buts en fin de match', String(st.lateGoals), `à partir de la 80e · ${pct(st.lateGoals, st.goals)}`);
+    tile('Frappes lointaines', String(st.longShots), `buts de 22 m ou plus`);
+    tile('Têtes', String(st.headers), `${st.freeKicks} coup${st.freeKicks > 1 ? 's' : ''} franc${st.freeKicks > 1 ? 's' : ''} direct${st.freeKicks > 1 ? 's' : ''}`);
+    tile('Penaltys', String(st.penalties), `${st.ownGoals} contre son camp`);
+    tile('Cartons', `${st.yellows} 🟨 ${st.reds} 🟥`, `${per(st.yellows)} jaune par match`);
+    if (c.config.format === 'cup') tile('Tirs au but', String(st.shootouts), `${pct(st.shootouts, n)} des matchs`);
+    if (st.biggestWin) tile('Plus large victoire', score(st.biggestWin), teamById(st.biggestWin.result.winner ?? st.biggestWin.fixture.home).name, () => watch(c, st.biggestWin!.fixture));
+    if (st.highestScoring) {
+      const g = st.highestScoring.result.score[0] + st.highestScoring.result.score[1];
+      tile('Match le plus prolifique', score(st.highestScoring), `${g} buts`, () => watch(c, st.highestScoring!.fixture));
+    }
+    if (st.longestGoal) {
+      const { goal, fixture } = st.longestGoal;
+      const idx = c.results[fixture.id]!.goals.indexOf(goal);
+      tile('But de plus loin', `${Math.round(goal.style!.dist)} m`, `${goal.name} · ${teamById(goal.team).short}`, () => watch(c, fixture, idx));
+    }
+    if (st.bestAttack) tile('Meilleure attaque', teamById(st.bestAttack.team).name, `${st.bestAttack.scored} buts en ${st.bestAttack.played} match${st.bestAttack.played > 1 ? 's' : ''}`);
+    if (st.bestDefense) tile('Meilleure défense', teamById(st.bestDefense.team).name, `${st.bestDefense.conceded} encaissé${st.bestDefense.conceded > 1 ? 's' : ''} en ${st.bestDefense.played} match${st.bestDefense.played > 1 ? 's' : ''}`);
+    if (st.winStreak) tile('Plus longue série', `${st.winStreak.length} victoire${st.winStreak.length > 1 ? 's' : ''}`, teamById(st.winStreak.team).name);
+    if (st.hatTricks.length > 0) {
+      const last = st.hatTricks[st.hatTricks.length - 1]!;
+      tile('Coups du chapeau', String(st.hatTricks.length), `dernier : ${last.name} (${last.goals} buts)`, () => watch(c, last.fixture));
+    }
+
+    // Victoires à domicile, nuls, victoires à l'extérieur
+    const split = el('div', 'cs-split');
+    const bar = el('div', 'cs-split-bar');
+    for (const [cls, v] of [['home', st.homeWins], ['draw', st.draws], ['away', st.awayWins]] as const) {
+      const seg = el('i', cls);
+      seg.style.flexGrow = String(v);
+      bar.append(seg);
+    }
+    const legend = el('div', 'cs-split-legend');
+    legend.append(
+      el('span', 'home', `Domicile ${pct(st.homeWins, n)}`),
+      el('span', 'draw', `Nul ${pct(st.draws, n)}`),
+      el('span', 'away', `Extérieur ${pct(st.awayWins, n)}`),
+    );
+    split.append(el('small', 'cs-caption', 'Résultats'), bar, legend);
+
+    // Buts par quart d'heure
+    const periods = el('div', 'cs-periods');
+    const max = Math.max(1, ...st.byPeriod);
+    const cols = el('div', 'cs-cols');
+    st.byPeriod.forEach((v, i) => {
+      const col = el('div', 'cs-col');
+      const fill = el('i');
+      fill.style.height = `${(v / max) * 100}%`;
+      col.title = `${v} but${v > 1 ? 's' : ''} entre la ${PERIODS[i]!.replace('-', 'e et la ')}e minute`;
+      col.append(el('b', undefined, String(v)), fill, el('small', undefined, `${PERIODS[i]}'`));
+      cols.append(col);
+    });
+    periods.append(el('small', 'cs-caption', 'Buts par quart d’heure'), cols);
+
+    host.replaceChildren(tiles, split, periods);
+  }
+
   function renderScorers(c: Competition): void {
     const list = el('ol', 'sc');
     for (const sc of topScorers(c, 10)) {
@@ -584,6 +706,9 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
     }
   }
 
+  /** Compétition dont la cérémonie a déjà été montrée. */
+  let celebrated: Competition | null = null;
+
   function renderChampion(c: Competition): void {
     const box = byId('cupChampion');
     const id = champion(c);
@@ -608,6 +733,18 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void): void {
       detail = `${row.points} points · ${row.won} V, ${row.drawn} N, ${row.lost} D · ${gap > 0 ? `${gap} point${gap > 1 ? 's' : ''} d'avance` : 'à la différence de buts'}`;
     }
     text.append(el('span', undefined, detail));
-    box.replaceChildren(el('span', 'cc-cup', '🏆'), crestImg(t, 48), text);
+    const again = el('button', 'cc-again', '🏆 Revoir la cérémonie');
+    again.type = 'button';
+    again.onclick = () => ceremony(c);
+    box.replaceChildren(el('span', 'cc-cup', '🏆'), crestImg(t, 48), text, again);
+    // La cérémonie s'ouvre d'elle-même, une seule fois, à la fin de la compétition
+    if (celebrated !== c) {
+      celebrated = c;
+      ceremony(c);
+    }
+  }
+
+  function ceremony(c: Competition): void {
+    showCeremony(c, byId('ceremony'), { watch: (f, goal) => watch(c, f, goal), play });
   }
 }

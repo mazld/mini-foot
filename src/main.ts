@@ -1,6 +1,7 @@
 import './style.css';
 import { drawMatch, drawReplayOverlay } from './render/draw';
-import { type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, advanceReplay, frameAt, replayLength, replayView, snapshot } from './render/replay';
+import { FPS, type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, advanceReplay, frameAt, replayLength, replayView, snapshot } from './render/replay';
+import { GoalWatcher } from './sim/goalstyle';
 import { H, W } from './sim/field';
 import { createMatch, step } from './sim/match';
 import type { MatchState } from './sim/types';
@@ -95,7 +96,8 @@ function show(v: View): void {
 }
 
 function start(choice: SetupChoice | WatchChoice, from: 'setup' | 'cup' = back): void {
-  lastChoice = choice;
+  // « Rejouer » relance le match depuis le début, même après avoir revu un but
+  lastChoice = 'goal' in choice ? { ...choice, goal: undefined } : choice;
   back = from;
   byId('newBtn').textContent = from === 'cup' ? '← Retour à la compétition' : "Changer d'équipes";
   S = createMatch(choice);
@@ -109,17 +111,45 @@ function start(choice: SetupChoice | WatchChoice, from: 'setup' | 'cup' = back):
   initBoard(S);
   show('match');
   setPaused(false);
-  sfx.play('whistle');
+  if ('goal' in choice && choice.goal !== undefined) jumpToGoal(S, choice.goal);
+  else sfx.play('whistle');
 }
 
+/** Durée maximale d'une action revue depuis « les plus beaux buts » (secondes de jeu). */
+const GOAL_REPLAY_MAX = 7;
+
+/**
+ * Joue le match en coulisse jusqu'au but n° `index`, puis le montre au ralenti, depuis le début de l'action.
+ * Le moteur est déterministe : c'est exactement le but vu dans la compétition. Le match reprend ensuite.
+ */
+function jumpToGoal(M: MatchState, index: number): void {
+  const rec = new Recorder(Math.ceil(GOAL_REPLAY_MAX * FPS));
+  const watcher = new GoalWatcher();
+  for (let i = 0; i < 2_000_000 && !M.over && M.goals.length <= index; i++) {
+    const live = M.freeze <= 0 && !M.restart;
+    watcher.watch(M);
+    step(M, STEP);
+    watcher.seen(M);
+    if (live) rec.record(M);
+    else rec.clear();
+  }
+  goalsSeen = M.goals.length;
+  const move = watcher.styles[index]?.move ?? 0;
+  const frames = rec.last(Math.min(GOAL_REPLAY_MAX, Math.max(REPLAY_BEFORE, move + 1.5)));
+  if (M.goals.length > index && frames.length > 0) {
+    replay = { frames, t: 0, speed: 0.55 };
+    sfx.play('goal');
+  }
+}
+
+const sfx = initSound(byId('soundBtn'));
 initSetup((choice) => start(choice, 'setup'));
-initCompetition((choice) => start(choice, 'cup'));
+initCompetition((choice) => start(choice, 'cup'), (cue) => sfx.play(cue));
 byId('modeMatch').onclick = () => show('setup');
 byId('modeCup').onclick = () => show('cup');
 initTheme(byId('themeBtn'));
 initShare(byId('qrBtn'), byId<HTMLDialogElement>('qrDialog'));
 const countFrame = initDebug(byId('debugBtn'), byId('fpsPanel'));
-const sfx = initSound(byId('soundBtn'));
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 byId('newBtn').onclick = () => {
   S = null;
