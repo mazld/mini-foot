@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15803d"/>
+      <stop offset="1" stop-color="#0c2418"/>
+    </linearGradient>
+    <radialGradient id="b" cx=".38" cy=".34" r=".7">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cbd5e1"/>
+    </radialGradient>
+    <clipPath id="c"><rect width="64" height="64" rx="15"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="url(#g)"/>
+    <!-- Bandes de tonte -->
+    <rect x="0" width="16" height="64" fill="#fff" opacity=".05"/>
+    <rect x="32" width="16" height="64" fill="#fff" opacity=".05"/>
+    <!-- Ligne médiane et rond central -->
+    <path d="M32 0v64" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>
+    <circle cx="32" cy="32" r="16" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>
+  </g>
+  <!-- Ballon avec un halo néon -->
+  <circle cx="32" cy="32" r="13.5" fill="none" stroke="#22d3ee" stroke-width="3"/>
+  <circle cx="32" cy="32" r="11" fill="url(#b)"/>
+  <path d="M32 26.2l5.5 4-2.1 6.5h-6.8l-2.1-6.5z" fill="#05080f"/>
+  <path d="M32 21v5.2M37.5 30.2l5-1.7M35.4 36.7l3.1 4.3M28.6 36.7l-3.1 4.3M26.5 30.2l-5-1.7" stroke="#05080f" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
