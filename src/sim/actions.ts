@@ -325,6 +325,9 @@ export function penaltyOdds(shooter: Player, keeper: Player | null, pressure = 0
   return { goal, miss: clamp(0.07 - nerves * 0.4, 0.03, 0.12) };
 }
 
+/** Élan vertical d'un penalty envoyé au-dessus : le ballon passe la barre sur la ligne de but. */
+export const PENALTY_OVER_VZ = 260;
+
 /**
  * Penalty : l'issue (but, arrêt, à côté) est tirée au sort selon les notes,
  * puis le tir et le plongeon du gardien sont joués pour de vrai.
@@ -336,9 +339,11 @@ export function penaltyKick(S: MatchState, p: Player): void {
   const outcome = r < odds.miss ? 'miss' : r < odds.miss + odds.goal ? 'goal' : 'save';
   const side = S.rng() < 0.15 ? 0 : S.rng() < 0.5 ? -1 : 1; // 0 = plein centre
   const half = GOAL_H / 2;
-  const ty = outcome === 'miss' ? F.cy + (side || 1) * (half + 28) : F.cy + side * (half - 15);
+  // Un penalty raté part à côté du poteau ou par-dessus la barre
+  const over = outcome === 'miss' && S.rng() < 0.4;
+  const ty = outcome === 'miss' && !over ? F.cy + (side || 1) * (half + 28) : F.cy + side * (half - 15);
   const dive = outcome === 'save' ? ty : F.cy + (side === 0 ? (S.rng() < 0.5 ? -1 : 1) : -side) * (half - 15);
-  kick(S, p, goalX(p.team) + dirOf(p.team) * 10, ty, 620, 'shot');
+  kick(S, p, goalX(p.team) + dirOf(p.team) * 10, ty, 620, 'shot', over ? PENALTY_OVER_VZ : 0);
   S.ball.forced = outcome;
   S.ball.diveY = dive;
   if (S.shootout) return; // les tirs au but ne comptent pas dans les statistiques du match

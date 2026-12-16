@@ -259,11 +259,15 @@ export const canReachHeight = (b: Ball, p: Player): boolean => b.z < headHeight(
 
 export const isEnemyShot = (b: Ball, p: Player): boolean => b.kind === 'shot' && b.last !== null && b.last.team !== p.team;
 
-/** Distance à laquelle un joueur peut toucher le ballon (le gardien plonge sur les tirs). */
+/**
+ * Distance à laquelle un joueur peut toucher le ballon (le gardien plonge sur les tirs).
+ * Sur un penalty arrêté, le plongeon s'allonge seulement quand le ballon arrive à sa hauteur :
+ * sinon le gardien le captait au pied du tireur.
+ */
 export function reach(S: MatchState, p: Player): number {
   const b = S.ball;
   let dive = 0;
-  if (p.role === 'GK' && isEnemyShot(b, p)) dive = 6 + p.st.gk * 1.3 + (p.attr.height - 188) * 0.1 + (b.forced === 'save' ? 30 : 0);
+  if (p.role === 'GK' && isEnemyShot(b, p)) dive = 6 + p.st.gk * 1.3 + (p.attr.height - 188) * 0.1 + (b.forced === 'save' && Math.abs(b.x - p.x) < 20 ? 30 : 0);
   return S.pr + BR + 3 + dive;
 }
 

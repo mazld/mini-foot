@@ -190,4 +190,16 @@ describe('penalty', () => {
     expect(S.ball.forced).toBe('save');
     expect(Math.sign(S.ball.diveY! - F.cy)).toBe(Math.sign(S.ball.vy));
   });
+
+  it('un penalty raté part à côté ou par-dessus, jamais dans le cadre', () => {
+    // raté, côté +1, puis à côté (0.9) ou au-dessus (0.1)
+    S.rng = (() => { const seq = [0.001, 0.9, 0.9, 0.9]; return () => seq.shift() ?? 0.5; })();
+    penaltyKick(S, carrier);
+    expect(S.ball.forced).toBe('miss');
+    expect(S.ball.vz).toBe(0);
+    S.rng = (() => { const seq = [0.001, 0.9, 0.9, 0.1]; return () => seq.shift() ?? 0.5; })();
+    penaltyKick(S, carrier);
+    expect(S.ball.forced).toBe('miss');
+    expect(S.ball.vz).toBeGreaterThan(0);
+  });
 });

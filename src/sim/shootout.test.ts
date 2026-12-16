@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { TEAMS } from '../data/teams';
+import { GB, GT } from './field';
+import { BAR_Z } from './physics';
 import { testMatch } from '../test/helpers';
 import { createMatch, runToEnd, step, winner } from './match';
+import { penaltySpot } from './restarts';
 import { beginShootout, recordKick, shootoutOrder, shootoutWinner } from './shootout';
 
 const T = true;
@@ -99,6 +102,11 @@ describe('séance de tirs au but', () => {
         const scored = (n % 2 ? so.kicks[0] : so.kicks[1]).at(-1);
         if (forced) {
           expect(scored).toBe(forced === 'goal');
+          // Le ballon quitte vraiment le pied du tireur : un arrêt se fait près de la ligne de but
+          const spot = penaltySpot(n % 2 ? 0 : 1);
+          if (forced === 'save') expect(Math.abs(S.ball.x - spot.x)).toBeGreaterThan(35);
+          // Un raté finit hors du terrain, à côté ou au-dessus
+          if (forced === 'miss') expect(S.ball.y < GT || S.ball.y > GB || S.ball.z > BAR_Z).toBe(true);
           checked++;
         }
         forced = null;
