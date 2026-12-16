@@ -19,7 +19,6 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "flag-icons": "^7.6.0",
-    "qrcode-generator": "^2.0.4"
+    "flag-icons": "^7.6.0"
   }
 }

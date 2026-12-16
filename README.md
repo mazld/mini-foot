@@ -27,8 +27,9 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
   championnat, équipe, nationalité, poste ou rareté. Les cartes sont uniques et, pour l'instant,
   verrouillées : on pourra bientôt les acheter pour composer son équipe.
 - **Vitesse** de ×0,25 à ×4, **champ de vision** des joueurs à l'écran, **ralenti** des buts.
-- **Mode clair ou sombre**, et **sur téléphone** : un QR code ouvre le jeu sur le même Wi-Fi,
-  et toucher le terrain le met en plein écran, dans la hauteur.
+- **Curseur du match** : se placer à n'importe quel instant, avec les buts, cartons et tirs au but.
+- **Mode clair ou sombre**, et **sur téléphone** : onglets en bas d'écran, commandes du match
+  toujours à portée de main, et toucher le terrain le met en plein écran, dans la hauteur.
 
 Le moteur est déterministe : avec la même graine, le match se déroule exactement pareil.
 

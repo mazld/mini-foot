@@ -12,9 +12,7 @@ import { cuesBetween, watch } from './ui/cues';
 import { initCollection } from './ui/collection';
 import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
-import { initDebug } from './ui/fps';
 import { initSeekBar } from './ui/seekbar';
-import { initShare } from './ui/share';
 import { initSound } from './ui/sound';
 import { initTheme } from './ui/theme';
 import { type SetupChoice, initSetup } from './ui/setup';
@@ -54,6 +52,9 @@ const view = loadView(storage);
 const touch = window.matchMedia('(pointer: coarse)');
 const isMobile = (): boolean => touch.matches || window.innerWidth <= 760;
 const stage = document.querySelector<HTMLElement>('.match-main')!;
+// Hauteur de la barre des commandes (fixée en bas sur téléphone) : la page garde la place en dessous
+const matchBar = document.querySelector<HTMLElement>('.match-bar')!;
+new ResizeObserver(() => document.body.style.setProperty('--bar-h', `${matchBar.offsetHeight}px`)).observe(matchBar);
 let fullscreen = false;
 type Lockable = ScreenOrientation & { lock?: (o: string) => Promise<void> };
 
@@ -90,11 +91,15 @@ function fitCanvas(): boolean {
 
 function setPaused(value: boolean): void {
   paused = value;
-  byId('pauseBtn').textContent = paused ? '▶ Reprendre' : '⏸ Pause';
+  const btn = byId('pauseBtn');
+  btn.innerHTML = paused ? '▶<span class="lbl"> Reprendre</span>' : '⏸<span class="lbl"> Pause</span>';
+  btn.title = paused ? 'Reprendre' : 'Pause';
 }
 
 type View = 'setup' | 'match' | 'cup' | 'cards';
+let current: View = 'setup';
 function show(v: View): void {
+  current = v;
   byId('setup').hidden = v !== 'setup';
   byId('match').hidden = v !== 'match';
   byId('cup').hidden = v !== 'cup';
@@ -103,19 +108,21 @@ function show(v: View): void {
   cards.hidden = v !== 'cards';
   document.body.classList.toggle('in-match', v === 'match');
   document.body.classList.toggle('in-cup', v === 'cup');
-  byId('modeMatch').classList.toggle('on', v === 'setup');
-  byId('modeCup').classList.toggle('on', v === 'cup');
-  byId('modeCards').classList.toggle('on', v === 'cards');
+  // Pendant un match, l'onglet d'où il a été lancé reste allumé
+  const tab = v === 'match' ? back : v;
+  byId('modeMatch').classList.toggle('on', tab === 'setup');
+  byId('modeCup').classList.toggle('on', tab === 'cup');
+  byId('modeCards').classList.toggle('on', tab === 'cards');
   document.body.classList.toggle('in-cards', v === 'cards');
   if (showCards) cards.dispatchEvent(new Event('cards:show'));
   window.scrollTo(0, 0);
+  updateBack();
 }
 
 function start(choice: SetupChoice | WatchChoice, from: 'setup' | 'cup' = back): void {
   // « Rejouer » relance le match depuis le début, même après avoir revu un but
   lastChoice = 'goal' in choice ? { ...choice, goal: undefined } : choice;
   back = from;
-  byId('newBtn').textContent = from === 'cup' ? '← Retour à la compétition' : "Changer d'équipes";
   // Une graine fixe pour pouvoir rejouer le match en coulisse (« Rejouer » en tire une nouvelle)
   const options = { ...choice, seed: 'seed' in choice ? choice.seed : randomSeed() };
   S = createMatch(options);
@@ -183,16 +190,17 @@ function seekTo(tick: number): void {
 const seekBar = initSeekBar((tick) => (seekTarget = tick));
 const sfx = initSound(byId('soundBtn'));
 initSetup((choice) => start(choice, 'setup'));
-initCompetition((choice) => start(choice, 'cup'), (cue) => sfx.play(cue));
+const cupScreen = initCompetition(
+  (choice) => start(choice, 'cup'),
+  (cue) => sfx.play(cue),
+  () => updateBack(),
+);
 initCollection((cue) => sfx.play(cue));
-byId('modeMatch').onclick = () => show('setup');
-byId('modeCup').onclick = () => show('cup');
-byId('modeCards').onclick = () => show('cards');
 initTheme(byId('themeBtn'));
-initShare(byId('qrBtn'), byId<HTMLDialogElement>('qrDialog'));
-const countFrame = initDebug(byId('debugBtn'), byId('fpsPanel'));
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
-byId('newBtn').onclick = () => {
+
+/** Arrête le match affiché et revient à l'écran d'où il a été lancé. */
+function leaveMatch(): void {
   S = null;
   timeline = null;
   seekBar.reset(null);
@@ -200,7 +208,47 @@ byId('newBtn').onclick = () => {
   replayIn = -1;
   setFullscreen(false);
   show(back);
+}
+
+// Onglets : quitter un match en cours pour aller ailleurs l'arrête (pas de son en coulisse)
+const goTab = (v: View): void => {
+  if (current === 'match') leaveMatch();
+  show(v);
 };
+byId('modeMatch').onclick = () => goTab('setup');
+byId('modeCup').onclick = () => goTab('cup');
+byId('modeCards').onclick = () => goTab('cards');
+
+// Bouton retour de l'en-tête : pendant un match, ou dans une compétition lancée.
+// Chacun de ces écrans a son entrée dans l'historique : le geste retour du téléphone le ferme aussi.
+const backBtn = byId('backBtn');
+let skipPop = false;
+const canGoBack = (): boolean => current === 'match' || (current === 'cup' && cupScreen.running());
+function updateBack(): void {
+  const on = canGoBack();
+  backBtn.hidden = !on;
+  const sub = (history.state as { sub?: boolean } | null)?.sub === true;
+  if (on && !sub) history.pushState({ sub: true }, '');
+  else if (!on && sub) {
+    skipPop = true;
+    history.back();
+  }
+}
+function goBack(): void {
+  if (current === 'match') leaveMatch();
+  else if (current === 'cup' && cupScreen.running()) {
+    if (cupScreen.unfinished() && !window.confirm('Arrêter la compétition en cours ?')) updateBack();
+    else cupScreen.leave();
+  }
+}
+backBtn.onclick = () => {
+  if ((history.state as { sub?: boolean } | null)?.sub) history.back();
+  else goBack();
+};
+window.addEventListener('popstate', () => {
+  if (skipPop) skipPop = false;
+  else goBack();
+});
 byId('fsExitBtn').onclick = () => setFullscreen(false);
 byId('pauseBtn').onclick = () => setPaused(!paused);
 const visionBtn = byId('visionBtn');
@@ -257,7 +305,6 @@ let acc = 0;
 let before: Frame | null = null;
 let after: Frame | null = null;
 function frame(now: number): void {
-  countFrame(now);
   const real = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   if (seekTarget !== null) {

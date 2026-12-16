@@ -34,31 +34,20 @@
 <body>
 <div class="wrap">
   <header class="top">
+    <button id="backBtn" type="button" class="back-btn" title="Retour" aria-label="Retour" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1><span class="logo-ball">⚽</span> Mini Foot</h1>
+    <nav class="modes" aria-label="Mode">
+      <button id="modeMatch" type="button" class="on"><span class="mode-icon" aria-hidden="true">⚽</span><span>Match</span></button>
+      <button id="modeCup" type="button"><span class="mode-icon" aria-hidden="true">🏆</span><span>Compétition</span></button>
+      <button id="modeCards" type="button"><span class="mode-icon" aria-hidden="true">🃏</span><span>Collection</span></button>
+    </nav>
     <div class="top-tools">
-      <nav class="modes" aria-label="Mode">
-        <button id="modeMatch" type="button" class="on">Match</button>
-        <button id="modeCup" type="button">🏆 Compétition</button>
-        <button id="modeCards" type="button">🃏 Collection</button>
-      </nav>
       <button id="themeBtn" type="button" class="theme-btn" title="Changer de thème" aria-label="Changer de thème"><svg class="sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-      <button id="debugBtn" type="button" class="debug-btn" aria-pressed="false" title="Afficher le compteur d’images (debug)" aria-label="Afficher le compteur d’images (debug)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="14" rx="4"/><path d="M9 7.5 7 5M15 7.5 17 5M8 11H4M20 11h-4M8 16H5M19 16h-3M12 10v10"/></svg></button>
       <button id="soundBtn" type="button" class="sound-btn" aria-pressed="false" title="Couper les bruitages" aria-label="Couper les bruitages"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="cross" d="m16 9 6 6M22 9l-6 6"/></svg></button>
-      <button id="qrBtn" type="button" class="qr-btn" title="Ouvrir sur un téléphone (QR code)" aria-label="Ouvrir sur un téléphone (QR code)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm2 2h2v2h-2zm-6 2h2v2h-2zm4 0h2v2h-2zm-2 2h2v2h-2zm4 0h2v2h-2zM6 6h2v2H6zm10 0h2v2h-2zM6 16h2v2H6z"/></svg></button>
     </div>
   </header>
 
   <div id="ceremony" class="ceremony" role="dialog" aria-modal="true" aria-label="Cérémonie de fin de compétition" hidden></div>
-  <div id="fpsPanel" class="fps-panel" role="status" aria-live="off" hidden>– FPS</div>
-
-  <dialog id="qrDialog" class="qr-dialog" aria-label="Ouvrir sur un téléphone">
-    <button type="button" class="qr-close" aria-label="Fermer">✕</button>
-    <h2>Ouvrir sur un téléphone</h2>
-    <div class="qr-code"></div>
-    <a class="qr-url" target="_blank" rel="noopener" hidden></a>
-    <div class="qr-others"></div>
-    <p class="qr-hint"></p>
-  </dialog>
 
   <section id="setup">
     <div class="teams">
@@ -157,22 +146,23 @@
       </div>
     </div>
     <canvas id="pitch" width="900" height="560"></canvas>
+    <div class="match-bar">
     <div class="controls">
-      <button id="pauseBtn">⏸ Pause</button>
+      <button id="pauseBtn" title="Pause">⏸<span class="lbl"> Pause</span></button>
       <button class="spd" data-s="0.25" title="Ralenti : quatre fois plus lent">×0,25</button>
       <button class="spd" data-s="0.5" title="Ralenti : deux fois plus lent">×0,5</button>
       <button class="spd on" data-s="1">×1</button>
       <button class="spd" data-s="2">×2</button>
       <button class="spd" data-s="4">×4</button>
-      <button id="visionBtn" aria-pressed="false" title="Afficher le champ de vision des joueurs">👁 Champ de vision</button>
-      <button id="slowmoBtn" aria-pressed="true" title="Revoir chaque but au ralenti">🎬 Ralentis</button>
-      <button id="replayBtn">↻ Rejouer</button>
-      <button id="newBtn">Changer d'équipes</button>
+      <button id="visionBtn" aria-pressed="false" title="Afficher le champ de vision des joueurs">👁<span class="lbl"> Champ de vision</span></button>
+      <button id="slowmoBtn" aria-pressed="true" title="Revoir chaque but au ralenti">🎬<span class="lbl"> Ralentis</span></button>
+      <button id="replayBtn" title="Rejouer un nouveau match avec les mêmes équipes">↻<span class="lbl"> Rejouer</span></button>
       <button id="fsExitBtn" type="button" class="fs-only">✕ Quitter le plein écran</button>
     </div>
     <div id="seek" class="seek" hidden>
       <div id="seekMarks" class="seek-marks"></div>
       <input id="seekRange" type="range" min="0" max="1" step="1" value="0" aria-label="Se placer dans le match" title="Se placer dans le match">
+    </div>
     </div>
     </div>
     <aside class="match-side">

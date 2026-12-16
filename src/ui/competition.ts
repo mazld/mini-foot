@@ -98,11 +98,25 @@ function segmented<T>(host: HTMLElement, options: readonly (readonly [T, string]
   }
 }
 
+/** Ce que l'écran « Compétition » laisse piloter de l'extérieur (bouton retour de l'en-tête). */
+export interface CupScreen {
+  /** Une compétition est affichée (en cours ou terminée). */
+  running(): boolean;
+  /** Elle n'est pas encore finie : la quitter la perd. */
+  unfinished(): boolean;
+  /** Arrête la compétition et revient à son organisation. */
+  leave(): void;
+}
+
 /**
  * Branche l'écran « Compétition » ; `onWatch` lance l'affichage d'un match déjà simulé,
- * `play` les bruitages (cérémonie de fin).
+ * `play` les bruitages (cérémonie de fin), `onRun` signale l'entrée dans une compétition ou sa sortie.
  */
-export function initCompetition(onWatch: (choice: WatchChoice) => void, play: (cue: Cue) => void = () => {}): void {
+export function initCompetition(
+  onWatch: (choice: WatchChoice) => void,
+  play: (cue: Cue) => void = () => {},
+  onRun: (running: boolean) => void = () => {},
+): CupScreen {
   const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
   const s: CupSettings = loadCup(storage, known, leagueTeams('L1'));
   const selected = new Set(s.teams);
@@ -294,6 +308,7 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void, play: (c
     byId('cupRun').hidden = false;
     byId('cupChampion').hidden = true;
     window.scrollTo(0, 0);
+    onRun(true);
     startPool();
     invalidate();
   };
@@ -307,12 +322,14 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void, play: (c
     } else startPool();
   };
 
-  byId('cupNewBtn').onclick = () => {
+  const leave = (): void => {
     stopPool();
     comp = null;
     byId('cupRun').hidden = true;
     byId('cupSetup').hidden = false;
+    onRun(false);
   };
+  byId('cupNewBtn').onclick = leave;
 
   // ----------------------------------------------------------------
   // Affichage, regroupé sur une image d'animation
@@ -747,4 +764,6 @@ export function initCompetition(onWatch: (choice: WatchChoice) => void, play: (c
   function ceremony(c: Competition): void {
     showCeremony(c, byId('ceremony'), { watch: (f, goal) => watch(c, f, goal), play });
   }
+
+  return { running: () => comp !== null, unfinished: () => comp !== null && !comp.done, leave };
 }

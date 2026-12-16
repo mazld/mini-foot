@@ -27,8 +27,12 @@ const cardChip = (color: 'yellow' | 'red', count?: number): HTMLElement => {
 /** Prépare le tableau d'affichage pour un nouveau match. */
 export function initBoard(S: MatchState): void {
   const [A, B] = S.teams;
-  byId('nameA').textContent = A.name;
-  byId('nameB').textContent = B.name;
+  // Nom complet, ou sigle sur petit écran (voir .sb-short dans style.css)
+  for (const [id, t] of [['nameA', A], ['nameB', B]] as const) {
+    const name = byId(id);
+    name.replaceChildren(el('span', 'sb-long', t.name), el('span', 'sb-short', t.short));
+    name.title = t.name;
+  }
   byId('leagueA').textContent = LEAGUE_LABEL[A.league];
   byId('leagueB').textContent = LEAGUE_LABEL[B.league];
   byId('crestA').replaceChildren(badgeElement(A, 46));
