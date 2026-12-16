@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { TEAMS } from '../data/teams';
 import { testMatch } from '../test/helpers';
-import { runToEnd, step, winner } from './match';
+import { createMatch, runToEnd, step, winner } from './match';
 import { beginShootout, recordKick, shootoutOrder, shootoutWinner } from './shootout';
 
 const T = true;
@@ -76,5 +77,33 @@ describe('séance de tirs au but', () => {
     beginShootout(S);
     for (let i = 0; i < 600; i++) step(S, 1 / 60);
     expect(S.time).toBe(S.dur);
+  });
+
+  it('chaque tir finit comme le tirage l’a décidé, même après de longues séances', () => {
+    // Régression : le délai de contact du gardien n'était jamais décompté pendant la séance,
+    // si bien qu'après un arrêt (ou son propre tir) il ne pouvait plus rien toucher et tout rentrait.
+    let checked = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const S = createMatch({ teamA: TEAMS[seed % TEAMS.length]!, teamB: TEAMS[(seed * 7 + 3) % TEAMS.length]!, duration: 180, playersPerTeam: 5, seed });
+      S.time = S.dur;
+      beginShootout(S);
+      const so = S.shootout!;
+      let forced: string | null = null;
+      let done = 0;
+      while (!S.over) {
+        if (so.inFlight && S.ball.kind === 'shot' && S.ball.forced && !forced) forced = S.ball.forced;
+        step(S, 1 / 60);
+        const n = so.kicks[0].length + so.kicks[1].length;
+        if (n === done) continue;
+        done = n;
+        const scored = (n % 2 ? so.kicks[0] : so.kicks[1]).at(-1);
+        if (forced) {
+          expect(scored).toBe(forced === 'goal');
+          checked++;
+        }
+        forced = null;
+      }
+    }
+    expect(checked).toBeGreaterThan(300);
   });
 });

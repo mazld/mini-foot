@@ -321,7 +321,7 @@ export function freeKick(S: MatchState, p: Player, indirect = false): void {
  */
 export function penaltyOdds(shooter: Player, keeper: Player | null, pressure = 0): { goal: number; miss: number } {
   const nerves = (nerve(shooter) - 5) * (0.012 + pressure * 0.012);
-  const goal = clamp(0.6 + shooter.st.tir * 0.035 - (keeper ? keeper.st.gk : 5) * 0.03 + nerves, 0.45, 0.9);
+  const goal = clamp(0.71 + shooter.st.tir * 0.035 - (keeper ? keeper.st.gk : 5) * 0.03 + nerves, 0.45, 0.9);
   return { goal, miss: clamp(0.07 - nerves * 0.4, 0.03, 0.12) };
 }
 

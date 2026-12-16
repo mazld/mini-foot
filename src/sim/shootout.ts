@@ -62,6 +62,9 @@ export function setupShootoutKick(S: MatchState): void {
     const row = Math.floor(i / 2);
     Object.assign(p, { x: F.cx + side * (12 + (row % 3) * 22), y: F.cy - CENTER_R + 10 + Math.floor(row / 3) * 22, vx: 0, vy: 0 });
   });
+  // Chaque tir repart de zéro : personne ne garde le délai de son dernier contact
+  // (sinon un gardien qui vient de tirer ou de repousser ne pourrait plus rien arrêter)
+  for (const p of S.players) Object.assign(p, { cool: 0, tcd: 0 });
   const spot = penaltySpot(t);
   Object.assign(taker, { x: spot.x - (t === 0 ? 1 : -1) * 40, y: F.cy, vx: 0, vy: 0 });
   startRestart(S, 'penalty', t, spot.x, spot.y, taker);
@@ -104,6 +107,7 @@ export function shootoutStep(S: MatchState, dt: number): void {
   }
   if (!so.inFlight) return;
   for (const p of S.players) {
+    p.cool = Math.max(0, p.cool - dt);
     if (p.role === 'GK' && p.team !== so.current) keeper(S, p);
     else {
       p.tx = p.x;
