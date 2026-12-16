@@ -1,16 +1,22 @@
 /** Générateur pseudo-aléatoire : renvoie un nombre dans [0, 1). */
 export type Rng = () => number;
 
+/** Générateur dont on peut lire et reprendre l'état : sert à photographier un match en cours. */
+export interface SeededRng extends Rng {
+  state: number;
+}
+
 /** Générateur déterministe (mulberry32) : même graine → même match. */
-export function mulberry32(seed: number): Rng {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
+export function mulberry32(seed: number): SeededRng {
+  const next = (() => {
+    next.state = (next.state + 0x6d2b79f5) >>> 0;
+    let t = next.state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  }) as SeededRng;
+  next.state = seed >>> 0;
+  return next;
 }
 
 export const randomSeed = (): number => Math.floor(Math.random() * 2 ** 32);

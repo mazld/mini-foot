@@ -270,6 +270,8 @@ export interface TeamPlan {
 
 export interface MatchState {
   rng: Rng;
+  /** Pas de simulation joués depuis le coup d'envoi : la position du match sur la frise. */
+  tick: number;
   teams: [TeamState, TeamState];
   players: Player[];
   ball: Ball;

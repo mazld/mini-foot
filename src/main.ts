@@ -3,7 +3,9 @@ import { drawMatch, drawReplayOverlay } from './render/draw';
 import { FPS, type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, advanceReplay, frameAt, replayLength, replayView, snapshot } from './render/replay';
 import { GoalWatcher } from './sim/goalstyle';
 import { H, W } from './sim/field';
+import { randomSeed } from './core/random';
 import { createMatch, step } from './sim/match';
+import { Timeline } from './sim/timeline';
 import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
 import { cuesBetween, watch } from './ui/cues';
@@ -11,6 +13,7 @@ import { initCollection } from './ui/collection';
 import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
 import { initDebug } from './ui/fps';
+import { initSeekBar } from './ui/seekbar';
 import { initShare } from './ui/share';
 import { initSound } from './ui/sound';
 import { initTheme } from './ui/theme';
@@ -25,6 +28,12 @@ const ctx = canvas.getContext('2d');
 if (!ctx) throw new Error('Canvas 2D indisponible');
 
 let S: MatchState | null = null;
+/** Le même match joué en coulisse : sert au curseur pour se placer dans le temps. */
+let timeline: Timeline | null = null;
+/** Pas demandé au curseur, appliqué à la prochaine image (on ne recalcule pas à chaque mouvement de souris). */
+let seekTarget: number | null = null;
+/** Temps de calcul laissé à la frise à chaque image (ms) : le match affiché reste fluide. */
+const TIMELINE_BUDGET = 6;
 let lastChoice: SetupChoice | WatchChoice | null = null;
 /** Écran où revenir après le match : sélection des équipes ou compétition. */
 let back: 'setup' | 'cup' = 'setup';
@@ -107,7 +116,12 @@ function start(choice: SetupChoice | WatchChoice, from: 'setup' | 'cup' = back):
   lastChoice = 'goal' in choice ? { ...choice, goal: undefined } : choice;
   back = from;
   byId('newBtn').textContent = from === 'cup' ? '← Retour à la compétition' : "Changer d'équipes";
-  S = createMatch(choice);
+  // Une graine fixe pour pouvoir rejouer le match en coulisse (« Rejouer » en tire une nouvelle)
+  const options = { ...choice, seed: 'seed' in choice ? choice.seed : randomSeed() };
+  S = createMatch(options);
+  timeline = new Timeline(() => createMatch(options));
+  seekTarget = null;
+  seekBar.reset(timeline, S);
   shownEvents = 0;
   recorder.clear();
   replay = null;
@@ -149,6 +163,24 @@ function jumpToGoal(M: MatchState, index: number): void {
   }
 }
 
+/** Se place au pas `tick` du match : l'affichage repart de cet instant, sans son ni ralenti. */
+function seekTo(tick: number): void {
+  if (!timeline) return;
+  S = timeline.at(tick);
+  recorder.clear();
+  replay = null;
+  replayIn = -1;
+  pendingFrames = [];
+  goalsSeen = S.goals.length;
+  before = null;
+  after = null;
+  acc = 0;
+  initBoard(S);
+  shownEvents = appendEvents(S, 0);
+  statsTimer = 0;
+}
+
+const seekBar = initSeekBar((tick) => (seekTarget = tick));
 const sfx = initSound(byId('soundBtn'));
 initSetup((choice) => start(choice, 'setup'));
 initCompetition((choice) => start(choice, 'cup'), (cue) => sfx.play(cue));
@@ -162,6 +194,8 @@ const countFrame = initDebug(byId('debugBtn'), byId('fpsPanel'));
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 byId('newBtn').onclick = () => {
   S = null;
+  timeline = null;
+  seekBar.reset(null);
   replay = null;
   replayIn = -1;
   setFullscreen(false);
@@ -226,6 +260,15 @@ function frame(now: number): void {
   countFrame(now);
   const real = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
+  if (seekTarget !== null) {
+    seekTo(seekTarget);
+    seekTarget = null;
+  }
+  // La frise se calcule petit à petit, sans faire ramer le match affiché
+  if (timeline && !timeline.done) {
+    const t0 = performance.now();
+    while (!timeline.advance(120) && performance.now() - t0 < TIMELINE_BUDGET);
+  }
   if (S && !paused && replay) {
     // Pendant le ralenti, le match attend
     if (!advanceReplay(replay, real)) replay = null;
@@ -272,6 +315,7 @@ function frame(now: number): void {
     drawMatch(ctx!, { ...smooth, banner: S.banner, notice: S.notice, flash: S.flash }, paused, look);
   } else drawMatch(ctx!, S, paused, look);
   if (S) {
+    seekBar.update(S);
     updateScore(S);
     shownEvents = appendEvents(S, shownEvents);
     statsTimer -= real;

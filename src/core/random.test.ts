@@ -10,6 +10,13 @@ describe('mulberry32', () => {
   it('produit des suites différentes pour des graines différentes', () => {
     expect(mulberry32(1)()).not.toBe(mulberry32(2)());
   });
+  it('reprend exactement là où il en était à partir de son état', () => {
+    const a = mulberry32(42);
+    for (let i = 0; i < 10; i++) a();
+    const b = mulberry32(0);
+    b.state = a.state;
+    for (let i = 0; i < 20; i++) expect(b()).toBe(a());
+  });
   it('reste dans [0, 1)', () => {
     const r = mulberry32(7);
     for (let i = 0; i < 10_000; i++) {

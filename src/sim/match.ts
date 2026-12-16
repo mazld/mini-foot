@@ -61,6 +61,7 @@ export function createMatch(o: MatchOptions): MatchState {
 
   const S: MatchState = {
     rng,
+    tick: 0,
     teams: home === 0
       ? [{ ...o.teamA, k: o.teamA.kit }, { ...o.teamB, k: awayKit(o.teamA, o.teamB) }]
       : [{ ...o.teamA, k: awayKit(o.teamB, o.teamA) }, { ...o.teamB, k: o.teamB.kit }],
@@ -203,6 +204,7 @@ function endPeriod(S: MatchState): void {
 /** Avance la simulation d'un pas de temps dt (en secondes réelles). */
 export function step(S: MatchState, dt: number): void {
   if (S.over) return;
+  S.tick++;
 
   if (S.freeze > 0) {
     S.freeze -= dt;
