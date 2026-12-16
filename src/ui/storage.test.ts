@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, STORAGE_KEY, VIEW_KEY, loadSettings, loadView, sanitize, sanitizeCup, saveSettings, saveView } from './storage';
+import { COLLECTION_KEY, DEFAULTS, STORAGE_KEY, VIEW_KEY, loadCollection, loadSettings, loadView, sanitize, sanitizeCollection, sanitizeCup, saveCollection, saveSettings, saveView } from './storage';
 
 const known = (id: string) => ['psg', 'om', 'liv'].includes(id);
 
@@ -59,5 +59,32 @@ describe('réglages de compétition', () => {
       format: 'league2',
       players: 5,
     });
+  });
+});
+
+describe('sauvegarde de la collection', () => {
+  const knownCard = (id: string) => ['kylian mbappe', 'harry kane'].includes(id);
+
+  it('relit ce qui a été enregistré', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    const s = { owned: { 'kylian mbappe': 1765000000000 }, lastBooster: '2026-12-16' };
+    expect(saveCollection(storage, s)).toBe(true);
+    expect(mem.has(COLLECTION_KEY)).toBe(true);
+    expect(loadCollection(storage, knownCard)).toEqual(s);
+  });
+
+  it('ignore les données abîmées et les joueurs disparus', () => {
+    expect(sanitizeCollection({ owned: { 'kylian mbappe': 'hier', 'harry kane': 5, inconnu: 6 }, lastBooster: 'demain' }, knownCard)).toEqual({
+      owned: { 'harry kane': 5 },
+      lastBooster: null,
+    });
+    expect(sanitizeCollection({ owned: ['harry kane'] }, knownCard)).toEqual({ owned: {}, lastBooster: null });
+    expect(loadCollection({ getItem: () => '{pas du json' }, knownCard)).toEqual({ owned: {}, lastBooster: null });
+    expect(loadCollection(undefined, knownCard)).toEqual({ owned: {}, lastBooster: null });
+  });
+
+  it('signale un enregistrement refusé', () => {
+    expect(saveCollection({ setItem: () => { throw new Error('plein'); } }, { owned: {}, lastBooster: null })).toBe(false);
   });
 });

@@ -110,3 +110,42 @@ export function saveCup(storage: Pick<Storage, 'setItem'> | undefined, s: CupSet
     // Stockage plein ou interdit : on ignore
   }
 }
+
+/** Collection de cartes : cartes obtenues (avec la date d'obtention) et jour du dernier booster. */
+export interface CollectionSave {
+  /** Identifiant de carte → horodatage d'obtention (ms). */
+  owned: Record<string, number>;
+  /** Jour (AAAA-MM-JJ) du dernier booster ouvert. */
+  lastBooster: string | null;
+}
+
+export const COLLECTION_KEY = 'mini-foot:collection';
+
+/** Valide une collection lue ; `knownCard` écarte les joueurs disparus de la base. */
+export function sanitizeCollection(raw: unknown, knownCard: (id: string) => boolean): CollectionSave {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof CollectionSave, unknown>>;
+  const owned: Record<string, number> = {};
+  if (o.owned && typeof o.owned === 'object' && !Array.isArray(o.owned)) {
+    for (const [id, at] of Object.entries(o.owned)) if (knownCard(id) && typeof at === 'number' && Number.isFinite(at)) owned[id] = at;
+  }
+  const lastBooster = typeof o.lastBooster === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.lastBooster) ? o.lastBooster : null;
+  return { owned, lastBooster };
+}
+
+export function loadCollection(storage: Pick<Storage, 'getItem'> | undefined, knownCard: (id: string) => boolean): CollectionSave {
+  try {
+    return sanitizeCollection(JSON.parse(storage?.getItem(COLLECTION_KEY) ?? 'null'), knownCard);
+  } catch {
+    return sanitizeCollection(null, knownCard);
+  }
+}
+
+/** Enregistre la collection ; renvoie faux si le navigateur refuse (stockage plein ou interdit). */
+export function saveCollection(storage: Pick<Storage, 'setItem'> | undefined, s: CollectionSave): boolean {
+  try {
+    storage?.setItem(COLLECTION_KEY, JSON.stringify(s));
+    return !!storage;
+  } catch {
+    return false;
+  }
+}

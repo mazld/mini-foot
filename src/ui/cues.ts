@@ -11,8 +11,9 @@ import type { MatchState, RestartKind } from '../sim/types';
  * - half / final : deux coups de sifflet (mi-temps), trois (fin du match)
  * - goal : la foule exulte
  * - fanfare : remise du trophée
+ * - tear / flip / shine : ouverture d'un booster, carte retournée, carte rare
  */
-export type Cue = 'kick' | 'shot' | 'whistle' | 'half' | 'final' | 'goal' | 'fanfare';
+export type Cue = 'kick' | 'shot' | 'whistle' | 'half' | 'final' | 'goal' | 'fanfare' | 'tear' | 'flip' | 'shine';
 
 /** Ce qu'on retient de l'état du match avant un pas. */
 export interface Watch {

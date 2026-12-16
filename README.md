@@ -22,6 +22,10 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
   Les 5 plus beaux buts (frappes lointaines, actions collectives, lobs, coups francs…) se revoient
   au ralenti ; des statistiques évoluent en direct pendant la simulation, et la compétition se
   termine par un podium et une cérémonie de remise des trophées.
+- **Collection** : chaque jour, un booster gratuit de 8 cartes de joueurs, à ouvrir carte par carte
+  (Bronze, Argent, Or et Légende selon la note du joueur) ; un album à trier et filtrer par
+  championnat, équipe, nationalité, poste ou rareté. Les cartes sont uniques et, pour l'instant,
+  verrouillées : on pourra bientôt les acheter pour composer son équipe.
 - **Vitesse** de ×0,25 à ×4, **champ de vision** des joueurs à l'écran, **ralenti** des buts.
 - **Mode clair ou sombre**, et **sur téléphone** : un QR code ouvre le jeu sur le même Wi-Fi,
   et toucher le terrain le met en plein écran, dans la hauteur.

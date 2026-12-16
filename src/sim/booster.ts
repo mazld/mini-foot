@@ -1,0 +1,67 @@
+/**
+ * Booster du jour : 8 cartes de joueurs pas encore obtenus, au moins une Argent ou mieux.
+ * Un booster par jour (heure locale), sans cumul.
+ */
+import type { Rng } from '../core/random';
+import { CATALOG, type PlayerCard, RARITIES, type Rarity } from './cards';
+
+export const BOOSTER_SIZE = 8;
+
+/** Chances de chaque rareté, pour une carte. */
+export const RARITY_ODDS: Record<Rarity, number> = { bronze: 0.6, silver: 0.28, gold: 0.1, legend: 0.02 };
+
+function rollRarity(rng: Rng, atLeastSilver: boolean): Rarity {
+  const pool = atLeastSilver ? RARITIES.filter((r) => r !== 'bronze') : RARITIES;
+  const total = pool.reduce((s, r) => s + RARITY_ODDS[r], 0);
+  let x = rng() * total;
+  for (const r of pool) {
+    x -= RARITY_ODDS[r];
+    if (x < 0) return r;
+  }
+  return pool[pool.length - 1]!;
+}
+
+/** Rareté demandée, sinon la plus proche qui a encore des cartes (vers le bas d'abord). */
+function nearestAvailable(wanted: Rarity, left: Record<Rarity, PlayerCard[]>): Rarity | null {
+  const i = RARITIES.indexOf(wanted);
+  for (let d = 0; d < RARITIES.length; d++) {
+    for (const j of [i - d, i + d]) {
+      const r = RARITIES[j];
+      if (r && left[r].length > 0) return r;
+    }
+  }
+  return null;
+}
+
+/** Tire un booster parmi les cartes pas encore possédées ; moins de 8 cartes s'il n'en reste plus assez. */
+export function drawBooster(rng: Rng, owned: ReadonlySet<string>, catalog: readonly PlayerCard[] = CATALOG): PlayerCard[] {
+  const left = { bronze: [], silver: [], gold: [], legend: [] } as Record<Rarity, PlayerCard[]>;
+  for (const c of catalog) if (!owned.has(c.id)) left[c.rarity].push(c);
+  const out: PlayerCard[] = [];
+  for (let i = 0; i < BOOSTER_SIZE; i++) {
+    // La dernière carte est au moins Argent si le booster n'en a pas encore
+    const needSilver = i === BOOSTER_SIZE - 1 && out.every((c) => c.rarity === 'bronze');
+    const r = nearestAvailable(rollRarity(rng, needSilver), left);
+    if (!r) break;
+    const pool = left[r];
+    const [card] = pool.splice(Math.floor(rng() * pool.length), 1);
+    out.push(card!);
+  }
+  // Les plus rares à la fin, pour la révélation
+  return out.sort((a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.rating - b.rating);
+}
+
+/** Jour local au format AAAA-MM-JJ. */
+export function dayKey(d: Date): string {
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Un booster est disponible si aucun n'a été ouvert aujourd'hui. */
+export const boosterReady = (lastDay: string | null, now: Date): boolean => lastDay !== dayKey(now);
+
+/** Temps restant jusqu'à minuit (heure locale), en millisecondes. */
+export function msUntilNextBooster(now: Date): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return next.getTime() - now.getTime();
+}

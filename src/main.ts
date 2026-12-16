@@ -7,6 +7,7 @@ import { createMatch, step } from './sim/match';
 import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
 import { cuesBetween, watch } from './ui/cues';
+import { initCollection } from './ui/collection';
 import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
 import { initDebug } from './ui/fps';
@@ -83,15 +84,21 @@ function setPaused(value: boolean): void {
   byId('pauseBtn').textContent = paused ? '▶ Reprendre' : '⏸ Pause';
 }
 
-type View = 'setup' | 'match' | 'cup';
+type View = 'setup' | 'match' | 'cup' | 'cards';
 function show(v: View): void {
   byId('setup').hidden = v !== 'setup';
   byId('match').hidden = v !== 'match';
   byId('cup').hidden = v !== 'cup';
+  const cards = byId('cards');
+  const showCards = v === 'cards' && cards.hidden;
+  cards.hidden = v !== 'cards';
   document.body.classList.toggle('in-match', v === 'match');
   document.body.classList.toggle('in-cup', v === 'cup');
   byId('modeMatch').classList.toggle('on', v === 'setup');
   byId('modeCup').classList.toggle('on', v === 'cup');
+  byId('modeCards').classList.toggle('on', v === 'cards');
+  document.body.classList.toggle('in-cards', v === 'cards');
+  if (showCards) cards.dispatchEvent(new Event('cards:show'));
   window.scrollTo(0, 0);
 }
 
@@ -145,8 +152,10 @@ function jumpToGoal(M: MatchState, index: number): void {
 const sfx = initSound(byId('soundBtn'));
 initSetup((choice) => start(choice, 'setup'));
 initCompetition((choice) => start(choice, 'cup'), (cue) => sfx.play(cue));
+initCollection((cue) => sfx.play(cue));
 byId('modeMatch').onclick = () => show('setup');
 byId('modeCup').onclick = () => show('cup');
+byId('modeCards').onclick = () => show('cards');
 initTheme(byId('themeBtn'));
 initShare(byId('qrBtn'), byId<HTMLDialogElement>('qrDialog'));
 const countFrame = initDebug(byId('debugBtn'), byId('fpsPanel'));

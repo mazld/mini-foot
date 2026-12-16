@@ -39,6 +39,7 @@
       <nav class="modes" aria-label="Mode">
         <button id="modeMatch" type="button" class="on">Match</button>
         <button id="modeCup" type="button">🏆 Compétition</button>
+        <button id="modeCards" type="button">🃏 Collection</button>
       </nav>
       <button id="themeBtn" type="button" class="theme-btn" title="Changer de thème" aria-label="Changer de thème"><svg class="sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
       <button id="debugBtn" type="button" class="debug-btn" aria-pressed="false" title="Afficher le compteur d’images (debug)" aria-label="Afficher le compteur d’images (debug)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="14" rx="4"/><path d="M9 7.5 7 5M15 7.5 17 5M8 11H4M20 11h-4M8 16H5M19 16h-3M12 10v10"/></svg></button>
@@ -111,6 +112,18 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <section id="cards" hidden>
+    <div class="cards-top">
+      <div class="cards-tabs" role="tablist" aria-label="Collection">
+        <button id="cardsTabBooster" type="button" role="tab" class="on" aria-selected="true">🎁 Booster du jour</button>
+        <button id="cardsTabAlbum" type="button" role="tab" aria-selected="false">📒 Album</button>
+      </div>
+      <span id="cardsCount" class="cards-count"></span>
+    </div>
+    <div id="cardsBooster" class="cards-booster" role="tabpanel"></div>
+    <div id="cardsAlbum" class="cards-album" role="tabpanel" hidden></div>
   </section>
 
   <section id="match" hidden>

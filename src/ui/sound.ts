@@ -10,7 +10,7 @@ export const SOUND_KEY = 'mini-foot:sound';
 export const soundOn = (saved: string | null | undefined): boolean => saved !== 'off';
 
 /** Écart minimal entre deux sons du même genre (secondes) : en accéléré, les frappes s'enchaînent trop vite. */
-const MIN_GAP: Record<Cue, number> = { kick: 0.06, shot: 0.1, whistle: 0.4, half: 1, final: 2, goal: 2.5, fanfare: 3 };
+const MIN_GAP: Record<Cue, number> = { kick: 0.06, shot: 0.1, whistle: 0.4, half: 1, final: 2, goal: 2.5, fanfare: 3, tear: 0.5, flip: 0.05, shine: 0.3 };
 
 const VOLUME = 0.5;
 
@@ -71,7 +71,47 @@ export class Sfx {
         return this.crowd(now);
       case 'fanfare':
         return this.fanfare(now);
+      case 'tear':
+        return this.swish(now, 0.45, 2400, 600, 0.5);
+      case 'flip':
+        return this.swish(now, 0.12, 1800, 3200, 0.25);
+      case 'shine':
+        return this.shine(now);
     }
+  }
+
+  /** Souffle filtré qui glisse d'une fréquence à l'autre : papier déchiré, carte retournée. */
+  private swish(t: number, dur: number, from: number, to: number, vol: number): void {
+    const ctx = this.ctx!;
+    const src = this.noiseSource(t, dur);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(from, t);
+    bp.frequency.exponentialRampToValueAtTime(to, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(g).connect(this.out!);
+  }
+
+  /** Scintillement pour une carte rare : notes aiguës en cascade. */
+  private shine(t: number): void {
+    const ctx = this.ctx!;
+    [1318.5, 1568, 1975.5, 2637].forEach((f, i) => {
+      const at = t + i * 0.07;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.12, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.6);
+      osc.connect(g).connect(this.out!);
+      osc.start(at);
+      osc.stop(at + 0.62);
+    });
   }
 
   /** Fanfare de cuivres pour la remise du trophée : un arpège montant, puis l'accord tenu. */
