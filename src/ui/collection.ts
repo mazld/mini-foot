@@ -4,7 +4,7 @@
  */
 import { randomSeed, mulberry32 } from '../core/random';
 import { LEAGUE_LABEL, TEAMS, teamById } from '../data/teams';
-import { BOOSTER_SIZE, boosterReady, dayKey, drawBooster, msUntilNextBooster } from '../sim/booster';
+import { BOOSTER_SIZE, boosterDay, boosterReady, drawBooster, msUntilNextBooster } from '../sim/booster';
 import { CATALOG, type PlayerCard, RARITIES, RARITY_LABEL, type Rarity, cardById } from '../sim/cards';
 import type { League } from '../sim/types';
 import { POS_NAME, cardElement } from './card';
@@ -107,11 +107,11 @@ export function initCollection(play: (cue: Cue) => void): void {
     tick = window.setInterval(update, 1000);
   }
 
-  /** Cartes obtenues le jour du dernier booster (pour les remontrer jusqu'au lendemain). */
+  /** Cartes du dernier booster (pour les remontrer jusqu'au suivant, à midi). */
   function todaysCards(): PlayerCard[] {
     if (!save.lastBooster) return [];
     return Object.entries(save.owned)
-      .filter(([, at]) => dayKey(new Date(at)) === save.lastBooster)
+      .filter(([, at]) => boosterDay(new Date(at)) === save.lastBooster)
       .map(([id]) => cardById(id)!)
       .sort((a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.rating - b.rating);
   }
@@ -160,7 +160,7 @@ export function initCollection(play: (cue: Cue) => void): void {
     const drawn = drawBooster(mulberry32(randomSeed()), owned());
     const at = Date.now();
     for (const c of drawn) save.owned[c.id] = at;
-    save.lastBooster = dayKey(new Date(at));
+    save.lastBooster = boosterDay(new Date(at));
     const saved = persist();
     renderCounter();
 

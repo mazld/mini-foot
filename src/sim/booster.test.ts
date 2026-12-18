@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../core/random';
-import { BOOSTER_SIZE, boosterReady, dayKey, drawBooster, msUntilNextBooster } from './booster';
+import { BOOSTER_SIZE, boosterDay, boosterReady, dayKey, drawBooster, msUntilNextBooster } from './booster';
 import { CATALOG, type PlayerCard, RARITIES } from './cards';
 
 describe('booster du jour', () => {
@@ -53,13 +53,21 @@ describe('booster du jour', () => {
     expect(drawBooster(mulberry32(4), new Set(CATALOG.map((c) => c.id)))).toEqual([]);
   });
 
-  it('un booster par jour, à partir de minuit', () => {
-    const now = new Date(2026, 11, 16, 23, 30);
-    expect(boosterReady(null, now)).toBe(true);
-    expect(boosterReady(dayKey(now), now)).toBe(false);
-    expect(boosterReady(dayKey(now), new Date(2026, 11, 17, 0, 1))).toBe(true);
+  it('un booster par jour, à partir de midi (pas besoin de veiller jusqu’à minuit)', () => {
+    const morning = new Date(2026, 11, 16, 9, 0);
+    const noon = new Date(2026, 11, 16, 12, 0);
+    expect(boosterReady(null, morning)).toBe(true);
+    // Ouvert le matin : le suivant arrive à midi le jour même
+    expect(boosterReady(boosterDay(morning), morning)).toBe(false);
+    expect(boosterReady(boosterDay(morning), new Date(2026, 11, 16, 11, 59))).toBe(false);
+    expect(boosterReady(boosterDay(morning), noon)).toBe(true);
+    // Ouvert l'après-midi : rien à minuit, le suivant arrive le lendemain à midi
+    const evening = new Date(2026, 11, 16, 23, 30);
+    expect(boosterReady(boosterDay(evening), new Date(2026, 11, 17, 0, 1))).toBe(false);
+    expect(boosterReady(boosterDay(evening), new Date(2026, 11, 17, 12, 0))).toBe(true);
     expect(dayKey(new Date(2026, 0, 5))).toBe('2026-01-05');
-    expect(msUntilNextBooster(now)).toBe(30 * 60 * 1000);
-    expect(msUntilNextBooster(new Date(2026, 11, 16, 0, 0))).toBe(24 * 3600 * 1000);
+    expect(msUntilNextBooster(morning)).toBe(3 * 3600 * 1000);
+    expect(msUntilNextBooster(evening)).toBe(12.5 * 3600 * 1000);
+    expect(msUntilNextBooster(noon)).toBe(24 * 3600 * 1000);
   });
 });

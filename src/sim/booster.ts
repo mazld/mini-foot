@@ -1,6 +1,7 @@
 /**
  * Booster du jour : 8 cartes de joueurs pas encore obtenus, au moins une Argent ou mieux.
- * Un booster par jour (heure locale), sans cumul.
+ * Un booster par jour, sans cumul ; le nouveau arrive à midi (heure locale), pas à minuit :
+ * personne n'a à veiller pour l'ouvrir.
  */
 import type { Rng } from '../core/random';
 import { CATALOG, type PlayerCard, RARITIES, type Rarity } from './cards';
@@ -57,11 +58,20 @@ export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Un booster est disponible si aucun n'a été ouvert aujourd'hui. */
-export const boosterReady = (lastDay: string | null, now: Date): boolean => lastDay !== dayKey(now);
+/** Heure (locale) où arrive le booster du jour. */
+export const BOOSTER_HOUR = 12;
 
-/** Temps restant jusqu'à minuit (heure locale), en millisecondes. */
+/** Jour du booster à cette date : avant midi, c'est encore celui de la veille. */
+export function boosterDay(d: Date): string {
+  return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() - BOOSTER_HOUR, d.getMinutes()));
+}
+
+/** Un booster est disponible si aucun n'a été ouvert depuis le dernier midi. */
+export const boosterReady = (lastDay: string | null, now: Date): boolean => lastDay !== boosterDay(now);
+
+/** Temps restant jusqu'au prochain midi (heure locale), en millisecondes. */
 export function msUntilNextBooster(now: Date): number {
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), BOOSTER_HOUR);
+  if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1);
   return next.getTime() - now.getTime();
 }
