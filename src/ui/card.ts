@@ -78,8 +78,8 @@ function silhouette(kit: Kit): SVGSVGElement {
 }
 
 export interface CardOptions {
-  /** Pas encore achetée : en noir et blanc, avec un cadenas. */
-  locked?: boolean;
+  /** Joueur recruté dans mon club : badge « Mon club » au lieu du prix. */
+  inClub?: boolean;
   /** Inclinaison 3D au survol (désactivée si l'utilisateur limite les animations). */
   tilt?: boolean;
   /** Face cachée au départ (pour l'ouverture d'un booster). */
@@ -89,7 +89,7 @@ export interface CardOptions {
 /** Élément de carte. La face avant est `.pc-front`, le dos `.pc-back`. */
 export function cardElement(c: PlayerCard, opts: CardOptions = {}): HTMLElement {
   const team = teamById(c.team);
-  const card = el('div', `pcard r-${c.rarity}${opts.locked ? ' locked' : ''}${opts.faceDown ? ' face-down' : ''}`);
+  const card = el('div', `pcard r-${c.rarity}${opts.inClub ? ' in-club' : ''}${opts.faceDown ? ' face-down' : ''}`);
   card.dataset.id = c.id;
   const nation = c.nat ? countryName(c.nat) : '';
   card.title = `${c.name} · ${POS_NAME[c.pos]} · ${team.name}${nation ? ` · ${nation}` : ''} · ${RARITY_LABEL[c.rarity]} ${c.rating}`;
@@ -115,7 +115,10 @@ export function cardElement(c: PlayerCard, opts: CardOptions = {}): HTMLElement 
     stats.append(s);
   }
   const foot = el('div', 'pc-foot');
-  foot.append(el('span', 'pc-rarity', RARITY_LABEL[c.rarity]), el('span', 'pc-price', `🔒 ${c.price.toLocaleString('fr-FR')} 🪙`));
+  foot.append(
+    el('span', 'pc-rarity', RARITY_LABEL[c.rarity]),
+    opts.inClub ? el('span', 'pc-club', '✓ Mon club') : el('span', 'pc-price', `${c.price.toLocaleString('fr-FR')} 🪙`),
+  );
 
   front.append(top, art, name, stats, foot, el('div', 'pc-shine'));
   const back = el('div', 'pc-face pc-back');

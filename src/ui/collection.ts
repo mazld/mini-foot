@@ -140,7 +140,7 @@ export function initCollection(play: (cue: Cue) => void): void {
     // Booster déjà ouvert aujourd'hui : on remontre ses cartes et le temps restant
     const cards = todaysCards();
     const grid = el('div', 'bo-grid');
-    for (const c of cards) grid.append(cardElement(c, { locked: true }));
+    for (const c of cards) grid.append(cardElement(c));
     const next = el('div', 'bo-next');
     const time = el('b', 'bo-time');
     next.append(el('span', undefined, 'Prochain booster dans '), time);
@@ -225,8 +225,6 @@ export function initCollection(play: (cue: Cue) => void): void {
       opening = false;
       next.remove();
       all.remove();
-      // Une fois découvertes, les cartes passent au gris : il faudra les acheter pour les débloquer
-      setTimeout(() => cards.forEach((e) => e.classList.add('locked')), reducedMotion() ? 0 : 900);
       const toAlbum = el('button', 'primary', 'Voir dans l’album');
       toAlbum.type = 'button';
       toAlbum.onclick = () => setTab('album');
@@ -234,7 +232,7 @@ export function initCollection(play: (cue: Cue) => void): void {
       const time = el('b', 'bo-time');
       nextIn.append(el('span', undefined, 'Prochain booster dans '), time);
       actions.append(toAlbum, nextIn);
-      msg.textContent = 'Les cartes rejoignent ta collection, verrouillées : bientôt, tu pourras les acheter pour ton équipe.';
+      msg.textContent = 'Les cartes rejoignent ta collection. Recrute-les dans ton club avec tes pièces.';
       startCountdown(time);
     };
     await wait(400);
@@ -324,7 +322,7 @@ export function initCollection(play: (cue: Cue) => void): void {
 
     const grid = el('div', 'al-grid');
     for (const c of shown) {
-      const e = cardElement(c, { locked: true });
+      const e = cardElement(c);
       e.tabIndex = 0;
       e.setAttribute('role', 'button');
       e.onclick = () => zoom(c);
@@ -345,7 +343,7 @@ export function initCollection(play: (cue: Cue) => void): void {
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-modal', 'true');
     layer.setAttribute('aria-label', c.name);
-    const card = cardElement(c, { locked: true });
+    const card = cardElement(c);
     const close = (): void => {
       layer.remove();
       document.removeEventListener('keydown', onKey);
@@ -359,7 +357,7 @@ export function initCollection(play: (cue: Cue) => void): void {
     caption.append(
       el('b', undefined, c.name),
       el('span', undefined, `${POS_NAME[c.pos]} · ${team.name}${c.nation ? ` · ${teamById(c.nation).name}` : ''}`),
-      el('small', undefined, `Obtenue le ${got} · à débloquer pour ${c.price.toLocaleString('fr-FR')} pièces`),
+      el('small', undefined, `Obtenue le ${got} · ${c.price.toLocaleString('fr-FR')} pièces`),
     );
     const btn = el('button', 'ghost', 'Fermer');
     btn.type = 'button';

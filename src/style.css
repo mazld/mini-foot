@@ -768,7 +768,11 @@ body.cer-open { overflow:hidden; }
 .pc-stat b { font-size:7.5cqw; font-weight:800; }
 .pc-stat small { font-size:5.2cqw; font-weight:600; opacity:.75; }
 .pc-foot { display:flex; justify-content:space-between; align-items:center; font-size:5cqw; font-weight:700; letter-spacing:.06em; text-transform:uppercase; opacity:.8; }
-.pc-price { display:none; text-transform:none; letter-spacing:0; }
+.pc-foot { gap:2cqw; }
+.pc-price { text-transform:none; letter-spacing:0; }
+/* Joueur de mon club : badge vert et liseré discret */
+.pc-club { padding:.4cqw 2.4cqw; border-radius:2cqw; background:#16a34a; color:#fff; text-transform:none; letter-spacing:0; box-shadow:0 0 0 .5cqw rgba(255,255,255,.5); }
+.pcard.in-club .pc-front { box-shadow:inset 0 0 0 1.2cqw rgba(22,163,74,.85), 0 10px 24px rgba(0,0,0,.35); }
 /* Reflet holographique qui suit le pointeur */
 .pc-shine { position:absolute !important; inset:0; pointer-events:none; mix-blend-mode:soft-light; opacity:0; transition:opacity .3s;
   background:radial-gradient(60% 45% at var(--mx) var(--my), rgba(255,255,255,.85), transparent 70%); }
@@ -788,13 +792,6 @@ body.cer-open { overflow:hidden; }
   box-shadow:inset 0 0 0 1.6cqw rgba(34,211,238,.45), 0 10px 24px rgba(0,0,0,.35); }
 .pc-back-logo { font-size:26cqw; filter:drop-shadow(0 0 14px rgba(34,211,238,.6)); }
 .pc-back small { font-family:var(--mono); font-size:6cqw; letter-spacing:.3em; text-transform:uppercase; color:#7dd3fc; }
-/* Verrouillée : noir et blanc, avec le prix pour la débloquer */
-/* On garde un soupçon de couleur pour reconnaître la rareté */
-.pcard.locked .pc-front { filter:grayscale(.8) brightness(.88) contrast(.95); box-shadow:inset 0 0 0 1.6cqw rgba(255,255,255,.25), 0 6px 16px rgba(0,0,0,.3); }
-.pcard.locked .pc-price { display:inline; }
-.pcard.locked .pc-foot { gap:2cqw; }
-.pcard.locked .pc-shine { display:none; }
-.pc-front { transition:filter 1s ease, box-shadow 1s ease; }
 
 /* --- Booster du jour --- */
 .cards-booster { display:grid; justify-items:center; gap:16px; padding:8px 0 24px; }
