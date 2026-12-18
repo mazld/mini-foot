@@ -64,7 +64,7 @@ peu agréables.
 
 ### Effectif de départ
 
-- 13 joueurs réels tirés au sort parmi les cartes notées 52 ou moins : 2 gardiens, 4 défenseurs,
+- 13 joueurs réels tirés au sort parmi les cartes notées 60 ou moins (52 au départ ; relevé après simulation : à 52, le club ne gagnait que 18 % de ses matchs de Division 5, à 60 il en gagne 28 % et fait 25 % de nuls) : 2 gardiens, 4 défenseurs,
   4 milieux, 3 attaquants (s'il manque des cartes à un poste, on prend les moins bien notées de ce poste).
 - Ces cartes entrent dans la collection (si on ne les a pas) et dans le club.
 
