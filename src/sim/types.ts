@@ -40,8 +40,8 @@ export interface Tactic {
   directness: number;
 }
 
-/** Championnat : Ligue 1, Premier League, Liga, Bundesliga, Liga Portugal, Ekstraklasa, ou les sélections de la Coupe du Monde. */
-export type League = 'L1' | 'L2' | 'PL' | 'LL' | 'BL' | 'LP' | 'EK' | 'WC';
+/** Championnat : Ligue 1, Premier League, Liga, Bundesliga, Liga Portugal, Ekstraklasa, les sélections de la Coupe du Monde, ou « mon club » (MC). */
+export type League = 'L1' | 'L2' | 'PL' | 'LL' | 'BL' | 'LP' | 'EK' | 'WC' | 'MC';
 
 export interface TeamDef {
   id: string;
@@ -246,6 +246,8 @@ export interface BenchPlayer {
   name: string;
   /** Nationalité (code ISO du drapeau). */
   nat?: string;
+  /** Notes propres du joueur (joueurs de « mon club », tirées de leur carte) : sinon celles de l'équipe. */
+  st?: Stats;
 }
 
 /** Phase du plan de jeu de l'équipe qui a le ballon. */

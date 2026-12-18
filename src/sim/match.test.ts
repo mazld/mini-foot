@@ -7,6 +7,7 @@ import { freeBall, outfieldOf, parkEveryone, testMatch } from '../test/helpers';
 import { CENTER_R, F, fracOf } from './field';
 import { realMinute } from './clock';
 import { GOAL_PAUSE, HALFTIME_PAUSE, createMatch, pickLineups, extraMinute, gameSeconds, minute, runToEnd, step, topScorer, winner } from './match';
+import { makeFormation } from './formation';
 import type { MatchState } from './types';
 
 const DT = 1 / 60;
@@ -239,5 +240,22 @@ describe('match complet', () => {
     S.players[4]!.goals = 2;
     expect(winner(S)).toBe(0);
     expect(topScorer(S)).toBe(S.players[4]);
+  });
+
+  it('une composition imposée remplace le tirage, avec les notes propres des joueurs', () => {
+    const st = { vit: 9, passe: 8, tir: 10, def: 3, gk: 1 };
+    const starters = makeFormation(7).map((s, i) => ({ num: i + 1, name: `Joueur ${i + 1}`, st: { ...st, gk: s.role === 'GK' ? 9 : 1 } }));
+    const S = createMatch({ teamA: TEAMS[0]!, teamB: TEAMS[1]!, playersPerTeam: 7, seed: 3, lineupA: { starters, bench: [] } });
+    const mine = S.players.filter((p) => p.team === 0);
+    expect(mine.map((p) => p.name)).toEqual(starters.map((s) => s.name));
+    expect(mine[1]!.st).toEqual(st); // pas de ±1 : la carte est exacte
+    expect(S.bench[0]).toEqual([]);
+  });
+
+  it('sans composition imposée, rien ne change (même graine, même match)', () => {
+    const a = runToEnd(createMatch({ teamA: TEAMS[0]!, teamB: TEAMS[1]!, playersPerTeam: 5, seed: 11, duration: 30 }));
+    const b = runToEnd(createMatch({ teamA: TEAMS[0]!, teamB: TEAMS[1]!, playersPerTeam: 5, seed: 11, duration: 30, lineupA: undefined }));
+    expect(a.score).toEqual(b.score);
+    expect(a.events.length).toBe(b.events.length);
   });
 });

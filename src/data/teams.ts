@@ -14,6 +14,9 @@ const T = {
   equilibre:  { label: 'Équilibré', press: 0.55, line: 0.5, width: 0.6, passing: 1, directness: 0.55 },
 } satisfies Record<string, Tactic>;
 
+/** Styles de jeu disponibles (le club du joueur en prend un). */
+export const TACTICS = T;
+
 const WHITE = '#ffffff';
 const BLACK = '#111111';
 
@@ -596,7 +599,7 @@ const WORLD_CUP: readonly ClubDef[] = [
 
 export const LEAGUE_LABEL: Record<League, string> = {
   L1: 'Ligue 1', L2: 'Ligue 2', PL: 'Premier League', LL: 'Liga', BL: 'Bundesliga', LP: 'Liga Portugal', EK: 'Ekstraklasa',
-  WC: 'Coupe du Monde 2026',
+  WC: 'Coupe du Monde 2026', MC: 'Mon club',
 };
 
 /** Tous les clubs, championnat par championnat, puis les sélections nationales. */

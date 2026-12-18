@@ -1,5 +1,5 @@
 import { type Rng, shuffle } from '../../core/random';
-import type { Role } from '../../sim/types';
+import type { Role, Stats } from '../../sim/types';
 import { makeNames } from '../names';
 import { BUNDESLIGA_SQUADS } from './bundesliga';
 import { LALIGA_SQUADS } from './laliga';
@@ -89,6 +89,8 @@ export interface Pick {
   num: number;
   name: string;
   nat?: string;
+  /** Notes propres du joueur (voir BenchPlayer.st). */
+  st?: Stats;
 }
 
 export interface Lineup {

@@ -42,6 +42,8 @@ export interface MatchOptions {
   lineupSeed?: number;
   /** Le nul est accepté (championnat) : pas de tirs au but en cas d'égalité. */
   allowDraw?: boolean;
+  /** Composition imposée de l'équipe A (mon club) : remplace le tirage, qui a lieu quand même. */
+  lineupA?: Lineup;
 }
 
 /** Titulaires et remplaçants des deux équipes, tirés avec le hasard donné. */
@@ -58,6 +60,7 @@ export function createMatch(o: MatchOptions): MatchState {
   const rng = o.rng ?? mulberry32(o.seed ?? randomSeed());
   const home: Side = o.home ?? 0;
   const lineups = pickLineups(o.teamA, o.teamB, o.playersPerTeam, o.lineupSeed === undefined ? rng : mulberry32(o.lineupSeed));
+  if (o.lineupA) lineups[0] = o.lineupA;
 
   const S: MatchState = {
     rng,
