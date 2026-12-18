@@ -22,10 +22,13 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
   Les 5 plus beaux buts (frappes lointaines, actions collectives, lobs, coups francs…) se revoient
   au ralenti ; des statistiques évoluent en direct pendant la simulation, et la compétition se
   termine par un podium et une cérémonie de remise des trophées.
-- **Collection** : chaque jour, un booster gratuit de 8 cartes de joueurs, à ouvrir carte par carte
-  (Bronze, Argent, Or et Légende selon la note du joueur) ; un album à trier et filtrer par
-  championnat, équipe, nationalité, poste ou rareté. Les cartes sont uniques et, pour l'instant,
-  verrouillées : on pourra bientôt les acheter pour composer son équipe.
+- **Collection** : chaque jour à midi, un booster gratuit de 8 cartes de joueurs, à ouvrir carte par
+  carte (Bronze, Argent, Or et Légende selon la note du joueur) ; un album à trier et filtrer par
+  championnat, équipe, nationalité, poste ou rareté.
+- **Mon club** : 13 joueurs modestes et 200 pièces pour commencer, des matchs à 7 contre les équipes
+  du jeu rangées en 6 divisions (de la Division 5 à l'Élite), des pièces à chaque match et la montée
+  après 5 victoires ; les pièces servent à recruter les joueurs de sa collection, qui jouent à la
+  note de leur carte.
 - **Vitesse** de ×0,25 à ×4, **champ de vision** des joueurs à l'écran, **ralenti** des buts.
 - **Curseur du match** : se placer à n'importe quel instant, avec les buts, cartons et tirs au but.
 - **Mode clair ou sombre**, et **sur téléphone** : onglets en bas d'écran, commandes du match

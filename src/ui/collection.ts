@@ -350,7 +350,7 @@ export function initCollection(play: (cue: Cue) => void, club: ClubApi): Collect
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-modal', 'true');
     layer.setAttribute('aria-label', c.name);
-    const card = cardElement(c);
+    const card = cardElement(c, { inClub: club.has(c.id) });
     const close = (): void => {
       layer.remove();
       document.removeEventListener('keydown', onKey);
