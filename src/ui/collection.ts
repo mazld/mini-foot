@@ -8,6 +8,7 @@ import { BOOSTER_SIZE, boosterDay, boosterReady, drawBooster, msUntilNextBooster
 import { CATALOG, type PlayerCard, RARITIES, RARITY_LABEL, type Rarity, cardById } from '../sim/cards';
 import type { League } from '../sim/types';
 import { POS_NAME, cardElement } from './card';
+import type { ClubApi } from './club';
 import type { Cue } from './cues';
 import { byId } from './dom';
 import { countryName } from './flags';
@@ -42,7 +43,13 @@ interface Filters {
   sort: Sort;
 }
 
-export function initCollection(play: (cue: Cue) => void): void {
+/** Ce que la collection laisse faire de l'extérieur. */
+export interface CollectionApi {
+  /** Ajoute des cartes à la collection (effectif de départ du club), sans toucher au booster. */
+  addCards(cards: readonly PlayerCard[]): void;
+}
+
+export function initCollection(play: (cue: Cue) => void, club: ClubApi): CollectionApi {
   const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
   let save: CollectionSave = loadCollection(storage, (id) => !!cardById(id));
   const filters: Filters = { league: '', team: '', nat: '', pos: '', rarity: '', sort: 'rating' };
@@ -140,7 +147,7 @@ export function initCollection(play: (cue: Cue) => void): void {
     // Booster déjà ouvert aujourd'hui : on remontre ses cartes et le temps restant
     const cards = todaysCards();
     const grid = el('div', 'bo-grid');
-    for (const c of cards) grid.append(cardElement(c));
+    for (const c of cards) grid.append(cardElement(c, { inClub: club.has(c.id) }));
     const next = el('div', 'bo-next');
     const time = el('b', 'bo-time');
     next.append(el('span', undefined, 'Prochain booster dans '), time);
@@ -322,7 +329,7 @@ export function initCollection(play: (cue: Cue) => void): void {
 
     const grid = el('div', 'al-grid');
     for (const c of shown) {
-      const e = cardElement(c);
+      const e = cardElement(c, { inClub: club.has(c.id) });
       e.tabIndex = 0;
       e.setAttribute('role', 'button');
       e.onclick = () => zoom(c);
@@ -365,7 +372,25 @@ export function initCollection(play: (cue: Cue) => void): void {
     layer.onclick = (e) => {
       if (e.target === layer) close();
     };
-    layer.append(card, caption, btn);
+    const actions = el('div', 'cz-actions');
+    if (club.has(c.id)) actions.append(el('span', 'cz-in-club', '✓ Dans ton club'));
+    else if (save.owned[c.id] !== undefined) {
+      // Recruter : il faut un club et assez de pièces
+      const hire = el('button', 'primary', `Recruter pour ${c.price.toLocaleString('fr-FR')} 🪙`);
+      hire.type = 'button';
+      const missing = !club.exists() ? 'Fonde ton club (onglet Club) pour recruter.' : club.coins() < c.price ? `Il te manque ${(c.price - club.coins()).toLocaleString('fr-FR')} pièces.` : '';
+      hire.disabled = missing !== '';
+      hire.onclick = () => {
+        if (!club.recruit(c)) return;
+        play('shine');
+        close();
+        zoom(c);
+      };
+      actions.append(hire);
+      if (missing) actions.append(el('small', 'cz-missing', missing));
+    }
+    actions.append(btn);
+    layer.append(card, caption, actions);
     document.body.append(layer);
     document.addEventListener('keydown', onKey);
     btn.focus({ preventScroll: true });
@@ -379,5 +404,17 @@ export function initCollection(play: (cue: Cue) => void): void {
     save = loadCollection(storage, (id) => !!cardById(id));
     if (!opening) render();
   });
+  club.onChange(() => {
+    if (!opening) render();
+  });
   setTab('booster');
+
+  return {
+    addCards(cards) {
+      const at = Date.now();
+      for (const c of cards) save.owned[c.id] ??= at;
+      persist();
+      if (!opening) render();
+    },
+  };
 }

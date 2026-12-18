@@ -38,10 +38,12 @@
     <h1><span class="logo-ball">⚽</span> Mini Foot</h1>
     <nav class="modes" aria-label="Mode">
       <button id="modeMatch" type="button" class="on"><span class="mode-icon" aria-hidden="true">⚽</span><span>Match</span></button>
+      <button id="modeClub" type="button"><span class="mode-icon" aria-hidden="true">🛡️</span><span>Club</span></button>
       <button id="modeCup" type="button"><span class="mode-icon" aria-hidden="true">🏆</span><span>Compétition</span></button>
       <button id="modeCards" type="button"><span class="mode-icon" aria-hidden="true">🃏</span><span>Collection</span></button>
     </nav>
     <div class="top-tools">
+      <span id="coins" class="coins" title="Pièces du club" hidden>🪙 <b>0</b></span>
       <button id="themeBtn" type="button" class="theme-btn" title="Changer de thème" aria-label="Changer de thème"><svg class="sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
       <button id="soundBtn" type="button" class="sound-btn" aria-pressed="false" title="Couper les bruitages" aria-label="Couper les bruitages"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="cross" d="m16 9 6 6M22 9l-6 6"/></svg></button>
     </div>
@@ -63,6 +65,10 @@
       <button id="shuffleBtn" type="button" title="Tirer d’autres titulaires">🔀 Autres titulaires</button>
       <button class="primary" id="startBtn">Coup d'envoi</button>
     </div>
+  </section>
+
+  <section id="club" hidden>
+    <div id="clubRoot" class="club"></div>
   </section>
 
   <section id="cup" hidden>
@@ -145,6 +151,7 @@
         <span class="sb-crest" id="crestB"></span>
       </div>
     </div>
+    <div id="clubResult" class="club-result" role="status" hidden></div>
     <canvas id="pitch" width="900" height="560"></canvas>
     <div class="match-bar">
     <div class="controls">

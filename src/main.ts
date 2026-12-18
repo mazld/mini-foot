@@ -4,15 +4,16 @@ import { FPS, type Frame, REPLAY_BEFORE, REPLAY_DELAY, type Replay, Recorder, ad
 import { GoalWatcher } from './sim/goalstyle';
 import { H, W } from './sim/field';
 import { randomSeed } from './core/random';
-import { createMatch, step } from './sim/match';
+import { createMatch, step, winner } from './sim/match';
 import { Timeline } from './sim/timeline';
 import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
 import { cuesBetween, watch } from './ui/cues';
-import { initCollection } from './ui/collection';
+import { type ClubMatch, initClub } from './ui/club';
+import { type CollectionApi, initCollection } from './ui/collection';
 import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
-import { initSeekBar } from './ui/seekbar';
+import { clampSeek, initSeekBar } from './ui/seekbar';
 import { initSound } from './ui/sound';
 import { initTheme } from './ui/theme';
 import { type SetupChoice, initSetup } from './ui/setup';
@@ -32,9 +33,14 @@ let timeline: Timeline | null = null;
 let seekTarget: number | null = null;
 /** Temps de calcul laissé à la frise à chaque image (ms) : le match affiché reste fluide. */
 const TIMELINE_BUDGET = 6;
-let lastChoice: SetupChoice | WatchChoice | null = null;
+type Choice = SetupChoice | WatchChoice | ClubMatch['choice'];
+let lastChoice: Choice | null = null;
 /** Écran où revenir après le match : sélection des équipes ou compétition. */
-let back: 'setup' | 'cup' = 'setup';
+let back: 'setup' | 'cup' | 'club' = 'setup';
+/** Match du club en cours : on ne saute pas au-delà du moment déjà regardé, et le gain n'est crédité qu'une fois. */
+let clubMatch: ClubMatch | null = null;
+let watched = 0;
+let credited = false;
 let speed = 1;
 let paused = false;
 let shownEvents = 0;
@@ -96,13 +102,14 @@ function setPaused(value: boolean): void {
   btn.title = paused ? 'Reprendre' : 'Pause';
 }
 
-type View = 'setup' | 'match' | 'cup' | 'cards';
+type View = 'setup' | 'match' | 'cup' | 'cards' | 'club';
 let current: View = 'setup';
 function show(v: View): void {
   current = v;
   byId('setup').hidden = v !== 'setup';
   byId('match').hidden = v !== 'match';
   byId('cup').hidden = v !== 'cup';
+  byId('club').hidden = v !== 'club';
   const cards = byId('cards');
   const showCards = v === 'cards' && cards.hidden;
   cards.hidden = v !== 'cards';
@@ -112,6 +119,7 @@ function show(v: View): void {
   const tab = v === 'match' ? back : v;
   byId('modeMatch').classList.toggle('on', tab === 'setup');
   byId('modeCup').classList.toggle('on', tab === 'cup');
+  byId('modeClub').classList.toggle('on', tab === 'club');
   byId('modeCards').classList.toggle('on', tab === 'cards');
   document.body.classList.toggle('in-cards', v === 'cards');
   if (showCards) cards.dispatchEvent(new Event('cards:show'));
@@ -119,10 +127,14 @@ function show(v: View): void {
   updateBack();
 }
 
-function start(choice: SetupChoice | WatchChoice, from: 'setup' | 'cup' = back): void {
+function start(choice: Choice, from: typeof back = back): void {
   // « Rejouer » relance le match depuis le début, même après avoir revu un but
   lastChoice = 'goal' in choice ? { ...choice, goal: undefined } : choice;
   back = from;
+  if (from !== 'club') clubMatch = null;
+  watched = 0;
+  credited = false;
+  byId('clubResult').hidden = true;
   // Une graine fixe pour pouvoir rejouer le match en coulisse (« Rejouer » en tire une nouvelle)
   const options = { ...choice, seed: 'seed' in choice ? choice.seed : randomSeed() };
   S = createMatch(options);
@@ -195,7 +207,15 @@ const cupScreen = initCompetition(
   (cue) => sfx.play(cue),
   () => updateBack(),
 );
-initCollection((cue) => sfx.play(cue));
+let collection: CollectionApi | null = null;
+const club = initClub(
+  (m) => {
+    clubMatch = m;
+    start(m.choice, 'club');
+  },
+  (cards) => collection?.addCards(cards),
+);
+collection = initCollection((cue) => sfx.play(cue), club);
 initTheme(byId('themeBtn'));
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 
@@ -217,6 +237,7 @@ const goTab = (v: View): void => {
 };
 byId('modeMatch').onclick = () => goTab('setup');
 byId('modeCup').onclick = () => goTab('cup');
+byId('modeClub').onclick = () => goTab('club');
 byId('modeCards').onclick = () => goTab('cards');
 
 // Bouton retour de l'en-tête : pendant un match, ou dans une compétition lancée.
@@ -308,7 +329,7 @@ function frame(now: number): void {
   const real = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   if (seekTarget !== null) {
-    seekTo(seekTarget);
+    seekTo(clampSeek(seekTarget, clubMatch ? watched : Infinity));
     seekTarget = null;
   }
   // La frise se calcule petit à petit, sans faire ramer le match affiché
@@ -329,6 +350,7 @@ function frame(now: number): void {
       before = speed < 1 && live ? (after ?? snapshot(S)) : null;
       const seen = watch(S);
       step(S, STEP);
+      watched = Math.max(watched, S.tick);
       for (const cue of cuesBetween(seen, S)) sfx.play(cue);
       // Pas d'entre-deux à travers un arrêt de jeu (les joueurs sont replacés d'un coup)
       after = before && S.freeze <= 0 && !S.restart ? snapshot(S) : null;
@@ -347,6 +369,14 @@ function frame(now: number): void {
       n++;
     }
     if (n >= MAX_STEPS_PER_FRAME) acc = 0;
+    // Fin d'un match du club regardé jusqu'au bout : on crédite le gain, une seule fois
+    if (clubMatch && S.over && !credited) {
+      credited = true;
+      const w = winner(S);
+      const result = byId('clubResult');
+      result.textContent = club.finish(clubMatch, w === null ? 'draw' : w === 0 ? 'win' : 'loss');
+      result.hidden = false;
+    }
     if (replayIn >= 0) {
       replayIn -= real;
       if (replayIn < 0 && view.replays && pendingFrames.length > 0) replay = { frames: pendingFrames, t: 0 };
@@ -362,7 +392,7 @@ function frame(now: number): void {
     drawMatch(ctx!, { ...smooth, banner: S.banner, notice: S.notice, flash: S.flash }, paused, look);
   } else drawMatch(ctx!, S, paused, look);
   if (S) {
-    seekBar.update(S);
+    seekBar.update(S, clubMatch ? watched : Infinity);
     updateScore(S);
     shownEvents = appendEvents(S, shownEvents);
     statsTimer -= real;

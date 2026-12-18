@@ -622,7 +622,7 @@ button:disabled { opacity:.4; cursor:not-allowed; filter:grayscale(1); }
   .top-tools { margin-left:auto; }
   .modes {
     position:fixed; left:0; right:0; bottom:0; z-index:50; margin:0;
-    display:grid; grid-template-columns:repeat(3, 1fr); gap:0; padding:4px 6px max(4px, env(safe-area-inset-bottom));
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:0; padding:4px 6px max(4px, env(safe-area-inset-bottom));
     border:0; border-top:1px solid var(--line); border-radius:0; background:var(--bg);
   }
   .modes button { flex-direction:column; justify-content:center; gap:2px; min-height:calc(var(--tabbar-h) - 8px); padding:2px 4px; font-size:11px; border-radius:10px; }
@@ -861,7 +861,10 @@ body.cer-open { overflow:hidden; }
 .cz-caption b { font-size:18px; }
 .cz-caption span { color:#a3b1c6; font-size:13px; }
 .cz-caption small { color:#8391a5; font-size:12px; }
-.card-zoom > button { color:#e6edf7; }
+.card-zoom > button, .cz-actions .ghost { color:#e6edf7; }
+.cz-actions { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px 12px; }
+.cz-in-club { color:#4ade80; font-weight:600; font-size:14px; }
+.cz-missing { flex-basis:100%; text-align:center; color:#fbbf24; font-size:12px; }
 @keyframes cz-in { from { opacity:0; } }
 
 @media (max-width:720px) {
@@ -875,4 +878,48 @@ body.cer-open { overflow:hidden; }
 @media (prefers-reduced-motion: reduce) {
   .pack, .pack::before, .r-gold .pc-shine, .r-legend .pc-shine, .bo-grid .pcard.dealt, .pcard.teasing .pc-inner { animation:none !important; }
   .pc-inner, .pc-front { transition:none; }
+}
+
+/* ==================================================================
+   Mon club : création, en-tête, adversaires, effectif ; pièces dans l'en-tête
+   ================================================================== */
+.coins { display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:999px; font-family:var(--mono); font-size:12.5px; color:var(--gold); background:rgba(250,204,21,.1); border:1px solid rgba(250,204,21,.35); white-space:nowrap; }
+.coins[hidden] { display:none; }
+.coins b { font-weight:600; font-variant-numeric:tabular-nums; }
+.club { display:grid; gap:12px; }
+.club-intro, .club-hint, .club-gains { margin:4px 0 10px; color:var(--mut); font-size:13px; line-height:1.45; }
+.club-form { display:grid; gap:8px; justify-items:start; max-width:420px; }
+.club-name-input { width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--well); color:var(--txt); font:inherit; font-size:15px; }
+.club-kits { display:flex; flex-wrap:wrap; gap:6px; }
+.club-kit { padding:4px; border-radius:10px; }
+.club-kit[aria-checked="true"] { border-color:var(--neon); box-shadow:0 0 0 2px rgba(var(--neon-rgb),.35); }
+.club-form .primary { margin-top:6px; }
+.club-head { display:flex; align-items:center; gap:14px; }
+.club-info { display:grid; gap:3px; flex:1; min-width:0; }
+.club-name { justify-self:start; padding:0; border:0; background:none; font-size:18px; font-weight:650; color:var(--txt); text-align:left; }
+.club-name:hover { color:var(--neon); }
+.club-div { font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--neon); }
+.club-progress { display:grid; gap:3px; max-width:260px; }
+.club-progress small { color:var(--mut); font-size:11.5px; }
+.club-bar { height:6px; border-radius:3px; background:rgba(var(--slate-rgb),.18); overflow:hidden; }
+.club-bar i { display:block; height:100%; background:#4ade80; border-radius:3px; }
+.club-coins { font-family:var(--mono); font-size:16px; color:var(--gold); white-space:nowrap; }
+.club-welcome { margin:0; padding:10px 14px; border-radius:12px; background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); font-size:13.5px; }
+.club-list { display:grid; gap:4px; max-height:420px; overflow:auto; }
+.club-opp { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:9px; }
+.club-opp:hover { background:rgba(var(--slate-rgb),.07); }
+.club-opp-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+.club-opp-level { font-family:var(--mono); color:var(--mut); font-size:11px; }
+.club-play { padding:5px 12px; font-size:12.5px; }
+.club-squad .opt-label { display:block; margin:12px 0 6px; }
+.club-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; }
+.club-cell { display:grid; gap:4px; justify-items:center; }
+.club-cell .pcard { width:100%; }
+.club-starter { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#4ade80; }
+/* Fin d'un match du club : résultat et pièces gagnées */
+.club-result { margin:0 0 8px; padding:8px 12px; border-radius:12px; text-align:center; font-weight:600; font-size:14px; color:var(--gold); background:rgba(250,204,21,.1); border:1px solid rgba(250,204,21,.4); }
+.club-result[hidden] { display:none; }
+@media (max-width:760px) {
+  .club-head { flex-wrap:wrap; }
+  .club-coins { display:none; }
 }
