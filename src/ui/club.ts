@@ -221,9 +221,9 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
       commit(next);
       return true;
     },
-    finish(_m, r) {
+    finish(m, r) {
       if (!save) return '';
-      const { save: next, gain, promoted } = recordResult(save, r);
+      const { save: next, gain, promoted } = recordResult(save, r, m.division);
       commit(next);
       return `${RESULT_LABEL[r]} · +${gain} 🪙${promoted ? ` · Montée en ${DIVISION_NAMES[next.division]} !` : ''}`;
     },

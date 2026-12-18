@@ -88,6 +88,15 @@ describe('mon club', () => {
     expect(recordResult(fifth.save, 'loss').gain).toBe(20); // 10 × 1,8 = 18 → 20
   });
 
+  it('match contre une division inférieure (rejoué après une montée) : gain de cette division, victoire non comptée', () => {
+    const { save } = newClub('Montée', 0, mulberry32(7));
+    const up = { ...save, division: 1, wins: 2 };
+    const r = recordResult(up, 'win', 0);
+    expect(r.gain).toBe(60);
+    expect(r.save).toMatchObject({ division: 1, wins: 2, coins: save.coins + 60 });
+    expect(recordResult(up, 'win', 1).save.wins).toBe(3);
+  });
+
   it('pas de montée au-delà de l’Élite', () => {
     let { save } = newClub('Top', 0, mulberry32(6));
     save = { ...save, division: 5, wins: 4 };

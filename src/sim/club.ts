@@ -147,10 +147,15 @@ export function recruit(save: ClubSave, c: PlayerCard): ClubSave | null {
   return { ...save, coins: save.coins - c.price, squad: [...save.squad, c.id] };
 }
 
-/** Enregistre un match joué : pièces gagnées, victoire comptée, montée éventuelle. */
-export function recordResult(save: ClubSave, r: MatchResult): { save: ClubSave; gain: number; promoted: boolean } {
-  const gain = reward(save.division, r);
-  const wins = save.wins + (r === 'win' ? 1 : 0);
+/**
+ * Enregistre un match joué : pièces gagnées, victoire comptée, montée éventuelle.
+ * `division` : celle de l'adversaire (un match rejoué après une montée paie selon sa division
+ * et ne compte pas pour la montée suivante).
+ */
+export function recordResult(save: ClubSave, r: MatchResult, division = save.division): { save: ClubSave; gain: number; promoted: boolean } {
+  const below = division < save.division;
+  const gain = reward(Math.min(division, save.division), r);
+  const wins = save.wins + (r === 'win' && !below ? 1 : 0);
   const top = save.division >= DIVISION_NAMES.length - 1;
   const promoted = wins >= PROMOTION_WINS && !top;
   return {
