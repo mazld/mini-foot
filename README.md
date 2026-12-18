@@ -29,6 +29,8 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
   du jeu rangées en 6 divisions (de la Division 5 à l'Élite), des pièces à chaque match et la montée
   après 5 victoires ; les pièces servent à recruter les joueurs de sa collection, qui jouent à la
   note de leur carte.
+- **Application installable** (écran d'accueil du téléphone ou de l'ordinateur) et jouable hors
+  ligne après une première visite.
 - **Vitesse** de ×0,25 à ×4, **champ de vision** des joueurs à l'écran, **ralenti** des buts.
 - **Curseur du match** : se placer à n'importe quel instant, avec les buts, cartons et tirs au but.
 - **Mode clair ou sombre**, et **sur téléphone** : onglets en bas d'écran, commandes du match

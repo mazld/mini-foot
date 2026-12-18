@@ -217,6 +217,11 @@ const club = initClub(
 );
 collection = initCollection((cue) => sfx.play(cue), club);
 initTheme(byId('themeBtn'));
+
+// Application installable et jouable hors ligne (seulement le build : en dev, Vite sert les fichiers à la volée)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => void navigator.serviceWorker.register('./sw.js'));
+}
 byId('replayBtn').onclick = () => lastChoice && start(lastChoice);
 
 /** Arrête le match affiché et revient à l'écran d'où il a été lancé. */
