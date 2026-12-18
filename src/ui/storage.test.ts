@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLLECTION_KEY, DEFAULTS, STORAGE_KEY, VIEW_KEY, loadCollection, loadSettings, loadView, sanitize, sanitizeCollection, sanitizeCup, saveCollection, saveSettings, saveView } from './storage';
+import { CLUB_KEY, COLLECTION_KEY, DEFAULTS, STORAGE_KEY, VIEW_KEY, loadClub, loadCollection, loadSettings, loadView, sanitize, sanitizeClub, sanitizeCollection, sanitizeCup, saveClub, saveCollection, saveSettings, saveView } from './storage';
 
 const known = (id: string) => ['psg', 'om', 'liv'].includes(id);
 
@@ -86,5 +86,30 @@ describe('sauvegarde de la collection', () => {
 
   it('signale un enregistrement refusé', () => {
     expect(saveCollection({ setItem: () => { throw new Error('plein'); } }, { owned: {}, lastBooster: null })).toBe(false);
+  });
+});
+
+describe('sauvegarde du club', () => {
+  it('absent ou illisible → pas de club', () => {
+    expect(sanitizeClub(null, () => true)).toBeNull();
+    expect(sanitizeClub({ name: 'x' }, () => true)).toBeNull(); // pas d'effectif
+    expect(loadClub({ getItem: () => '{pas du json' }, () => true)).toBeNull();
+  });
+
+  it('valeurs bornées, cartes inconnues écartées', () => {
+    const s = sanitizeClub({ name: '  ', kit: 99, coins: -5, squad: ['a', 'zz', 'a', 'b'], division: 12, wins: 40 }, (id) => id !== 'zz')!;
+    expect(s).toEqual({ name: 'Mon club', kit: 0, coins: 0, squad: ['a', 'b'], division: 5, wins: 4 });
+    expect(sanitizeClub({ name: 'x'.repeat(40), kit: 2, coins: 12.7, squad: ['a'], division: -1, wins: 'beaucoup' }, () => true)).toEqual({
+      name: 'x'.repeat(24), kit: 2, coins: 12, squad: ['a'], division: 0, wins: 0,
+    });
+  });
+
+  it('aller-retour', () => {
+    const mem = new Map<string, string>();
+    const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    const club = { name: 'Les Pingouins', kit: 2, coins: 340, squad: ['a', 'b'], division: 1, wins: 2 };
+    expect(saveClub(st, club)).toBe(true);
+    expect(mem.has(CLUB_KEY)).toBe(true);
+    expect(loadClub(st, () => true)).toEqual(club);
   });
 });

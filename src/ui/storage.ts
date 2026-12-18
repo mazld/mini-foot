@@ -1,3 +1,4 @@
+import { CLUB_KITS, type ClubSave, DIVISION_NAMES, PROMOTION_WINS } from '../sim/club';
 import type { Side } from '../sim/types';
 
 /** Nombres de joueurs proposés. */
@@ -144,6 +145,47 @@ export function loadCollection(storage: Pick<Storage, 'getItem'> | undefined, kn
 export function saveCollection(storage: Pick<Storage, 'setItem'> | undefined, s: CollectionSave): boolean {
   try {
     storage?.setItem(COLLECTION_KEY, JSON.stringify(s));
+    return !!storage;
+  } catch {
+    return false;
+  }
+}
+
+export const CLUB_KEY = 'mini-foot:club';
+const CLUB_NAME_MAX = 24;
+
+/** Valide un club lu ; null s'il n'y en a pas (ou plus aucun joueur connu). */
+export function sanitizeClub(raw: unknown, knownCard: (id: string) => boolean): ClubSave | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<Record<keyof ClubSave, unknown>>;
+  const squad = Array.isArray(o.squad) ? [...new Set(o.squad.filter((id): id is string => typeof id === 'string' && knownCard(id)))] : [];
+  if (squad.length === 0) return null;
+  const int = (v: unknown, min: number, max: number, d: number): number =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : d;
+  const name = typeof o.name === 'string' ? o.name.trim().slice(0, CLUB_NAME_MAX) : '';
+  return {
+    name: name || 'Mon club',
+    // Maillot inconnu : le premier
+    kit: typeof o.kit === 'number' && Number.isInteger(o.kit) && o.kit >= 0 && o.kit < CLUB_KITS.length ? o.kit : 0,
+    coins: int(o.coins, 0, Number.MAX_SAFE_INTEGER, 0),
+    squad,
+    division: int(o.division, 0, DIVISION_NAMES.length - 1, 0),
+    wins: int(o.wins, 0, PROMOTION_WINS - 1, 0),
+  };
+}
+
+export function loadClub(storage: Pick<Storage, 'getItem'> | undefined, knownCard: (id: string) => boolean): ClubSave | null {
+  try {
+    return sanitizeClub(JSON.parse(storage?.getItem(CLUB_KEY) ?? 'null'), knownCard);
+  } catch {
+    return null;
+  }
+}
+
+/** Enregistre le club ; renvoie faux si le navigateur refuse (stockage plein ou interdit). */
+export function saveClub(storage: Pick<Storage, 'setItem'> | undefined, s: ClubSave): boolean {
+  try {
+    storage?.setItem(CLUB_KEY, JSON.stringify(s));
     return !!storage;
   } catch {
     return false;
