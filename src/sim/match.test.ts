@@ -7,7 +7,7 @@ import { freeBall, outfieldOf, parkEveryone, testMatch } from '../test/helpers';
 import { CENTER_R, F, fracOf } from './field';
 import { realMinute } from './clock';
 import { GOAL_PAUSE, HALFTIME_PAUSE, createMatch, pickLineups, extraMinute, gameSeconds, minute, runToEnd, step, topScorer, winner } from './match';
-import { makeFormation } from './formation';
+import { formationSlots, makeFormation } from './formation';
 import type { MatchState } from './types';
 
 const DT = 1 / 60;
@@ -257,5 +257,16 @@ describe('match complet', () => {
     const b = runToEnd(createMatch({ teamA: TEAMS[0]!, teamB: TEAMS[1]!, playersPerTeam: 5, seed: 11, duration: 30, lineupA: undefined }));
     expect(a.score).toEqual(b.score);
     expect(a.events.length).toBe(b.events.length);
+  });
+
+  it('formation et maillot imposés à l’équipe A seulement', () => {
+    const kitA = { p: '#123456', s: '#ffffff' };
+    const S = createMatch({ teamA: TEAMS[0]!, teamB: TEAMS[1]!, playersPerTeam: 11, seed: 5, home: 1, formA: formationSlots('4-4-2'), kitA });
+    const count = (t: number) => ['D', 'M', 'A'].map((r) => S.players.filter((p) => p.team === t && p.role === r).length);
+    // Les deux milieux de côté du 4-4-2 attaquent
+    expect(count(0)).toEqual([4, 2, 4]);
+    expect(count(1)).toEqual([3, 4, 3]);
+    expect(S.teams[0].k).toBe(kitA);
+    expect(S.teams[1].k).toBe(TEAMS[1]!.kit);
   });
 });

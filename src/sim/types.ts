@@ -15,6 +15,8 @@ export type KitPattern =
   | 'band'      // bande sur la poitrine
   | 'hechter';  // bande centrale bordée de blanc (style PSG)
 
+export const KIT_PATTERNS: readonly KitPattern[] = ['plain', 'stripes', 'hoops', 'halves', 'diagonal', 'sash', 'band', 'hechter'];
+
 /** Maillot : couleur principale (p), secondaire (s), motif, couleur d'accent (t) et des manches (sl). */
 export interface Kit {
   p: string;

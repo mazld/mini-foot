@@ -1,8 +1,10 @@
 /**
- * Écran « Club » : fonder son club, défier les équipes de sa division, voir son effectif.
+ * Écran « Club » : fonder son club, défier les équipes de sa division, choisir sa composition
+ * et ses maillots, voir son effectif.
  * Les pièces du club sont affichées dans l'en-tête ; la collection s'en sert pour recruter.
  */
 import { mulberry32, randomSeed } from '../core/random';
+import { colorDist } from '../core/math';
 import type { Lineup } from '../data/squads';
 import { type PlayerCard, cardById } from '../sim/cards';
 import {
@@ -13,16 +15,21 @@ import {
   DIVISION_NAMES,
   type MatchResult,
   PROMOTION_WINS,
+  clubEleven,
+  clubKit,
   clubLineup,
   clubTeam,
   newClub,
+  placePlayer,
   recordResult,
   recruit as recruitCard,
   reward,
+  setFormation,
   squadCards,
   teamLevel,
 } from '../sim/club';
-import type { TeamDef } from '../sim/types';
+import { FORMATIONS, type Slot, formationSlots } from '../sim/formation';
+import { KIT_PATTERNS, type Kit, type KitPattern, type Role, type Side, type TeamDef } from '../sim/types';
 import { cardElement } from './card';
 import { byId } from './dom';
 import { loadClub, saveClub } from './storage';
@@ -32,7 +39,7 @@ import { badgeElement, crestImg, kitElement } from './visuals';
 export interface ClubMatch {
   opponent: TeamDef;
   division: number;
-  choice: { teamA: TeamDef; teamB: TeamDef; playersPerTeam: number; home: 0; allowDraw: true; lineupA: Lineup };
+  choice: { teamA: TeamDef; teamB: TeamDef; playersPerTeam: number; home: Side; allowDraw: true; lineupA: Lineup; formA: Slot[]; kitA: Kit };
 }
 
 export interface ClubApi {
@@ -49,6 +56,14 @@ export interface ClubApi {
 
 const RESULT_LABEL: Record<MatchResult, string> = { win: 'Victoire', draw: 'Match nul', loss: 'Défaite' };
 const KIT_NAMES = ['Bleu', 'Rouge', 'Vert', 'Jaune', 'Noir', 'Blanc'];
+const PATTERN_LABEL: Record<KitPattern, string> = {
+  plain: 'Uni', stripes: 'Rayures', hoops: 'Cerceaux', halves: 'Moitiés', diagonal: 'Diagonale', sash: 'Écharpe', band: 'Bande', hechter: 'Bande centrale',
+};
+const POS_OF_ROLE = { GK: 'GK', D: 'DF', M: 'MF', A: 'FW' } as const;
+const SLOT_NAME: Record<Role, string> = { GK: 'Gardien', D: 'Défenseur', M: 'Milieu', A: 'Attaquant' };
+const SHORT_POS = { GK: 'GB', DF: 'DEF', MF: 'MIL', FW: 'ATT' } as const;
+/** En dessous, le numéro et les motifs se lisent mal sur le maillot. */
+const MIN_KIT_CONTRAST = 90;
 const POS_GROUP = { GK: 'Gardiens', DF: 'Défenseurs', MF: 'Milieux', FW: 'Attaquants' } as const;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -60,6 +75,26 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 
 const coinsText = (n: number): string => `${n.toLocaleString('fr-FR')} 🪙`;
 
+/** Dernier mot du nom : ce qui tient sous un joueur. */
+const lastName = (name: string): string => name.split(' ').at(-1)!;
+
+/** Choix exclusif, en boutons côte à côte. */
+function choices<T extends string>(label: string, options: readonly (readonly [T, string])[], current: T, onPick: (v: T) => void): HTMLElement {
+  const host = el('div', 'segs club-segs');
+  host.setAttribute('role', 'radiogroup');
+  host.setAttribute('aria-label', label);
+  for (const [v, text] of options) {
+    const b = el('button', 'seg', text);
+    b.type = 'button';
+    b.dataset.focus = `${label}:${v}`;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(v === current));
+    b.onclick = () => onPick(v);
+    host.append(b);
+  }
+  return host;
+}
+
 export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: PlayerCard[]) => void): ClubApi {
   const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
   const known = (id: string): boolean => !!cardById(id);
@@ -69,6 +104,8 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
   const coins = byId('coins');
   /** Message affiché une fois, juste après la création du club. */
   let welcome = false;
+  /** Poste touché sur le terrain : la liste des joueurs à y mettre est ouverte. */
+  let openSlot: number | null = null;
 
   function commit(next: ClubSave): void {
     save = next;
@@ -84,8 +121,14 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
 
   function render(): void {
     renderCoins();
-    if (!save) renderFounding();
-    else renderClub(save);
+    if (!save) return renderFounding();
+    // L'écran est redessiné en entier : on garde la place dans la liste et le bouton actif
+    const scroll = root.querySelector('.club-list')?.scrollTop ?? 0;
+    const active = document.activeElement;
+    const focus = active instanceof HTMLElement && root.contains(active) ? active.dataset.focus : undefined;
+    renderClub(save);
+    root.querySelector('.club-list')!.scrollTop = scroll;
+    if (focus) [...root.querySelectorAll<HTMLElement>('[data-focus]')].find((x) => x.dataset.focus === focus)?.focus({ preventScroll: true });
   }
 
   // ---------- Création ----------
@@ -94,7 +137,7 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
     const box = el('div', 'box club-found');
     box.append(
       el('h3', undefined, 'Fonde ton club'),
-      el('p', 'club-intro', 'Tu reçois 13 joueurs modestes et 200 pièces. Gagne des matchs pour remporter des pièces, recrute les joueurs de ta collection et grimpe les divisions jusqu’à l’Élite.'),
+      el('p', 'club-intro', 'Tu reçois 13 joueurs modestes et 200 pièces. Gagne des matchs à 11 pour remporter des pièces, recrute les joueurs de ta collection et grimpe les divisions jusqu’à l’Élite.'),
     );
     const name = el('input', 'club-name-input');
     Object.assign(name, { type: 'text', maxLength: 24, placeholder: 'Nom du club', value: 'Mon club' });
@@ -126,9 +169,126 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
       commit(fresh);
     };
     const form = el('div', 'club-form');
-    form.append(el('label', 'opt-label', 'Nom'), name, el('span', 'opt-label', 'Maillot'), kits, go);
+    form.append(el('label', 'opt-label', 'Nom'), name, el('span', 'opt-label', 'Maillot'), kits, el('small', 'club-hint', 'Tu pourras changer motif et couleurs ensuite.'), go);
     box.append(form);
     root.replaceChildren(box);
+  }
+
+  // ---------- Composition ----------
+
+  function lineupBox(s: ClubSave, cards: PlayerCard[], eleven: (PlayerCard | null)[]): HTMLElement {
+    const slots = formationSlots(s.formation);
+    const box = el('div', 'box club-lineup');
+    box.append(
+      el('h3', undefined, `Composition · ${s.formation}`),
+      choices('Formation', FORMATIONS.map((f) => [f, f] as const), s.formation, (f) => {
+        openSlot = null;
+        commit(setFormation(s, f));
+      }),
+    );
+    const pitch = el('div', 'club-pitch');
+    slots.forEach((slot, i) => {
+      const c = eleven[i];
+      const role = slot.post ?? slot.role;
+      const b = el('button', 'club-spot');
+      b.type = 'button';
+      b.dataset.focus = `spot:${i}`;
+      b.classList.toggle('off-role', !!c && c.pos !== POS_OF_ROLE[role]);
+      b.setAttribute('aria-expanded', String(openSlot === i));
+      b.setAttribute('aria-label', `${SLOT_NAME[role]} : ${c ? `${c.name}, note ${c.rating}` : 'personne'}. Changer`);
+      b.style.left = `${slot.fy * 100}%`;
+      b.style.top = `${90 - ((slot.fx - 0.03) / 0.5) * 82}%`;
+      b.append(kitElement(s.kit, 32, String(i + 1)), el('b', undefined, c ? lastName(c.name) : '—'), el('small', undefined, c ? String(c.rating) : ''));
+      b.onclick = () => {
+        openSlot = openSlot === i ? null : i;
+        render();
+      };
+      pitch.append(b);
+    });
+    box.append(pitch);
+
+    if (openSlot !== null) {
+      const slot = slots[openSlot]!;
+      const at = openSlot;
+      const role = slot.post ?? slot.role;
+      const list = el('div', 'club-picker');
+      list.append(el('span', 'opt-label', `${SLOT_NAME[role]} n° ${at + 1} : qui joue ?`));
+      const fits = (c: PlayerCard): number => Number(c.pos === POS_OF_ROLE[role]);
+      // D'abord les joueurs du poste, remplaçants avant les titulaires
+      for (const c of cards.filter((x) => x !== eleven[at]).sort((a, b) => fits(b) - fits(a) || Number(eleven.includes(a)) - Number(eleven.includes(b)) || b.rating - a.rating)) {
+        const from = eleven.indexOf(c);
+        const b = el('button', 'club-choice');
+        b.type = 'button';
+        b.append(el('b', undefined, String(c.rating)), el('span', 'club-choice-name', c.name), el('small', undefined, `${SHORT_POS[c.pos]}${from >= 0 ? ` · échange avec le n° ${from + 1}` : ''}`));
+        b.onclick = () => {
+          openSlot = null;
+          commit(placePlayer(s, at, c.id));
+        };
+        list.append(b);
+      }
+      box.append(list);
+    }
+    const manual = s.xi.some((x) => x !== null);
+    const foot = el('div', 'club-lineup-foot');
+    foot.append(el('p', 'club-hint', manual ? 'Composition faite à la main : les recrues n’y entrent pas toutes seules.' : 'Les mieux notés à chaque poste jouent. Touche un joueur pour le remplacer.'));
+    if (manual) {
+      const auto = el('button', undefined, 'Remettre les meilleurs');
+      auto.type = 'button';
+      auto.onclick = () => {
+        openSlot = null;
+        commit({ ...s, xi: [] });
+      };
+      foot.append(auto);
+    }
+    box.append(foot);
+    return box;
+  }
+
+  // ---------- Maillots ----------
+
+  function kitEditor(s: ClubSave, which: 'kit' | 'alt', title: string): HTMLElement {
+    const kit = s[which];
+    const wrap = el('div', 'club-kit-edit');
+    const preview = el('div', 'club-kit-preview');
+    const warn = el('small', 'club-kit-warn', 'Couleurs trop proches : le numéro se lira mal.');
+    const patterns = el('div', 'club-kits');
+    patterns.setAttribute('role', 'radiogroup');
+    patterns.setAttribute('aria-label', `Motif, ${title}`);
+    const draw = (k: Kit): void => {
+      preview.replaceChildren(kitElement(k, 72, '10'));
+      warn.hidden = colorDist(k.p, k.s) >= MIN_KIT_CONTRAST;
+      patterns.replaceChildren(...KIT_PATTERNS.map((pattern) => {
+        const b = el('button', 'club-kit');
+        b.type = 'button';
+        b.title = PATTERN_LABEL[pattern];
+        b.dataset.focus = `${which}:${pattern}`;
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-label', PATTERN_LABEL[pattern]);
+        b.setAttribute('aria-checked', String((k.pattern ?? 'plain') === pattern));
+        b.append(kitElement({ ...k, pattern }, 30, ''));
+        b.onclick = () => commit({ ...s, [which]: { ...k, pattern } });
+        return b;
+      }));
+    };
+    const color = (key: 'p' | 's', label: string): HTMLElement => {
+      const l = el('label', 'club-color');
+      const input = el('input');
+      input.type = 'color';
+      input.value = kit[key];
+      input.dataset.focus = `${which}:${key}`;
+      // Aperçu pendant le choix ; on n'enregistre qu'à la fin, sinon la palette se fermerait
+      input.oninput = () => draw({ ...kit, [key]: input.value });
+      input.onchange = () => commit({ ...s, [which]: { ...kit, [key]: input.value } });
+      l.append(input, el('span', undefined, label));
+      return l;
+    };
+    draw(kit);
+    const colors = el('div', 'club-colors');
+    colors.append(color('p', 'Principale'), color('s', 'Secondaire'));
+    const side = el('div', 'club-kit-side');
+    side.append(el('span', 'opt-label', title), patterns, colors, warn);
+    wrap.append(preview, side);
+    return wrap;
   }
 
   // ---------- Club ----------
@@ -136,8 +296,9 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
   function renderClub(s: ClubSave): void {
     const team = clubTeam(s);
     const cards = squadCards(s);
-    const lineup = clubLineup(cards, CLUB_PLAYERS);
-    const starterNames = new Set(lineup.starters.map((p) => p.name));
+    const lineup = clubLineup(cards, s.formation, s.xi);
+    const eleven = clubEleven(cards, s.formation, s.xi);
+    const starters = new Set(eleven);
 
     // En-tête : écusson, nom, division et progression
     const head = el('div', 'box club-head');
@@ -169,30 +330,43 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
     const opp = el('div', 'box club-opponents');
     const [w, d, l] = (['win', 'draw', 'loss'] as const).map((r) => reward(s.division, r));
     opp.append(el('h3', undefined, `Adversaires · ${DIVISION_NAMES[s.division]}`), el('p', 'club-gains', `Victoire +${w} · nul +${d} · défaite +${l} 🪙`));
+    opp.append(choices('Lieu', [['home', '🏠 Domicile'], ['away', '✈️ Extérieur']] as const, s.away ? 'away' : 'home', (v) => commit({ ...s, away: v === 'away' })));
     const list = el('div', 'club-list');
     for (const t of [...DIVISIONS[s.division]!].sort((a, b) => teamLevel(a) - teamLevel(b) || a.name.localeCompare(b.name, 'fr'))) {
       const row = el('div', 'club-opp');
       const go = el('button', 'club-play', 'Jouer');
       go.type = 'button';
       go.title = `Jouer contre ${t.name}`;
-      go.onclick = () => play({ opponent: t, division: s.division, choice: { teamA: team, teamB: t, playersPerTeam: CLUB_PLAYERS, home: 0, allowDraw: true, lineupA: lineup } });
+      go.onclick = () => play({
+        opponent: t,
+        division: s.division,
+        choice: {
+          teamA: team, teamB: t, playersPerTeam: CLUB_PLAYERS, home: s.away ? 1 : 0, allowDraw: true,
+          lineupA: lineup, formA: formationSlots(s.formation), kitA: clubKit(s, t, s.away),
+        },
+      });
       row.append(crestImg(t, 22), el('span', 'club-opp-name', t.name), el('small', 'club-opp-level', `niv. ${teamLevel(t).toFixed(1)}`), go);
       list.append(row);
     }
     opp.append(list);
-    parts.push(opp);
+    parts.push(opp, lineupBox(s, cards, eleven));
+
+    const kits = el('div', 'box club-kit-box');
+    kits.append(el('h3', undefined, 'Maillots'), kitEditor(s, 'kit', 'Domicile'), kitEditor(s, 'alt', 'Extérieur'),
+      el('p', 'club-hint', 'À l’extérieur, si ton maillot ressemble trop à celui de l’équipe qui reçoit, tu joues dans l’autre.'));
+    parts.push(kits);
 
     // Effectif : par poste, titulaires d'abord
     const squad = el('div', 'box club-squad');
-    squad.append(el('h3', undefined, `Effectif · ${cards.length} joueurs`), el('p', 'club-hint', `Les ${CLUB_PLAYERS} mieux notés à chaque poste sont titulaires. Recrute dans l’album de ta collection.`));
+    squad.append(el('h3', undefined, `Effectif · ${cards.length} joueurs`), el('p', 'club-hint', 'Recrute de nouveaux joueurs dans l’album de ta collection.'));
     for (const pos of ['GK', 'DF', 'MF', 'FW'] as const) {
-      const group = cards.filter((c) => c.pos === pos).sort((a, b) => Number(starterNames.has(b.name)) - Number(starterNames.has(a.name)) || b.rating - a.rating);
+      const group = cards.filter((c) => c.pos === pos).sort((a, b) => Number(starters.has(b)) - Number(starters.has(a)) || b.rating - a.rating);
       if (group.length === 0) continue;
       const grid = el('div', 'club-grid');
       for (const c of group) {
         const cell = el('div', 'club-cell');
         cell.append(cardElement(c, { inClub: true, tilt: false }));
-        if (starterNames.has(c.name)) cell.append(el('small', 'club-starter', 'Titulaire'));
+        if (starters.has(c)) cell.append(el('small', 'club-starter', 'Titulaire'));
         grid.append(cell);
       }
       squad.append(el('span', 'opt-label', POS_GROUP[pos]), grid);

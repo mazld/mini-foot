@@ -25,10 +25,11 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
 - **Collection** : chaque jour à midi, un booster gratuit de 8 cartes de joueurs, à ouvrir carte par
   carte (Bronze, Argent, Or et Légende selon la note du joueur) ; un album à trier et filtrer par
   championnat, équipe, nationalité, poste ou rareté.
-- **Mon club** : 13 joueurs modestes et 200 pièces pour commencer, des matchs à 7 contre les équipes
+- **Mon club** : 13 joueurs modestes et 200 pièces pour commencer, des matchs à 11 contre les équipes
   du jeu rangées en 6 divisions (de la Division 5 à l'Élite), des pièces à chaque match et la montée
   après 5 victoires ; les pièces servent à recruter les joueurs de sa collection, qui jouent à la
-  note de leur carte.
+  note de leur carte. On choisit sa formation (4-4-2, 4-3-3…), ses titulaires et ses maillots
+  domicile et extérieur.
 - **Application installable** (écran d'accueil du téléphone ou de l'ordinateur) et jouable hors
   ligne après une première visite.
 - **Vitesse** de ×0,25 à ×4, **champ de vision** des joueurs à l'écran, **ralenti** des buts.

@@ -5,14 +5,14 @@ import { SCAN_AFTER, perceivedBall, revealBall, updateVision } from './vision';
 import { computeRoles, think } from './ai';
 import { extraMinute, log, minute, pauseFor, realMinute } from './clock';
 import { F, dirOf, fracOf, other, toWorld } from './field';
-import { makeFormation, playerRadius } from './formation';
+import { type Slot, makeFormation, playerRadius } from './formation';
 import { type Foul, movePlayer, separate, tackles, updateBall } from './physics';
 import { inPenaltyArea, restartForFoul, restartForOffside, restartForOut, restartStep } from './restarts';
 import { makePlayer } from './roster';
 import { newPlan, updatePlan } from './strategy';
 import { addedMinutes, book, judgeFoul } from './rules';
 import { beginShootout, setupShootoutKick, shootoutScore, shootoutStep } from './shootout';
-import type { Ball, MatchState, Player, Side, TeamDef } from './types';
+import type { Ball, Kit, MatchState, Player, Side, TeamDef } from './types';
 import { boost, calmDown, teamBoost, tire } from './attributes';
 
 export { GAME_MINUTES, extraMinute, gameSeconds, log, minute, minuteLabel, playedSeconds } from './clock';
@@ -44,6 +44,10 @@ export interface MatchOptions {
   allowDraw?: boolean;
   /** Composition imposée de l'équipe A (mon club) : remplace le tirage, qui a lieu quand même. */
   lineupA?: Lineup;
+  /** Formation imposée de l'équipe A (autant de postes que de joueurs). */
+  formA?: readonly Slot[];
+  /** Maillot imposé de l'équipe A. */
+  kitA?: Kit;
 }
 
 /** Titulaires et remplaçants des deux équipes, tirés avec le hasard donné. */
@@ -61,6 +65,8 @@ export function createMatch(o: MatchOptions): MatchState {
   const home: Side = o.home ?? 0;
   const lineups = pickLineups(o.teamA, o.teamB, o.playersPerTeam, o.lineupSeed === undefined ? rng : mulberry32(o.lineupSeed));
   if (o.lineupA) lineups[0] = o.lineupA;
+
+  if (o.formA && o.formA.length !== o.playersPerTeam) throw new RangeError(`Formation à ${o.formA.length} joueurs pour ${o.playersPerTeam}`);
 
   const S: MatchState = {
     rng,
@@ -112,8 +118,10 @@ export function createMatch(o: MatchOptions): MatchState {
     events: [],
   };
 
+  if (o.kitA) S.teams[0].k = o.kitA;
+
   for (const t of [0, 1] as const) {
-    form.forEach((slot, i) => {
+    (t === 0 && o.formA ? o.formA : form).forEach((slot, i) => {
       S.players.push(makePlayer(rng, t, S.teams[t].st, slot.role, [slot.fx, slot.fy], lineups[t]!.starters[i]!));
     });
   }

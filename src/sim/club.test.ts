@@ -6,12 +6,16 @@ import {
   CLUB_KITS,
   DIVISIONS,
   cardToStats,
+  clubEleven,
+  clubKit,
   clubLineup,
   clubTeam,
   newClub,
+  placePlayer,
   recordResult,
   recruit,
   reward,
+  setFormation,
   squadCards,
   starterSquad,
   teamLevel,
@@ -57,13 +61,48 @@ describe('mon club', () => {
 
   it('titulaires : le meilleur à chaque poste, un poste vide pris par le meilleur restant', () => {
     const squad = starterSquad(mulberry32(2));
-    const lu = clubLineup(squad, 7);
-    expect(lu.starters).toHaveLength(7);
+    const lu = clubLineup(squad, '4-4-2');
+    expect(lu.starters).toHaveLength(11);
+    expect(new Set(lu.starters.map((p) => p.name)).size).toBe(11);
+    expect(lu.starters.map((p) => p.num)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(lu.starters[0]!.name).toBe(squad.filter((c) => c.pos === 'GK').sort((a, b) => b.rating - a.rating)[0]!.name);
-    expect(lu.bench).toHaveLength(6);
+    expect(lu.bench).toHaveLength(2);
     expect(lu.starters.every((p) => p.st !== undefined)).toBe(true);
     const noKeeper = squad.filter((c) => c.pos !== 'GK');
-    expect(clubLineup(noKeeper, 7).starters).toHaveLength(7);
+    expect(clubLineup(noKeeper, '4-4-2').starters).toHaveLength(11);
+    // 5 défenseurs demandés, 4 dans l'effectif : un autre joueur de champ dépanne, pas le gardien remplaçant
+    const five = clubEleven(squad, '5-3-2');
+    expect(five.slice(1).some((c) => c?.pos === 'GK')).toBe(false);
+    expect(five.slice(1, 6).filter((c) => c?.pos === 'DF')).toHaveLength(4);
+    expect(five.slice(9).every((c) => c?.pos === 'FW')).toBe(true);
+  });
+
+  it('titulaire choisi à la main : il prend le poste, l’échange garde 11 joueurs distincts', () => {
+    const { save } = newClub('Test', 0, mulberry32(2));
+    const auto = clubEleven(squadCards(save), save.formation, save.xi);
+    const sub = squadCards(save).find((c) => c.pos === 'FW' && !auto.includes(c))!;
+    const a = placePlayer(save, 10, sub.id);
+    const eleven = clubEleven(squadCards(a), a.formation, a.xi);
+    expect(eleven[10]).toBe(sub);
+    expect(new Set(eleven).size).toBe(11);
+    // Deux titulaires échangent leurs postes
+    const b = placePlayer(a, 1, eleven[9]!.id);
+    const swapped = clubEleven(squadCards(b), b.formation, b.xi);
+    expect(swapped[1]).toBe(eleven[9]);
+    expect(swapped[9]).toBe(eleven[1]);
+    expect(swapped[10]).toBe(sub);
+    // Changer de formation remet les meilleurs
+    expect(setFormation(b, '4-3-3')).toMatchObject({ formation: '4-3-3', xi: [] });
+    expect(placePlayer(save, 3, 'inconnu')).toBe(save);
+  });
+
+  it('maillots : domicile chez soi, extérieur en déplacement, l’autre si on se confond avec l’hôte', () => {
+    const { save } = newClub('Test', 0, mulberry32(2));
+    const s = { ...save, kit: { p: '#0000ff', s: '#ffffff' }, alt: { p: '#ff0000', s: '#ffffff' } };
+    const host = (p: string) => ({ ...TEAMS[0]!, kit: { p, s: '#000000' } });
+    expect(clubKit(s, host('#0000ff'), false)).toBe(s.kit);
+    expect(clubKit(s, host('#00ff00'), true)).toBe(s.alt);
+    expect(clubKit(s, host('#ff0000'), true)).toBe(s.kit);
   });
 
   it('recrutement : payé une fois, refusé sans assez de pièces', () => {
@@ -111,7 +150,7 @@ describe('mon club', () => {
     expect(t).toMatchObject({ id: 'club', league: 'MC', name: 'Étoile Bleue', short: 'ETO' });
     expect(t.kit).toEqual(CLUB_KITS[0]);
     // Niveau de gardien : celui du gardien titulaire, pas la moyenne des joueurs de champ
-    expect(t.st.gk).toBe(clubLineup(squadCards(save), 7).starters[0]!.st!.gk);
+    expect(t.st.gk).toBe(clubLineup(squadCards(save), save.formation).starters[0]!.st!.gk);
     expect(t.st.gk).toBeGreaterThan(1);
   });
 });

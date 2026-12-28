@@ -1,5 +1,6 @@
-import { CLUB_KITS, type ClubSave, DIVISION_NAMES, PROMOTION_WINS } from '../sim/club';
-import type { Side } from '../sim/types';
+import { CLUB_KITS, CLUB_PLAYERS, type ClubSave, DEFAULT_FORMATION, DIVISION_NAMES, PROMOTION_WINS, defaultAlt } from '../sim/club';
+import { FORMATIONS } from '../sim/formation';
+import { KIT_PATTERNS, type Kit, type KitPattern, type Side } from '../sim/types';
 
 /** Nombres de joueurs proposés. */
 export const PLAYER_CHOICES = [3, 5, 7, 11] as const;
@@ -155,6 +156,17 @@ export const CLUB_KEY = 'mini-foot:club';
 const CLUB_NAME_MAX = 24;
 
 /** Valide un club lu ; null s'il n'y en a pas (ou plus aucun joueur connu). */
+/** Maillot enregistré ; null si une couleur est illisible, motif inconnu → uni. */
+function sanitizeKit(raw: unknown): Kit | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<Record<keyof Kit, unknown>>;
+  const color = (v: unknown): string | null => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
+  const p = color(o.p);
+  const s = color(o.s);
+  if (!p || !s) return null;
+  return { p, s, pattern: KIT_PATTERNS.includes(o.pattern as KitPattern) ? (o.pattern as KitPattern) : 'plain' };
+}
+
 export function sanitizeClub(raw: unknown, knownCard: (id: string) => boolean): ClubSave | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Partial<Record<keyof ClubSave, unknown>>;
@@ -163,10 +175,22 @@ export function sanitizeClub(raw: unknown, knownCard: (id: string) => boolean): 
   const int = (v: unknown, min: number, max: number, d: number): number =>
     typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : d;
   const name = typeof o.name === 'string' ? o.name.trim().slice(0, CLUB_NAME_MAX) : '';
+  // Avant l'éditeur de maillots, `kit` était un indice dans CLUB_KITS
+  const kit = sanitizeKit(o.kit) ?? (typeof o.kit === 'number' ? CLUB_KITS[o.kit] : undefined) ?? CLUB_KITS[0]!;
+  const seen = new Set<string>();
+  const xi = Array.from({ length: CLUB_PLAYERS }, (_, i) => {
+    const id: unknown = Array.isArray(o.xi) ? o.xi[i] : null;
+    if (typeof id !== 'string' || !squad.includes(id) || seen.has(id)) return null;
+    seen.add(id);
+    return id;
+  });
   return {
     name: name || 'Mon club',
-    // Maillot inconnu : le premier
-    kit: typeof o.kit === 'number' && Number.isInteger(o.kit) && o.kit >= 0 && o.kit < CLUB_KITS.length ? o.kit : 0,
+    kit,
+    alt: sanitizeKit(o.alt) ?? defaultAlt(kit),
+    formation: typeof o.formation === 'string' && FORMATIONS.includes(o.formation) ? o.formation : DEFAULT_FORMATION,
+    xi: seen.size > 0 ? xi : [],
+    away: o.away === true,
     coins: int(o.coins, 0, Number.MAX_SAFE_INTEGER, 0),
     squad,
     division: int(o.division, 0, DIVISION_NAMES.length - 1, 0),

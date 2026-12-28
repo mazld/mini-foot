@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLUB_KITS, defaultAlt } from '../sim/club';
 import { CLUB_KEY, COLLECTION_KEY, DEFAULTS, STORAGE_KEY, VIEW_KEY, loadClub, loadCollection, loadSettings, loadView, sanitize, sanitizeClub, sanitizeCollection, sanitizeCup, saveClub, saveCollection, saveSettings, saveView } from './storage';
 
 const known = (id: string) => ['psg', 'om', 'liv'].includes(id);
@@ -96,18 +97,34 @@ describe('sauvegarde du club', () => {
     expect(loadClub({ getItem: () => '{pas du json' }, () => true)).toBeNull();
   });
 
+  const base = { formation: '4-4-2', xi: [], away: false };
+
   it('valeurs bornées, cartes inconnues écartées', () => {
     const s = sanitizeClub({ name: '  ', kit: 99, coins: -5, squad: ['a', 'zz', 'a', 'b'], division: 12, wins: 40 }, (id) => id !== 'zz')!;
-    expect(s).toEqual({ name: 'Mon club', kit: 0, coins: 0, squad: ['a', 'b'], division: 5, wins: 4 });
+    expect(s).toEqual({ ...base, name: 'Mon club', kit: CLUB_KITS[0], alt: defaultAlt(CLUB_KITS[0]!), coins: 0, squad: ['a', 'b'], division: 5, wins: 4 });
     expect(sanitizeClub({ name: 'x'.repeat(40), kit: 2, coins: 12.7, squad: ['a'], division: -1, wins: 'beaucoup' }, () => true)).toEqual({
-      name: 'x'.repeat(24), kit: 2, coins: 12, squad: ['a'], division: 0, wins: 0,
+      ...base, name: 'x'.repeat(24), kit: CLUB_KITS[2], alt: defaultAlt(CLUB_KITS[2]!), coins: 12, squad: ['a'], division: 0, wins: 0,
     });
+  });
+
+  it('maillots, formation et titulaires : valeurs abîmées écartées', () => {
+    const raw = {
+      squad: ['a', 'b'], formation: '9-9-9', away: 'oui',
+      kit: { p: 'red', s: '#ffffff', pattern: 'plain' }, alt: { p: '#FF8800', s: '#000000', pattern: 'pois' },
+      xi: ['a', 'a', 'zz', null, 'b', ...Array(20).fill('b')],
+    };
+    const s = sanitizeClub(raw, () => true)!;
+    expect(s.formation).toBe('4-4-2');
+    expect(s.away).toBe(false);
+    expect(s.kit).toEqual(CLUB_KITS[0]);
+    expect(s.alt).toEqual({ p: '#ff8800', s: '#000000', pattern: 'plain' });
+    expect(s.xi).toEqual(['a', null, null, null, 'b', null, null, null, null, null, null]);
   });
 
   it('aller-retour', () => {
     const mem = new Map<string, string>();
     const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    const club = { name: 'Les Pingouins', kit: 2, coins: 340, squad: ['a', 'b'], division: 1, wins: 2 };
+    const club = { name: 'Les Pingouins', kit: { p: '#aa0000', s: '#ffffff', pattern: 'stripes' as const }, alt: { p: '#ffffff', s: '#aa0000', pattern: 'sash' as const }, coins: 340, squad: ['a', 'b'], formation: '4-3-3', xi: [null, 'b', null, null, null, null, null, null, null, null, null], away: true, division: 1, wins: 2 };
     expect(saveClub(st, club)).toBe(true);
     expect(mem.has(CLUB_KEY)).toBe(true);
     expect(loadClub(st, () => true)).toEqual(club);

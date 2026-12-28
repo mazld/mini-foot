@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PLAYERS, MIN_PLAYERS, distribute, linesFor, makeFormation, playerRadius } from './formation';
+import { FORMATIONS, MAX_PLAYERS, MIN_PLAYERS, distribute, formationSlots, linesFor, makeFormation, playerRadius } from './formation';
 
 describe('makeFormation', () => {
   for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
@@ -56,5 +56,29 @@ describe('playerRadius', () => {
     expect(playerRadius(11)).toBeLessThan(11);
     expect(playerRadius(30)).toBe(6);
     for (let n = 2; n < 30; n++) expect(playerRadius(n + 1)).toBeLessThanOrEqual(playerRadius(n));
+  });
+});
+
+describe('formations à 11', () => {
+  it('chaque formation : un gardien, 10 joueurs de champ, des postes distincts, de la défense vers l’attaque', () => {
+    expect(FORMATIONS).toContain('4-4-2');
+    for (const f of FORMATIONS) {
+      const slots = formationSlots(f);
+      expect(slots).toHaveLength(11);
+      expect(slots.filter((s) => s.role === 'GK')).toHaveLength(1);
+      expect(slots[0]!.role).toBe('GK');
+      expect(new Set(slots.map((s) => `${s.fx.toFixed(3)}|${s.fy.toFixed(3)}`)).size).toBe(11);
+      for (const s of slots) {
+        expect(s.fx).toBeLessThan(0.5);
+        expect(s.fy).toBeGreaterThan(0);
+        expect(s.fy).toBeLessThan(1);
+      }
+    }
+    const roles = formationSlots('4-2-3-1').map((s) => s.post ?? s.role);
+    expect(['D', 'M', 'A'].map((r) => roles.filter((x) => x === r).length)).toEqual([4, 5, 1]);
+  });
+
+  it('formation inconnue : erreur', () => {
+    expect(() => formationSlots('9-0-1')).toThrow(RangeError);
   });
 });

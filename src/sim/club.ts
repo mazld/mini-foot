@@ -3,23 +3,31 @@
  * On commence avec des joueurs modestes ; les matchs rapportent des pièces, qui paient les recrues.
  * Dans le club, chaque joueur joue avec les notes de sa carte.
  */
-import { clamp } from '../core/math';
+import { clamp, colorDist } from '../core/math';
 import { type Rng, shuffle } from '../core/random';
 import type { Lineup, Pick, Position } from '../data/squads';
-import { TACTICS, TEAMS } from '../data/teams';
+import { KIT_CLASH_THRESHOLD, TACTICS, TEAMS } from '../data/teams';
 import { CATALOG, type PlayerCard, cardById, engineRating } from './cards';
-import { makeFormation } from './formation';
+import { FORMATIONS, formationSlots } from './formation';
 import type { Kit, Role, Stats, TeamDef } from './types';
 
 export type MatchResult = 'win' | 'draw' | 'loss';
 
 export interface ClubSave {
   name: string;
-  /** Indice du maillot dans CLUB_KITS. */
-  kit: number;
+  /** Maillot domicile. */
+  kit: Kit;
+  /** Maillot extérieur. */
+  alt: Kit;
   coins: number;
   /** Cartes des joueurs recrutés. */
   squad: string[];
+  /** Formation à 11 (voir FORMATIONS). */
+  formation: string;
+  /** Titulaires choisis à la main, un par poste (null : choisi par le jeu) ; vide = tout automatique. */
+  xi: (string | null)[];
+  /** Les prochains matchs se jouent à l'extérieur. */
+  away: boolean;
   /** 0 = Division 5 … 5 = Élite. */
   division: number;
   /** Victoires dans la division actuelle. */
@@ -28,8 +36,9 @@ export interface ClubSave {
 
 export const START_COINS = 200;
 export const PROMOTION_WINS = 5;
-/** Les matchs du club se jouent à 7 : gardien, défenseurs, milieux et attaquants. */
-export const CLUB_PLAYERS = 7;
+/** Les matchs du club se jouent à 11. */
+export const CLUB_PLAYERS = 11;
+export const DEFAULT_FORMATION = FORMATIONS[0]!;
 export const DIVISION_NAMES: readonly string[] = ['Division 5', 'Division 4', 'Division 3', 'Division 2', 'Division 1', 'Élite'];
 
 /** Maillots proposés à la création du club. */
@@ -93,21 +102,49 @@ export function cardToStats(c: PlayerCard): Stats {
 
 const ROLE_POS: Record<Role, Position> = { GK: 'GK', D: 'DF', M: 'MF', A: 'FW' };
 
-/** Titulaires (le meilleur à chaque poste de la formation) et remplaçants. */
-export function clubLineup(squad: readonly PlayerCard[], players: number): Lineup {
-  const ranked = [...squad].sort(byRating);
-  const pick = (c: PlayerCard, i: number): Pick => ({ num: i + 1, name: c.name, nat: c.nat, st: cardToStats(c) });
-  const all = ranked.map(pick);
-  const left = ranked.map((c, i) => ({ c, p: all[i]! }));
-  const starters: Pick[] = [];
-  for (const slot of makeFormation(players)) {
-    const at = left.findIndex((x) => x.c.pos === ROLE_POS[slot.role]);
-    const [taken] = left.splice(at >= 0 ? at : 0, 1);
-    // Effectif trop court (cartes disparues de la base) : un jeune du club dépanne
-    starters.push(taken?.p ?? { num: 90 + starters.length, name: `Jeune du club ${starters.length + 1}`, st: { vit: 3, passe: 3, tir: 3, def: 3, gk: 3 } });
-  }
-  return { starters, bench: left.map((x) => x.p) };
+/**
+ * Les titulaires, un par poste de la formation : ceux choisis à la main (`xi`), puis le meilleur restant
+ * à chaque poste. Un poste sans joueur du bon profil est pris par le meilleur joueur de champ restant.
+ * null : effectif trop court.
+ */
+export function clubEleven(squad: readonly PlayerCard[], formation: string, xi: ClubSave['xi'] = []): (PlayerCard | null)[] {
+  const slots = formationSlots(formation);
+  const left = [...squad].sort(byRating);
+  const take = (ok: (c: PlayerCard) => boolean): PlayerCard | null => {
+    const at = left.findIndex(ok);
+    return at < 0 ? null : left.splice(at, 1)[0]!;
+  };
+  const out = slots.map((_, i) => (xi[i] ? take((c) => c.id === xi[i]) : null));
+  slots.forEach((slot, i) => (out[i] ??= take((c) => c.pos === ROLE_POS[slot.post ?? slot.role])));
+  return out.map((c) => c ?? take((x) => x.pos !== 'GK') ?? take(() => true));
 }
+
+/** Composition pour le moteur : titulaires dans l'ordre des postes, numérotés de 1 à 11, et remplaçants. */
+export function clubLineup(squad: readonly PlayerCard[], formation: string, xi: ClubSave['xi'] = []): Lineup {
+  const eleven = clubEleven(squad, formation, xi);
+  const pick = (c: PlayerCard, num: number): Pick => ({ num, name: c.name, nat: c.nat, st: cardToStats(c) });
+  return {
+    // Effectif trop court (cartes disparues de la base) : un jeune du club dépanne
+    starters: eleven.map((c, i) => (c ? pick(c, i + 1) : { num: i + 1, name: `Jeune du club ${i + 1}`, st: { vit: 3, passe: 3, tir: 3, def: 3, gk: 3 } })),
+    bench: [...squad].sort(byRating).filter((c) => !eleven.includes(c)).map((c, i) => pick(c, eleven.length + 1 + i)),
+  };
+}
+
+/**
+ * Met un joueur de l'effectif à un poste ; s'il était déjà titulaire, les deux échangent leurs postes.
+ * Les autres titulaires sont figés, pour que le joueur sorti ne revienne pas ailleurs.
+ */
+export function placePlayer(save: ClubSave, slot: number, id: string): ClubSave {
+  const eleven = clubEleven(squadCards(save), save.formation, save.xi).map((c) => c?.id ?? null);
+  if (!save.squad.includes(id) || slot < 0 || slot >= eleven.length) return save;
+  const from = eleven.indexOf(id);
+  if (from >= 0) eleven[from] = eleven[slot]!;
+  eleven[slot] = id;
+  return { ...save, xi: eleven };
+}
+
+/** Change de formation : les meilleurs reprennent leur place. */
+export const setFormation = (save: ClubSave, formation: string): ClubSave => ({ ...save, formation, xi: [] });
 
 /** Sigle : les trois premières lettres du nom, sans accents. */
 function shortOf(name: string): string {
@@ -115,30 +152,40 @@ function shortOf(name: string): string {
   return letters.slice(0, 3) || 'MCL';
 }
 
-/** Maillot extérieur : blanc, ou noir pour un maillot déjà clair. */
-function altKit(k: Kit): Kit {
+/** Maillot extérieur par défaut : blanc, ou noir pour un maillot déjà clair. */
+export function defaultAlt(k: Kit): Kit {
   const light = ['#ffffff', '#facc15'].includes(k.p);
   return light ? { p: '#111111', s: '#ffffff', pattern: 'plain' } : { p: '#ffffff', s: k.p, pattern: 'plain' };
+}
+
+/** Maillot porté contre cette équipe : domicile ou extérieur, l'autre si on se confond avec l'équipe qui reçoit. */
+export function clubKit(save: ClubSave, opponent: TeamDef, away: boolean): Kit {
+  if (!away) return save.kit;
+  const dist = (k: Kit): number => colorDist(k.p, opponent.kit.p);
+  return dist(save.alt) < KIT_CLASH_THRESHOLD && dist(save.kit) > dist(save.alt) ? save.kit : save.alt;
 }
 
 export const squadCards = (save: ClubSave): PlayerCard[] => save.squad.map(cardById).filter((c): c is PlayerCard => !!c);
 
 /** Le club comme une équipe du jeu ; son niveau est la moyenne de ses titulaires. */
 export function clubTeam(save: ClubSave): TeamDef {
-  const starters = clubLineup(squadCards(save), CLUB_PLAYERS).starters;
+  const starters = clubLineup(squadCards(save), save.formation, save.xi).starters;
   const keys = ['vit', 'passe', 'tir', 'def', 'gk'] as const;
   const field = starters.slice(1);
   const st = Object.fromEntries(keys.map((k) => [k, Math.round(field.reduce((s, p) => s + (p.st?.[k] ?? 3), 0) / Math.max(1, field.length))])) as unknown as Stats;
   // Le niveau de gardien de l'équipe est celui de son gardien
   st.gk = starters[0]?.st?.gk ?? 3;
-  const kit = CLUB_KITS[save.kit] ?? CLUB_KITS[0]!;
-  return { id: 'club', league: 'MC', name: save.name, short: shortOf(save.name), style: 'Mon club', kit, alt: altKit(kit), st, tactic: TACTICS.equilibre };
+  return { id: 'club', league: 'MC', name: save.name, short: shortOf(save.name), style: 'Mon club', kit: save.kit, alt: save.alt, st, tactic: TACTICS.equilibre };
 }
 
 /** Fonde un club : effectif de départ et pièces. */
 export function newClub(name: string, kit: number, rng: Rng): { save: ClubSave; starters: PlayerCard[] } {
   const starters = starterSquad(rng);
-  const save: ClubSave = { name: name.trim() || 'Mon club', kit, coins: START_COINS, squad: starters.map((c) => c.id), division: 0, wins: 0 };
+  const home = CLUB_KITS[kit] ?? CLUB_KITS[0]!;
+  const save: ClubSave = {
+    name: name.trim() || 'Mon club', kit: home, alt: defaultAlt(home), coins: START_COINS,
+    squad: starters.map((c) => c.id), formation: DEFAULT_FORMATION, xi: [], away: false, division: 0, wins: 0,
+  };
   return { save, starters };
 }
 

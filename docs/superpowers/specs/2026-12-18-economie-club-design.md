@@ -128,3 +128,14 @@ quitter avant la fin ne rapporte rien (et ne coûte rien).
 - Les seuils exacts des divisions (découpage en parts égales du classement par niveau).
 - La conversion des notes de carte vers l'échelle 1–10 (cohérente avec `playerRating`).
 - La mise en page précise de l'écran Club, dans le style des écrans existants.
+
+## Ajout du 28 décembre 2026 : composition et maillots
+
+- Les matchs du club se jouent à 11 (7 auparavant), avec 8 formations au choix, du 4-4-2 au 5-4-1.
+- Les meilleurs à chaque poste sont titulaires ; on peut placer un joueur à la main (`xi`), le bouton
+  « Remettre les meilleurs » revient à l'automatique, changer de formation aussi.
+- Avec un ou deux attaquants, les milieux de côté (ou celui du centre) se projettent comme des attaquants :
+  sans cela, le 4-4-2 ne gagnait que 7 % des matchs de Division 5, contre 27 % pour le 3-4-3.
+  Mesure après réglage (120 matchs par formation, effectifs de départ) : 22 à 25 % de victoires pour toutes.
+- Maillots domicile et extérieur : 8 motifs et deux couleurs libres. On choisit de jouer à domicile ou à
+  l'extérieur ; en déplacement, on porte l'autre maillot si l'extérieur se confond avec celui de l'hôte.
