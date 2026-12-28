@@ -34,7 +34,7 @@ export function makeAttributes(name: string, role: Role, st: Stats): Attributes 
   const level = (st.vit + st.passe + st.tir + st.def + st.gk) / 5;
   const height = Math.round(clamp(HEIGHT[role] + g() * 6, 163, 203));
   const bmi = clamp(23 + g() * 1.3 + (role === 'D' ? 0.4 : 0), 19.5, 27.5);
-  const weight = Math.round(bmi * (height / 100) ** 2);
+  const weight = Math.round((bmi * height * height) / 10_000);
   return {
     height,
     weight,
@@ -49,7 +49,7 @@ export function makeAttributes(name: string, role: Role, st: Stats): Attributes 
 }
 
 /** Indice de masse corporelle. */
-export const bmiOf = (a: Attributes): number => a.weight / (a.height / 100) ** 2;
+export const bmiOf = (a: Attributes): number => (a.weight * 10_000) / (a.height * a.height);
 
 /** Corpulence en libellé, pour la fiche du joueur. */
 export function buildLabel(a: Attributes): string {

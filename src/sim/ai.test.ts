@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { hyp } from '../core/math';
+import { teamById } from '../data/teams';
 import { freeBall, inPhase, keeperOf, outfieldOf, parkEveryone, place, testMatch } from '../test/helpers';
-import { KEEPER_ROOM, computeRoles, contain, formTarget, keeper, lastDefenderFrac, nearestOpp, shouldPress, support, think } from './ai';
+import { KEEPER_ROOM, closeSupport, computeRoles, contain, formTarget, keeper, lastDefenderFrac, nearestOpp, shouldPress, support, think } from './ai';
 import { AREA_R, F, GB, GT, fracOf, goalX } from './field';
+import { createMatch } from './match';
 import { control } from './physics';
 
 describe('computeRoles', () => {
@@ -211,5 +213,15 @@ describe('tactiques et profils', () => {
     const defending = formTarget(S, wideDef, false);
     const attacking = formTarget(S, wideDef, true);
     expect(defending.y).toBeLessThan(attacking.y);
+  });
+});
+
+describe('soutien au coup d’envoi, en petit effectif', () => {
+  it('deux défenseurs à égale distance : celui du bas va en bas, il ne traverse pas le terrain', () => {
+    const S = createMatch({ teamA: teamById('psg'), teamB: teamById('om'), playersPerTeam: 5, seed: 1 });
+    const c = S.ball.owner!;
+    const backs = S.players.filter((p) => p.team === c.team && p.role === 'D');
+    expect(backs[0]!.y + backs[1]!.y).toBeCloseTo(2 * F.cy);
+    expect(closeSupport(S, c)[1]).toBe(backs.reduce((a, b) => (a.y > b.y ? a : b)));
   });
 });

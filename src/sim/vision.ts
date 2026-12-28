@@ -1,4 +1,4 @@
-import { hyp } from '../core/math';
+import { atan2, exp, hyp } from '../core/math';
 import { AIR_DRAG, AIR_Z, GRAVITY, GROUND_DRAG } from './physics';
 import type { Ball, MatchState, Player } from './types';
 
@@ -13,7 +13,7 @@ export const SCAN_AFTER = 0.45;
 export function inFieldOfView(p: Player, x: number, y: number): boolean {
   const d = hyp(x - p.x, y - p.y);
   if (d < FEEL_DIST) return true;
-  let a = Math.atan2(y - p.y, x - p.x) - p.face;
+  let a = atan2(y - p.y, x - p.x) - p.face;
   while (a > Math.PI) a -= Math.PI * 2;
   while (a < -Math.PI) a += Math.PI * 2;
   return Math.abs(a) <= FOV_HALF;
@@ -29,7 +29,7 @@ export function hiddenByPlayer(S: MatchState, p: Player, b: Ball): boolean {
   const dy = b.y - p.y;
   const d2 = dx * dx + dy * dy;
   if (d2 < FEEL_DIST * FEEL_DIST) return false;
-  const near = (Math.sqrt(d2) - 4) ** 2;
+  const near = (Math.sqrt(d2) - 4) * (Math.sqrt(d2) - 4);
   const r = S.pr * 0.85;
   for (const o of S.players) {
     if (o === p || o === b.owner) continue;
@@ -82,11 +82,11 @@ function extrapolate(p: Player, dt: number): void {
       m.z = 0;
       m.vz = 0;
     }
-    const f = Math.exp(-AIR_DRAG * dt);
+    const f = exp(-AIR_DRAG * dt);
     m.vx *= f;
     m.vy *= f;
   } else {
-    const f = Math.exp(-GROUND_DRAG * dt);
+    const f = exp(-GROUND_DRAG * dt);
     m.vx *= f;
     m.vy *= f;
   }

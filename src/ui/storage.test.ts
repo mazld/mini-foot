@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLUB_KITS, defaultAlt } from '../sim/club';
-import { CLUB_KEY, COLLECTION_KEY, DEFAULTS, STORAGE_KEY, VIEW_KEY, loadClub, loadCollection, loadSettings, loadView, sanitize, sanitizeClub, sanitizeCollection, sanitizeCup, saveClub, saveCollection, saveSettings, saveView } from './storage';
+import { CLUB_KEY, DUEL_KEY, COLLECTION_KEY, DEFAULTS, STORAGE_KEY, VIEW_KEY, loadClub, loadCollection, loadDuels, loadSettings, loadView, sanitize, sanitizeClub, sanitizeCollection, sanitizeCup, saveClub, saveCollection, saveDuels, saveSettings, saveView } from './storage';
 
 const known = (id: string) => ['psg', 'om', 'liv'].includes(id);
 
@@ -135,5 +135,19 @@ describe('sauvegarde du club', () => {
     expect(saveClub(st, club)).toBe(true);
     expect(mem.has(CLUB_KEY)).toBe(true);
     expect(loadClub(st, () => true)).toEqual(club);
+  });
+});
+
+describe('sauvegarde des défis entre amis', () => {
+  it('aller-retour, et données abîmées ignorées', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    expect(loadDuels(storage)).toEqual({ sent: [], matches: [] });
+    saveDuels(storage, { sent: [12], matches: ['abc'] });
+    expect(loadDuels(storage)).toEqual({ sent: [12], matches: ['abc'] });
+    mem.set(DUEL_KEY, '{"sent":["x",3],"matches":[null,"d"]}');
+    expect(loadDuels(storage)).toEqual({ sent: [3], matches: ['d'] });
+    mem.set(DUEL_KEY, 'pas du json');
+    expect(loadDuels(storage)).toEqual({ sent: [], matches: [] });
   });
 });

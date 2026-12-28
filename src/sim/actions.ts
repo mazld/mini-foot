@@ -1,4 +1,4 @@
-import { clamp, hyp, segDist } from '../core/math';
+import { atan2, clamp, cos, exp, hyp, ln, segDist, sin } from '../core/math';
 import { range } from '../core/random';
 import { F, GOAL_H, dirOf, fracOf, goalX, toWorld } from './field';
 import { AIR_DRAG, GRAVITY, GROUND_DRAG } from './physics';
@@ -10,10 +10,10 @@ import { boost, daring, nerve, shakiness, stakes } from './attributes';
 /** Frappe le ballon vers (tx, ty) à la vitesse sp ; vz le soulève (0 = frappe à ras de terre). */
 export function kick(S: MatchState, p: Player, tx: number, ty: number, sp: number, kind: BallKind, vz = 0): void {
   const b = S.ball;
-  const a = Math.atan2(ty - b.y, tx - b.x);
+  const a = atan2(ty - b.y, tx - b.x);
   b.owner = null;
-  b.vx = Math.cos(a) * sp;
-  b.vy = Math.sin(a) * sp;
+  b.vx = cos(a) * sp;
+  b.vy = sin(a) * sp;
   b.z = 0;
   b.vz = vz;
   b.last = p;
@@ -32,7 +32,7 @@ export function kick(S: MatchState, p: Player, tx: number, ty: number, sp: numbe
 export function loft(S: MatchState, p: Player, tx: number, ty: number, T: number, kind: BallKind = 'pass'): void {
   const b = S.ball;
   const d = hyp(tx - b.x, ty - b.y);
-  const sp = (d * AIR_DRAG) / (1 - Math.exp(-AIR_DRAG * T));
+  const sp = (d * AIR_DRAG) / (1 - exp(-AIR_DRAG * T));
   kick(S, p, tx, ty, sp, kind, (GRAVITY * T) / 2);
 }
 
@@ -63,7 +63,7 @@ export const passSpeed = (d: number): number => clamp(d * 1.9 + 170, 260, 680);
 /** Temps mis par un ballon lancé à v0 au sol pour parcourir s (freinage de l'herbe compris). */
 export function rollTime(v0: number, s: number): number {
   const r = 1 - (s * GROUND_DRAG) / v0;
-  return r <= 0.05 ? 3 : -Math.log(r) / GROUND_DRAG;
+  return r <= 0.05 ? 3 : -ln(r) / GROUND_DRAG;
 }
 
 /** Où viser pour servir q : devant lui s'il est lancé (plus loin pour un appel en profondeur). */
@@ -185,16 +185,16 @@ export function pass(S: MatchState, p: Player, q: Player): void {
   // Passe ratée de temps en temps (plus souvent pour les mauvais passeurs) : le ballon part de travers
   if (q.role !== 'GK' && S.rng() < (11 - p.st.passe) * 0.012 * shaky) {
     boost(p, -0.04);
-    const a0 = Math.atan2(b.vy, b.vx);
+    const a0 = atan2(b.vy, b.vx);
     const da = range(S.rng, 0.35, 0.8);
     // Près de son but, le ballon raté part vers l'avant, pas vers sa propre cage
-    const fwd = (x: number) => Math.cos(x) * dirOf(p.team);
+    const fwd = (x: number) => cos(x) * dirOf(p.team);
     const a = fracOf(p.team, p.x) < 0.35
       ? (fwd(a0 + da) >= fwd(a0 - da) ? a0 + da : a0 - da)
       : a0 + (S.rng() < 0.5 ? -1 : 1) * da;
     const s = sp * range(S.rng, 1, 1.25);
-    b.vx = Math.cos(a) * s;
-    b.vy = Math.sin(a) * s;
+    b.vx = cos(a) * s;
+    b.vy = sin(a) * s;
     b.target = null;
   }
 }

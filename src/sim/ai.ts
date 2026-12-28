@@ -1,4 +1,4 @@
-import { clamp, hyp } from '../core/math';
+import { atan2, clamp, cos, hyp, sin } from '../core/math';
 import { range } from '../core/random';
 import { TRAIT_MODS } from '../data/people';
 import { daring } from './attributes';
@@ -104,7 +104,7 @@ export function formTarget(S: MatchState, p: Player, attacking: boolean): { x: n
     if (mods.wide) fy = p.base[1] < 0.5 ? 0.07 : 0.93;
     fy = fy * 0.85 + ballFy * 0.15;
     // … et quitte son couloir pour se balader
-    if (lax > 0) fy += Math.sin(S.time * 0.45 + p.phase) * lax * 0.12;
+    if (lax > 0) fy += sin(S.time * 0.45 + p.phase) * lax * 0.12;
     // Progression et attaque : le bloc glisse vers le couloir choisi
     if ((phase === 'progression' || phase === 'attaque') && !mods.wide) fy += (S.plan.side - 0.5) * 0.22;
   } else {
@@ -230,9 +230,14 @@ export function closeSupport(S: MatchState, c: Player): Player[] {
   supportCache.S = S;
   supportCache.time = S.time;
   supportCache.c = c;
+  const gap = (a: Player, b: Player): number => hyp(a.x - c.x, a.y - c.y) - hyp(b.x - c.x, b.y - c.y);
+  // À 5 ou moins, au coup d'envoi, les deux défenseurs sont à égale distance, à un arrondi près. Le second soutien
+  // se place en bas : à égalité, on prend celui du bas, pour qu'il n'ait pas à traverser le terrain.
+  // (Pas au-delà de 5 : cela changerait le score des matchs déjà joués dans les compétitions enregistrées.)
+  const order = S.perTeam <= 5 ? (a: Player, b: Player) => Math.round(gap(a, b) * 1e6) || b.y - a.y : gap;
   return (supportCache.list = S.players
     .filter((q) => q.team === c.team && q !== c && q.role !== 'GK' && (q.role !== 'A' || S.perTeam <= 5))
-    .sort((a, b) => hyp(a.x - c.x, a.y - c.y) - hyp(b.x - c.x, b.y - c.y))
+    .sort(order)
     .slice(0, 2));
 }
 const supportCache: { S: MatchState | null; time: number; c: Player | null; list: Player[] } = { S: null, time: -1, c: null, list: [] };
@@ -264,10 +269,10 @@ export function support(S: MatchState, p: Player): void {
       case 'buteur': {
         // Sur la ligne du dernier défenseur ; appel en profondeur quand l'équipe avance
         const last = lastDefenderFrac(S, p.team);
-        run = phase === 'contre' || (phase !== 'conservation' && Math.sin(S.time * 0.9 + p.phase) > 0.35 && cf > 0.3);
+        run = phase === 'contre' || (phase !== 'conservation' && sin(S.time * 0.9 + p.phase) > 0.35 && cf > 0.3);
         const fx = clamp(run ? last + 0.1 : last - 0.01, 0.45, 0.96);
         f.x = toWorld(p.team, fx, 0.5).x;
-        f.y += Math.cos(S.time * 0.7 + p.phase) * 30;
+        f.y += cos(S.time * 0.7 + p.phase) * 30;
         if (run) p.spd = 1;
         break;
       }
@@ -295,12 +300,12 @@ export function support(S: MatchState, p: Player): void {
         if (p.role === 'A') {
           // Attaquant : sur la ligne de la défense, il fixe les défenseurs ; il prend la profondeur quand on avance
           const last = lastDefenderFrac(S, p.team);
-          run = phase === 'contre' || (phase !== 'conservation' && Math.sin(S.time * 1.1 + p.phase) > 0.55 && cf > 0.35);
+          run = phase === 'contre' || (phase !== 'conservation' && sin(S.time * 1.1 + p.phase) > 0.55 && cf > 0.35);
           let fx = run ? last + 0.1 : Math.max(fracOf(p.team, f.x), last - 0.02);
           // Attaque placée, ballon sur un côté : il va dans la surface
           if (phase === 'attaque' && Math.abs(c.y - F.cy) > 90) fx = Math.max(fx, 0.87);
           f.x = toWorld(p.team, clamp(fx, 0.4, 0.96), 0.5).x;
-          f.y += Math.cos(S.time * 0.9 + p.phase) * 40;
+          f.y += cos(S.time * 0.9 + p.phase) * 40;
           p.spd = run ? 1 : 0.92;
         } else if (phase === 'attaque' && p.role === 'M') {
           // Les milieux viennent à l'entrée de la surface pour les ballons en retrait
@@ -328,10 +333,10 @@ export function support(S: MatchState, p: Player): void {
 export function mark(S: MatchState, p: Player): void {
   const target = S.markOf.get(p);
   if (target) {
-    const a = Math.atan2(F.cy - target.y, ownGoalX(p.team) - target.x);
+    const a = atan2(F.cy - target.y, ownGoalX(p.team) - target.x);
     const gap = p.trait === 'recuperateur' ? 18 : 26;
-    p.tx = target.x + Math.cos(a) * gap;
-    p.ty = target.y + Math.sin(a) * gap;
+    p.tx = target.x + cos(a) * gap;
+    p.ty = target.y + sin(a) * gap;
     // On tient la ligne au lieu de suivre un appel en profondeur : l'attaquant peut se retrouver hors-jeu
     const fb = fracOf(p.team, S.ball.x);
     if (fb > 0.35) {

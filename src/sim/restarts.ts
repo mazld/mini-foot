@@ -1,4 +1,4 @@
-import { clamp, hyp } from '../core/math';
+import { clamp, cos, hyp, sin } from '../core/math';
 import { cornerKick, freeKick, penaltyKick, throwIn } from './actions';
 import { formTarget, keeper } from './ai';
 import { AREA_R, BR, F, PENALTY_SPOT, dirOf, goalX, other, ownGoalX } from './field';
@@ -91,7 +91,7 @@ function cornerSlots(S: MatchState, r: Restart): void {
   inBox.forEach((p, i) => {
     const ang = -0.9 + (1.8 * (i + 0.5)) / inBox.length;
     const rad = i % 2 ? 105 : 65;
-    r.slots.set(p, { x: gx - d * Math.cos(ang) * rad, y: F.cy + Math.sin(ang) * rad });
+    r.slots.set(p, { x: gx - d * cos(ang) * rad, y: F.cy + sin(ang) * rad });
   });
   const defenders = outfield(S, other(r.team)).sort((a, c) => a.base[0] - c.base[0]);
   inBox.forEach((att, i) => {

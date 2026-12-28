@@ -48,6 +48,10 @@ export interface MatchOptions {
   formA?: readonly Slot[];
   /** Maillot imposé de l'équipe A. */
   kitA?: Kit;
+  /** Les mêmes, pour l'équipe B (défi entre deux clubs). */
+  lineupB?: Lineup;
+  formB?: readonly Slot[];
+  kitB?: Kit;
 }
 
 /** Titulaires et remplaçants des deux équipes, tirés avec le hasard donné. */
@@ -65,8 +69,9 @@ export function createMatch(o: MatchOptions): MatchState {
   const home: Side = o.home ?? 0;
   const lineups = pickLineups(o.teamA, o.teamB, o.playersPerTeam, o.lineupSeed === undefined ? rng : mulberry32(o.lineupSeed));
   if (o.lineupA) lineups[0] = o.lineupA;
+  if (o.lineupB) lineups[1] = o.lineupB;
 
-  if (o.formA && o.formA.length !== o.playersPerTeam) throw new RangeError(`Formation à ${o.formA.length} joueurs pour ${o.playersPerTeam}`);
+  for (const f of [o.formA, o.formB]) if (f && f.length !== o.playersPerTeam) throw new RangeError(`Formation à ${f.length} joueurs pour ${o.playersPerTeam}`);
 
   const S: MatchState = {
     rng,
@@ -119,9 +124,10 @@ export function createMatch(o: MatchOptions): MatchState {
   };
 
   if (o.kitA) S.teams[0].k = o.kitA;
+  if (o.kitB) S.teams[1].k = o.kitB;
 
   for (const t of [0, 1] as const) {
-    (t === 0 && o.formA ? o.formA : form).forEach((slot, i) => {
+    ((t === 0 ? o.formA : o.formB) ?? form).forEach((slot, i) => {
       S.players.push(makePlayer(rng, t, S.teams[t].st, slot.role, [slot.fx, slot.fy], lineups[t]!.starters[i]!));
     });
   }

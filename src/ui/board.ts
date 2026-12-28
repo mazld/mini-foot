@@ -33,8 +33,9 @@ export function initBoard(S: MatchState): void {
     name.replaceChildren(el('span', 'sb-long', t.name), el('span', 'sb-short', t.short));
     name.title = t.name;
   }
-  byId('leagueA').textContent = LEAGUE_LABEL[A.league];
-  byId('leagueB').textContent = LEAGUE_LABEL[B.league];
+  const league = (t: typeof A): string => (t.id.startsWith('duel-') ? 'Défi entre amis' : LEAGUE_LABEL[t.league]);
+  byId('leagueA').textContent = league(A);
+  byId('leagueB').textContent = league(B);
   byId('crestA').replaceChildren(badgeElement(A, 46));
   byId('crestB').replaceChildren(badgeElement(B, 46));
   byId('kitA').replaceChildren(kitElement(A.k, 22));

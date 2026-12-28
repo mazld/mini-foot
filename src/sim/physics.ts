@@ -1,4 +1,4 @@
-import { clamp, hyp } from '../core/math';
+import { atan2, clamp, cos, exp, hyp, sin } from '../core/math';
 import { range } from '../core/random';
 import { TRAIT_MODS } from '../data/people';
 import { accelRate, boost, headHeight, legs, powerOf } from './attributes';
@@ -35,7 +35,7 @@ export function flightTime(z: number, vz: number): number {
 /** Point où le ballon va retomber (ou sa position, s'il roule). */
 export function landingPoint(b: { x: number; y: number; vx: number; vy: number; z: number; vz: number }): { x: number; y: number; t: number } {
   const t = flightTime(b.z, b.vz);
-  const k = (1 - Math.exp(-AIR_DRAG * t)) / AIR_DRAG;
+  const k = (1 - exp(-AIR_DRAG * t)) / AIR_DRAG;
   return { x: b.x + b.vx * k, y: b.y + b.vy * k, t };
 }
 
@@ -86,9 +86,9 @@ export function movePlayer(p: Player, dt: number, pr: number, look?: { x: number
   // Sans sprinter, un joueur trottine de côté ou à reculons en gardant le ballon à l'œil ;
   // en plein sprint il regarde devant lui, et doit tourner la tête (scan) pour retrouver le ballon
   const jog = p.spd < 0.95 || p.role === 'GK';
-  if (look && (scan || (jog && speed > 25))) p.face = turnTowards(p.face, Math.atan2(look.y - p.y, look.x - p.x), Math.min(1, dt * 9));
-  else if (speed > 25) p.face = turnTowards(p.face, Math.atan2(p.vy, p.vx), Math.min(1, dt * 10));
-  else if (look) p.face = turnTowards(p.face, Math.atan2(look.y - p.y, look.x - p.x), Math.min(1, dt * 5));
+  if (look && (scan || (jog && speed > 25))) p.face = turnTowards(p.face, atan2(look.y - p.y, look.x - p.x), Math.min(1, dt * 9));
+  else if (speed > 25) p.face = turnTowards(p.face, atan2(p.vy, p.vx), Math.min(1, dt * 10));
+  else if (look) p.face = turnTowards(p.face, atan2(look.y - p.y, look.x - p.x), Math.min(1, dt * 5));
   p.stride += speed * dt * 0.09;
 }
 
@@ -142,17 +142,17 @@ export function deflect(S: MatchState, p: Player, k: number, parry = false): voi
   if (parry) {
     // Le gardien repousse le ballon loin de son but, du côté qui l'en éloigne le plus (souvent en corner)
     const turn = range(S.rng, 1.4, 2.2);
-    const base = Math.atan2(b.vy, b.vx);
-    const away = (x: number) => Math.cos(x) * dirOf(p.team);
+    const base = atan2(b.vy, b.vx);
+    const away = (x: number) => cos(x) * dirOf(p.team);
     a = away(base + turn) >= away(base - turn) ? base + turn : base - turn;
     // Tir très croisé : on s'assure quand même que le ballon ressort du but
-    if (away(a) < 0.3) a = Math.atan2((Math.sin(a) >= 0 ? 1 : -1) * 0.95, 0.3 * dirOf(p.team));
+    if (away(a) < 0.3) a = atan2((sin(a) >= 0 ? 1 : -1) * 0.95, 0.3 * dirOf(p.team));
   } else {
-    a = Math.atan2(b.y - p.y, b.x - p.x) + range(S.rng, -0.6, 0.6);
+    a = atan2(b.y - p.y, b.x - p.x) + range(S.rng, -0.6, 0.6);
   }
   const sp = hyp(b.vx, b.vy) * k;
-  b.vx = Math.cos(a) * sp;
-  b.vy = Math.sin(a) * sp;
+  b.vx = cos(a) * sp;
+  b.vy = sin(a) * sp;
   b.vz = Math.abs(b.vz) * 0.3 + (b.z > AIR_Z ? 40 : 0);
   S.offsideCall ??= touchBall(S, p, parry);
   b.last = p; // dernier à toucher le ballon : compte pour les touches et les corners
@@ -194,9 +194,9 @@ export function header(S: MatchState, p: Player): boolean {
     return false;
   }
   S.offsideCall ??= touchBall(S, p, false);
-  const a = Math.atan2(ty - b.y, tx - b.x);
-  b.vx = Math.cos(a) * sp;
-  b.vy = Math.sin(a) * sp;
+  const a = atan2(ty - b.y, tx - b.x);
+  b.vx = cos(a) * sp;
+  b.vy = sin(a) * sp;
   b.vz = vz;
   b.last = p;
   clearShot(b);
@@ -237,7 +237,7 @@ export function tackles(S: MatchState): Foul | null {
       } else {
         const b = S.ball;
         const a = range(S.rng, 0, Math.PI * 2);
-        Object.assign(b, { owner: null, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, last: o, offside: null });
+        Object.assign(b, { owner: null, vx: cos(a) * 240, vy: sin(a) * 240, last: o, offside: null });
         clearShot(b);
         o.cool = 0.2;
       }
@@ -356,7 +356,7 @@ export function updateBall(S: MatchState, dt: number): BallEvent {
     // En l'air : pesanteur, peu de freinage ; au contact du sol, le ballon rebondit en perdant de l'élan
     b.z += b.vz * dt - 0.5 * GRAVITY * dt * dt;
     b.vz -= GRAVITY * dt;
-    const f = Math.exp(-AIR_DRAG * dt);
+    const f = exp(-AIR_DRAG * dt);
     b.vx *= f;
     b.vy *= f;
     if (b.z <= 0) {
@@ -367,7 +367,7 @@ export function updateBall(S: MatchState, dt: number): BallEvent {
       if (b.vz < 45) b.vz = 0;
     }
   } else {
-    const f = Math.exp(-GROUND_DRAG * dt);
+    const f = exp(-GROUND_DRAG * dt);
     b.vx *= f;
     b.vy *= f;
   }

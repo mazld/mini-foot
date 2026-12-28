@@ -1,6 +1,6 @@
-import { CLUB_KITS, CLUB_PLAYERS, type ClubSave, DEFAULT_FORMATION, DIVISION_NAMES, PROMOTION_WINS, defaultAlt } from '../sim/club';
+import { CLUB_KITS, CLUB_PLAYERS, type ClubSave, DEFAULT_FORMATION, CLUB_NAME_MAX, DIVISION_NAMES, PROMOTION_WINS, defaultAlt, sanitizeKit } from '../sim/club';
 import { FORMATIONS } from '../sim/formation';
-import { KIT_PATTERNS, type Kit, type KitPattern, type Side } from '../sim/types';
+import type { Side } from '../sim/types';
 
 /** Nombres de joueurs proposés. */
 export const PLAYER_CHOICES = [3, 5, 7, 11] as const;
@@ -156,20 +156,8 @@ export function saveCollection(storage: Pick<Storage, 'setItem'> | undefined, s:
 }
 
 export const CLUB_KEY = 'mini-foot:club';
-const CLUB_NAME_MAX = 24;
 
 /** Valide un club lu ; null s'il n'y en a pas (ou plus aucun joueur connu). */
-/** Maillot enregistré ; null si une couleur est illisible, motif inconnu → uni. */
-function sanitizeKit(raw: unknown): Kit | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const o = raw as Partial<Record<keyof Kit, unknown>>;
-  const color = (v: unknown): string | null => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
-  const p = color(o.p);
-  const s = color(o.s);
-  if (!p || !s) return null;
-  return { p, s, pattern: KIT_PATTERNS.includes(o.pattern as KitPattern) ? (o.pattern as KitPattern) : 'plain' };
-}
-
 export function sanitizeClub(raw: unknown, knownCard: (id: string) => boolean): ClubSave | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Partial<Record<keyof ClubSave, unknown>>;
@@ -216,5 +204,33 @@ export function saveClub(storage: Pick<Storage, 'setItem'> | undefined, s: ClubS
     return !!storage;
   } catch {
     return false;
+  }
+}
+
+/** Défis entre amis : graines des défis envoyés (pour reconnaître les siens) et codes des derniers matchs. */
+export interface DuelSave {
+  sent: number[];
+  matches: string[];
+}
+
+export const DUEL_KEY = 'mini-foot:duels';
+
+export function loadDuels(storage: Pick<Storage, 'getItem'> | undefined): DuelSave {
+  try {
+    const o = (JSON.parse(storage?.getItem(DUEL_KEY) ?? 'null') ?? {}) as Partial<Record<keyof DuelSave, unknown>>;
+    return {
+      sent: Array.isArray(o.sent) ? o.sent.filter((n): n is number => typeof n === 'number') : [],
+      matches: Array.isArray(o.matches) ? o.matches.filter((c): c is string => typeof c === 'string') : [],
+    };
+  } catch {
+    return { sent: [], matches: [] };
+  }
+}
+
+export function saveDuels(storage: Pick<Storage, 'setItem'> | undefined, s: DuelSave): void {
+  try {
+    storage?.setItem(DUEL_KEY, JSON.stringify(s));
+  } catch {
+    // Stockage plein ou interdit : on ignore
   }
 }

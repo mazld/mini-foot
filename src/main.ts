@@ -10,6 +10,7 @@ import type { MatchState } from './sim/types';
 import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
 import { cuesBetween, watch } from './ui/cues';
 import { type ClubMatch, initClub } from './ui/club';
+import type { DuelMatch } from './ui/duel';
 import { type CollectionApi, initCollection } from './ui/collection';
 import { initShop } from './ui/shop';
 import { type WatchChoice, initCompetition } from './ui/competition';
@@ -34,12 +35,14 @@ let timeline: Timeline | null = null;
 let seekTarget: number | null = null;
 /** Temps de calcul laissé à la frise à chaque image (ms) : le match affiché reste fluide. */
 const TIMELINE_BUDGET = 6;
-type Choice = SetupChoice | WatchChoice | ClubMatch['choice'];
+type Choice = SetupChoice | WatchChoice | ClubMatch['choice'] | DuelMatch['choice'];
 let lastChoice: Choice | null = null;
 /** Écran où revenir après le match : sélection des équipes ou compétition. */
 let back: 'setup' | 'cup' | 'club' = 'setup';
 /** Match du club en cours : on ne saute pas au-delà du moment déjà regardé, et le gain n'est crédité qu'une fois. */
 let clubMatch: ClubMatch | null = null;
+/** Match entre amis en cours : pas de gain, on peut se déplacer librement dans le match. */
+let duelMatch: DuelMatch | null = null;
 let watched = 0;
 let credited = false;
 let speed = 1;
@@ -137,7 +140,10 @@ function start(choice: Choice, from: typeof back = back): void {
   // « Rejouer » relance le match depuis le début, même après avoir revu un but
   lastChoice = 'goal' in choice ? { ...choice, goal: undefined } : choice;
   back = from;
-  if (from !== 'club') clubMatch = null;
+  if (from !== 'club') {
+    clubMatch = null;
+    duelMatch = null;
+  }
   watched = 0;
   credited = false;
   byId('clubResult').hidden = true;
@@ -217,6 +223,12 @@ let collection: CollectionApi | null = null;
 const club = initClub(
   (m) => {
     clubMatch = m;
+    duelMatch = null;
+    start(m.choice, 'club');
+  },
+  (m) => {
+    clubMatch = null;
+    duelMatch = m;
     start(m.choice, 'club');
   },
   (cards) => void collection?.addCards(cards),
@@ -252,6 +264,16 @@ byId('modeCup').onclick = () => goTab('cup');
 byId('modeClub').onclick = () => goTab('club');
 byId('modeCards').onclick = () => goTab('cards');
 byId('modeShop').onclick = () => goTab('shop');
+
+/** Lien de défi (#defi=…) : on ouvre l'onglet Club, et on nettoie l'adresse pour ne pas le relire au rechargement. */
+function openDuelLink(): void {
+  if (!location.hash.startsWith('#defi=')) return;
+  const link = location.hash;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  goTab('club');
+  club.receiveDuel(link);
+}
+window.addEventListener('hashchange', openDuelLink);
 
 // Bouton retour de l'en-tête : pendant un match, ou dans une compétition lancée.
 // Chacun de ces écrans a son entrée dans l'historique : le geste retour du téléphone le ferme aussi.
@@ -390,6 +412,12 @@ function frame(now: number): void {
       result.textContent = club.finish(clubMatch, w === null ? 'draw' : w === 0 ? 'win' : 'loss');
       result.hidden = false;
     }
+    if (duelMatch && S.over && !credited) {
+      credited = true;
+      const result = byId('clubResult');
+      duelMatch.onEnd(result);
+      result.hidden = false;
+    }
     if (replayIn >= 0) {
       replayIn -= real;
       if (replayIn < 0 && view.replays && pendingFrames.length > 0) replay = { frames: pendingFrames, t: 0 };
@@ -417,3 +445,4 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+openDuelLink();

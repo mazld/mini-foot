@@ -9,7 +9,7 @@ import type { Lineup, Pick, Position } from '../data/squads';
 import { KIT_CLASH_THRESHOLD, TACTICS, TEAMS } from '../data/teams';
 import { CATALOG, type PlayerCard, cardById, engineRating } from './cards';
 import { FORMATIONS, formationSlots } from './formation';
-import type { Kit, Role, Stats, TeamDef } from './types';
+import { KIT_PATTERNS, type Kit, type KitPattern, type Role, type Stats, type TeamDef } from './types';
 
 export type MatchResult = 'win' | 'draw' | 'loss';
 
@@ -38,6 +38,7 @@ export const START_COINS = 200;
 export const PROMOTION_WINS = 5;
 /** Les matchs du club se jouent à 11. */
 export const CLUB_PLAYERS = 11;
+export const CLUB_NAME_MAX = 24;
 export const DEFAULT_FORMATION = FORMATIONS[0]!;
 export const DIVISION_NAMES: readonly string[] = ['Division 5', 'Division 4', 'Division 3', 'Division 2', 'Division 1', 'Élite'];
 
@@ -119,15 +120,23 @@ export function clubEleven(squad: readonly PlayerCard[], formation: string, xi: 
   return out.map((c) => c ?? take((x) => x.pos !== 'GK') ?? take(() => true));
 }
 
-/** Composition pour le moteur : titulaires dans l'ordre des postes, numérotés de 1 à 11, et remplaçants. */
-export function clubLineup(squad: readonly PlayerCard[], formation: string, xi: ClubSave['xi'] = []): Lineup {
-  const eleven = clubEleven(squad, formation, xi);
+/** Composition pour le moteur : titulaires dans l'ordre des postes, numérotés de 1 à 11, et remplaçants dans l'ordre donné. */
+export function lineupOf(eleven: readonly (PlayerCard | null)[], bench: readonly PlayerCard[]): Lineup {
   const pick = (c: PlayerCard, num: number): Pick => ({ num, name: c.name, nat: c.nat, st: cardToStats(c) });
   return {
     // Effectif trop court (cartes disparues de la base) : un jeune du club dépanne
     starters: eleven.map((c, i) => (c ? pick(c, i + 1) : { num: i + 1, name: `Jeune du club ${i + 1}`, st: { vit: 3, passe: 3, tir: 3, def: 3, gk: 3 } })),
-    bench: [...squad].sort(byRating).filter((c) => !eleven.includes(c)).map((c, i) => pick(c, eleven.length + 1 + i)),
+    bench: bench.map((c, i) => pick(c, eleven.length + 1 + i)),
   };
+}
+
+/** Joueurs hors du onze, les mieux notés d'abord. */
+export const clubBench = (squad: readonly PlayerCard[], eleven: readonly (PlayerCard | null)[]): PlayerCard[] =>
+  [...squad].sort(byRating).filter((c) => !eleven.includes(c));
+
+export function clubLineup(squad: readonly PlayerCard[], formation: string, xi: ClubSave['xi'] = []): Lineup {
+  const eleven = clubEleven(squad, formation, xi);
+  return lineupOf(eleven, clubBench(squad, eleven));
 }
 
 /**
@@ -152,6 +161,17 @@ function shortOf(name: string): string {
   return letters.slice(0, 3) || 'MCL';
 }
 
+/** Valide un maillot lu (sauvegarde, code de défi) ; null si une couleur est illisible, motif inconnu → uni. */
+export function sanitizeKit(raw: unknown): Kit | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<Record<keyof Kit, unknown>>;
+  const color = (v: unknown): string | null => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
+  const p = color(o.p);
+  const s = color(o.s);
+  if (!p || !s) return null;
+  return { p, s, pattern: KIT_PATTERNS.includes(o.pattern as KitPattern) ? (o.pattern as KitPattern) : 'plain' };
+}
+
 /** Maillot extérieur par défaut : blanc, ou noir pour un maillot déjà clair. */
 export function defaultAlt(k: Kit): Kit {
   const light = ['#ffffff', '#facc15'].includes(k.p);
@@ -159,7 +179,7 @@ export function defaultAlt(k: Kit): Kit {
 }
 
 /** Maillot porté contre cette équipe : domicile ou extérieur, l'autre si on se confond avec l'équipe qui reçoit. */
-export function clubKit(save: ClubSave, opponent: TeamDef, away: boolean): Kit {
+export function clubKit(save: { kit: Kit; alt: Kit }, opponent: { kit: Kit }, away: boolean): Kit {
   if (!away) return save.kit;
   const dist = (k: Kit): number => colorDist(k.p, opponent.kit.p);
   return dist(save.alt) < KIT_CLASH_THRESHOLD && dist(save.kit) > dist(save.alt) ? save.kit : save.alt;
@@ -167,16 +187,17 @@ export function clubKit(save: ClubSave, opponent: TeamDef, away: boolean): Kit {
 
 export const squadCards = (save: ClubSave): PlayerCard[] => save.squad.map(cardById).filter((c): c is PlayerCard => !!c);
 
-/** Le club comme une équipe du jeu ; son niveau est la moyenne de ses titulaires. */
-export function clubTeam(save: ClubSave): TeamDef {
-  const starters = clubLineup(squadCards(save), save.formation, save.xi).starters;
+/** Un club comme une équipe du jeu ; son niveau est la moyenne de ses titulaires. */
+export function teamOf(id: string, club: { name: string; kit: Kit; alt: Kit }, starters: Lineup['starters']): TeamDef {
   const keys = ['vit', 'passe', 'tir', 'def', 'gk'] as const;
   const field = starters.slice(1);
   const st = Object.fromEntries(keys.map((k) => [k, Math.round(field.reduce((s, p) => s + (p.st?.[k] ?? 3), 0) / Math.max(1, field.length))])) as unknown as Stats;
   // Le niveau de gardien de l'équipe est celui de son gardien
   st.gk = starters[0]?.st?.gk ?? 3;
-  return { id: 'club', league: 'MC', name: save.name, short: shortOf(save.name), style: 'Mon club', kit: save.kit, alt: save.alt, st, tactic: TACTICS.equilibre };
+  return { id, league: 'MC', name: club.name, short: shortOf(club.name), style: 'Mon club', kit: club.kit, alt: club.alt, st, tactic: TACTICS.equilibre };
 }
+
+export const clubTeam = (save: ClubSave): TeamDef => teamOf('club', save, clubLineup(squadCards(save), save.formation, save.xi).starters);
 
 /** Fonde un club : effectif de départ et pièces. */
 export function newClub(name: string, kit: number, rng: Rng): { save: ClubSave; starters: PlayerCard[] } {

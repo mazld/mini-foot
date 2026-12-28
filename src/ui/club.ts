@@ -33,6 +33,7 @@ import { FORMATIONS, type Slot, formationSlots } from '../sim/formation';
 import { KIT_PATTERNS, type Kit, type KitPattern, type Role, type Side, type TeamDef } from '../sim/types';
 import { cardElement } from './card';
 import { byId } from './dom';
+import { type DuelMatch, initDuel } from './duel';
 import { loadClub, saveClub } from './storage';
 import { badgeElement, crestImg, kitElement } from './visuals';
 
@@ -55,6 +56,8 @@ export interface ClubApi {
   finish(m: ClubMatch, r: MatchResult): string;
   /** Prévient quand le club change (pièces, effectif), pour redessiner l'album. */
   onChange(fn: () => void): void;
+  /** Défi ou match entre amis reçu par un lien. */
+  receiveDuel(text: string): void;
 }
 
 const RESULT_LABEL: Record<MatchResult, string> = { win: 'Victoire', draw: 'Match nul', loss: 'Défaite' };
@@ -98,7 +101,7 @@ function choices<T extends string>(label: string, options: readonly (readonly [T
   return host;
 }
 
-export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: PlayerCard[]) => void): ClubApi {
+export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) => void, onFounded: (cards: PlayerCard[]) => void): ClubApi {
   const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
   const known = (id: string): boolean => !!cardById(id);
   let save: ClubSave | null = loadClub(storage, known);
@@ -109,6 +112,7 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
   let welcome = false;
   /** Poste touché sur le terrain : la liste des joueurs à y mettre est ouverte. */
   let openSlot: number | null = null;
+  const duel = initDuel(playDuel, () => render());
 
   function commit(next: ClubSave): void {
     save = next;
@@ -174,7 +178,8 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
     const form = el('div', 'club-form');
     form.append(el('label', 'opt-label', 'Nom'), name, el('span', 'opt-label', 'Maillot'), kits, el('small', 'club-hint', 'Tu pourras changer motif et couleurs ensuite.'), go);
     box.append(form);
-    root.replaceChildren(box);
+    const invite = duel.element(null);
+    root.replaceChildren(...(invite ? [invite] : []), box);
   }
 
   // ---------- Composition ----------
@@ -352,7 +357,7 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
       list.append(row);
     }
     opp.append(list);
-    parts.push(opp, lineupBox(s, cards, eleven));
+    parts.push(duel.element(s)!, opp, lineupBox(s, cards, eleven));
 
     const kits = el('div', 'box club-kit-box');
     kits.append(el('h3', undefined, 'Maillots'), kitEditor(s, 'kit', 'Domicile'), kitEditor(s, 'alt', 'Extérieur'),
@@ -411,5 +416,6 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
       return `${RESULT_LABEL[r]} · +${gain} 🪙${promoted ? ` · Montée en ${DIVISION_NAMES[next.division]} !` : ''}`;
     },
     onChange: (fn) => void listeners.push(fn),
+    receiveDuel: duel.receive,
   };
 }

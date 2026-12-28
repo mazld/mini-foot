@@ -950,6 +950,22 @@ body.cer-open { overflow:hidden; }
 .club-bar { height:6px; border-radius:3px; background:rgba(var(--slate-rgb),.18); overflow:hidden; }
 .club-bar i { display:block; height:100%; background:#4ade80; border-radius:3px; }
 .club-coins { font-family:var(--mono); font-size:16px; color:var(--gold); white-space:nowrap; }
+/* Défi entre amis */
+.duel-banner { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:6px 0 12px; padding:12px 14px; border-radius:12px; background:rgba(var(--neon-rgb),.1); border:1px solid rgba(var(--neon-rgb),.45); }
+.duel-words { flex:1 1 180px; min-width:0; display:grid; gap:2px; font-size:13px; color:var(--mut); overflow-wrap:anywhere; }
+.duel-words b { color:var(--txt); font-size:15px; }
+.duel-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.duel-error { margin:6px 0 12px; padding:10px 14px; border-radius:12px; font-size:13px; background:rgba(244,63,94,.1); border:1px solid rgba(244,63,94,.4); }
+.duel-feedback { margin:8px 0 0; font-size:12.5px; color:var(--mut); }
+.duel-feedback:empty { display:none; }
+.duel-form { display:flex; gap:8px; margin:12px 0; }
+.duel-input { flex:1; min-width:0; width:100%; font:inherit; font-size:16px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--well); color:var(--txt); }
+.duel-list { display:grid; gap:6px; margin-top:6px; }
+.duel-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+.duel-names { flex:1 1 160px; min-width:0; overflow-wrap:anywhere; }
+.duel-send { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.duel-send .duel-feedback { margin:0; }
+.club-result .duel-send { display:flex; justify-content:center; margin-top:8px; }
 .club-welcome { margin:0; padding:10px 14px; border-radius:12px; background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); font-size:13.5px; }
 .club-list { display:grid; gap:4px; max-height:420px; overflow:auto; }
 .club-opp { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:9px; }
