@@ -42,8 +42,8 @@ export interface Tactic {
   directness: number;
 }
 
-/** Championnat : Ligue 1, Premier League, Liga, Bundesliga, Liga Portugal, Ekstraklasa, les sélections de la Coupe du Monde, ou « mon club » (MC). */
-export type League = 'L1' | 'L2' | 'PL' | 'LL' | 'BL' | 'LP' | 'EK' | 'WC' | 'MC';
+/** Championnat : Ligue 1, Premier League, Liga, Serie A, Bundesliga, Liga Portugal, Ekstraklasa, les sélections de la Coupe du Monde, ou « mon club » (MC). */
+export type League = 'L1' | 'L2' | 'PL' | 'LL' | 'SA' | 'BL' | 'LP' | 'EK' | 'WC' | 'MC';
 
 export interface TeamDef {
   id: string;

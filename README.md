@@ -8,8 +8,8 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
 
 ## Ce qu'on peut faire
 
-- **Plus de 170 équipes** : les clubs de sept championnats 2026-2027 (Ligue 1, Ligue 2, Premier League, Liga,
-  Bundesliga, Liga Portugal, Ekstraklasa) et les 48 sélections de la Coupe du Monde 2026,
+- **Plus de 190 équipes** : les clubs de huit championnats 2026-2027 (Ligue 1, Ligue 2, Premier League, Liga,
+  Serie A, Bundesliga, Liga Portugal, Ekstraklasa) et les 48 sélections de la Coupe du Monde 2026,
   avec leurs vrais effectifs (relevés sur Wikipédia), leurs maillots et leur style de jeu.
 - **De 2 à 30 joueurs par équipe**, pour du futsal comme pour de la grande bataille.
 - **Des joueurs qui ont chacun leur caractère** : taille, poids, accélération, endurance, sang-froid,

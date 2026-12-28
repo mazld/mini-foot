@@ -22,6 +22,13 @@ describe('catalogue des cartes', () => {
     for (const c of nationOnly) expect(c.nation).toBeUndefined();
   });
 
+  it('deux joueurs différents de même nom ont chacun leur carte', () => {
+    const kaba = CATALOG.filter((c) => c.name === 'Mohamed Kaba');
+    expect(kaba.map((c) => c.team).sort()).toEqual(['gil', 'lec']);
+    // Le premier garde son identifiant : les collections existantes ne changent pas
+    expect(cardById(normName('Mohamed Kaba'))!.team).toBe('gil');
+  });
+
   it('note déterministe, entre 0 et 100', () => {
     const st = teamById('psg').st;
     expect(playerRating('Ousmane Dembélé', 'FW', 10, st)).toBe(playerRating('Ousmane Dembélé', 'FW', 10, st));

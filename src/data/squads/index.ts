@@ -10,6 +10,7 @@ import { NATIONALITIES } from './nationalities';
 import { POLAND_SQUADS } from './poland';
 import { PORTUGAL_SQUADS } from './portugal';
 import { PREMIER_LEAGUE_SQUADS } from './premierleague';
+import { SERIEA_SQUADS } from './seriea';
 
 /** Poste tel qu'écrit dans les effectifs. */
 export type Position = 'GK' | 'DF' | 'MF' | 'FW';
@@ -68,7 +69,7 @@ export function parseNationalities(text: string): Map<string, Map<string, string
 const NATS = parseNationalities(NATIONALITIES);
 
 export const SQUADS: ReadonlyMap<string, readonly SquadPlayer[]> = new Map(
-  [LIGUE1_SQUADS, LIGUE2_SQUADS, PREMIER_LEAGUE_SQUADS, LALIGA_SQUADS, BUNDESLIGA_SQUADS, PORTUGAL_SQUADS, POLAND_SQUADS, NATIONAL_SQUADS].flatMap((text) => [...parseSquads(text)]).map(([id, players]) => {
+  [LIGUE1_SQUADS, LIGUE2_SQUADS, PREMIER_LEAGUE_SQUADS, LALIGA_SQUADS, BUNDESLIGA_SQUADS, PORTUGAL_SQUADS, POLAND_SQUADS, SERIEA_SQUADS, NATIONAL_SQUADS].flatMap((text) => [...parseSquads(text)]).map(([id, players]) => {
     const nats = NATS.get(id);
     return [id, players.map((p) => ({ ...p, nat: p.nat ?? nats?.get(normName(p.name)) }))] as const;
   }),

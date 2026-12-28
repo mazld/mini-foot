@@ -125,6 +125,10 @@ function cardStats(name: string, pos: Position, st: Stats, rating: number): [str
 /** Parts visées du catalogue, des moins bonnes aux meilleures. */
 const RARITY_SHARE: Record<Rarity, number> = { bronze: 0.45, silver: 0.35, gold: 0.18, legend: 0.02 };
 
+/** Deux joueurs différents de même nom : autre nationalité, ou l'un gardien et l'autre joueur de champ. */
+const isHomonym = (a: Pick<PlayerCard, 'nat' | 'pos'>, b: Pick<PlayerCard, 'nat' | 'pos'>): boolean =>
+  (!!a.nat && !!b.nat && a.nat !== b.nat) || (a.pos === 'GK') !== (b.pos === 'GK');
+
 function buildCatalog(): PlayerCard[] {
   const byId = new Map<string, Omit<PlayerCard, 'rarity' | 'price'>>();
   // Les clubs d'abord : un joueur de club et de sélection garde son club
@@ -132,8 +136,13 @@ function buildCatalog(): PlayerCard[] {
   const nations = TEAMS.filter((t) => t.flag);
   for (const t of clubs) {
     for (const p of SQUADS.get(t.id) ?? []) {
-      const id = normName(p.name);
-      if (byId.has(id)) continue;
+      let id = normName(p.name);
+      const known = byId.get(id);
+      if (known) {
+        if (!isHomonym(known, p)) continue;
+        // Le premier garde son identifiant, pour ne pas toucher aux collections déjà commencées
+        id = `${id} (${t.id})`;
+      }
       const rating = playerRating(p.name, p.pos, p.num, t.st);
       byId.set(id, { id, name: p.name, pos: p.pos, team: t.id, nat: p.nat, rating, stats: cardStats(p.name, p.pos, t.st, rating) });
     }
