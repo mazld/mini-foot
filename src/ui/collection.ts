@@ -1,6 +1,6 @@
 /**
  * Onglet « Collection » : le booster du jour (8 cartes, une fois par jour) et l'album des cartes obtenues.
- * Les cartes sont verrouillées (grisées) : on pourra les acheter à l'étape suivante du mode.
+ * D'autres cartes s'achètent en packs dans l'onglet « Boutique ».
  */
 import { randomSeed, mulberry32 } from '../core/random';
 import { LEAGUE_LABEL, TEAMS, teamById } from '../data/teams';
@@ -12,6 +12,7 @@ import type { ClubApi } from './club';
 import type { Cue } from './cues';
 import { byId } from './dom';
 import { countryName } from './flags';
+import { TEAR_MS, revealCards, wait } from './reveal';
 import { type CollectionSave, loadCollection, saveCollection } from './storage';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -20,10 +21,6 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   if (text !== undefined) e.textContent = text;
   return e;
 }
-
-const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms));
-const isRare = (r: Rarity): boolean => r === 'gold' || r === 'legend';
 
 /** « 5 h 12 min 03 s » */
 function countdown(ms: number): string {
@@ -45,8 +42,12 @@ interface Filters {
 
 /** Ce que la collection laisse faire de l'extérieur. */
 export interface CollectionApi {
-  /** Ajoute des cartes à la collection (effectif de départ du club), sans toucher au booster. */
-  addCards(cards: readonly PlayerCard[]): void;
+  /** Ajoute des cartes (effectif de départ, packs) sans toucher au booster ; faux si l'enregistrement a échoué. */
+  addCards(cards: readonly PlayerCard[]): boolean;
+  /** Identifiants des cartes obtenues. */
+  owned(): ReadonlySet<string>;
+  /** Passe sur l'album, trié par date : les dernières cartes en premier. */
+  showLatest(): void;
 }
 
 export function initCollection(play: (cue: Cue) => void, club: ClubApi): CollectionApi {
@@ -117,9 +118,10 @@ export function initCollection(play: (cue: Cue) => void, club: ClubApi): Collect
   /** Cartes du dernier booster (pour les remontrer jusqu'au suivant, à midi). */
   function todaysCards(): PlayerCard[] {
     if (!save.lastBooster) return [];
-    return Object.entries(save.owned)
-      .filter(([, at]) => boosterDay(new Date(at)) === save.lastBooster)
-      .map(([id]) => cardById(id)!)
+    // Sauvegarde d'avant la boutique : on retrouve les cartes à leur date
+    const ids = save.boosterCards ?? Object.keys(save.owned).filter((id) => boosterDay(new Date(save.owned[id]!)) === save.lastBooster);
+    return ids
+      .map((id) => cardById(id)!)
       .sort((a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.rating - b.rating);
   }
 
@@ -168,70 +170,17 @@ export function initCollection(play: (cue: Cue) => void, club: ClubApi): Collect
     const at = Date.now();
     for (const c of drawn) save.owned[c.id] = at;
     save.lastBooster = boosterDay(new Date(at));
+    save.boosterCards = drawn.map((c) => c.id);
     const saved = persist();
     renderCounter();
 
     play('tear');
     pack.disabled = true;
     pack.classList.add('opening');
-    await wait(750);
+    await wait(TEAR_MS);
 
-    const grid = el('div', 'bo-grid reveal');
-    const cards = drawn.map((c) => {
-      const e = cardElement(c, { faceDown: true });
-      e.classList.add('dealt');
-      grid.append(e);
-      return e;
-    });
-    const actions = el('div', 'bo-bar');
-    const next = el('button', 'primary', 'Retourner la carte');
-    next.type = 'button';
-    const all = el('button', 'ghost', 'Tout révéler');
-    all.type = 'button';
-    actions.append(next, all);
-    const msg = el('p', 'bo-hint', saved ? 'Clique sur une carte ou sur « Retourner la carte »' : '⚠️ La collection n’a pas pu être enregistrée dans ce navigateur.');
-    boosterPane.replaceChildren(grid, actions, msg);
-
-    let i = 0;
-    let busy = false;
-    const flip = async (fast = false): Promise<void> => {
-      if (busy || i >= cards.length) return;
-      busy = true;
-      const e = cards[i]!;
-      const c = drawn[i]!;
-      i++;
-      if (isRare(c.rarity) && !fast) {
-        // Suspense : la carte rare s'illumine avant de se retourner
-        e.classList.add('teasing');
-        await wait(c.rarity === 'legend' ? 1300 : 800);
-      }
-      e.classList.remove('face-down', 'teasing');
-      e.classList.add('revealed', 'turning');
-      setTimeout(() => e.classList.remove('turning'), 650);
-      play(isRare(c.rarity) ? 'shine' : 'flip');
-      if (c.rarity === 'legend') play('fanfare');
-      await wait(fast ? 90 : 280);
-      busy = false;
-      if (i >= cards.length) done();
-    };
-    cards.forEach((e, k) => {
-      e.onclick = () => {
-        if (k === i) void flip();
-      };
-    });
-    next.onclick = () => void flip();
-    all.onclick = async () => {
-      all.disabled = true;
-      next.disabled = true;
-      while (i < cards.length) {
-        while (busy) await wait(30);
-        await flip(true);
-      }
-    };
-    const done = (): void => {
+    revealCards(boosterPane, drawn, play, saved, (actions, msg) => {
       opening = false;
-      next.remove();
-      all.remove();
       const toAlbum = el('button', 'primary', 'Voir dans l’album');
       toAlbum.type = 'button';
       toAlbum.onclick = () => setTab('album');
@@ -241,9 +190,7 @@ export function initCollection(play: (cue: Cue) => void, club: ClubApi): Collect
       actions.append(toAlbum, nextIn);
       msg.textContent = 'Les cartes rejoignent ta collection. Recrute-les dans ton club avec tes pièces.';
       startCountdown(time);
-    };
-    await wait(400);
-    next.focus({ preventScroll: true });
+    });
   }
 
   // ---------- Album ----------
@@ -411,10 +358,18 @@ export function initCollection(play: (cue: Cue) => void, club: ClubApi): Collect
 
   return {
     addCards(cards) {
+      // Sauvegarde d'avant la boutique : figer le booster du jour avant d'y mêler d'autres cartes
+      save.boosterCards ??= todaysCards().map((c) => c.id);
       const at = Date.now();
       for (const c of cards) save.owned[c.id] ??= at;
-      persist();
+      const saved = persist();
       if (!opening) render();
+      return saved;
+    },
+    owned,
+    showLatest() {
+      Object.assign(filters, { league: '', team: '', nat: '', pos: '', rarity: '', sort: 'date' } satisfies Filters);
+      setTab('album');
     },
   };
 }

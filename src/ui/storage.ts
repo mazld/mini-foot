@@ -119,6 +119,8 @@ export interface CollectionSave {
   owned: Record<string, number>;
   /** Jour (AAAA-MM-JJ) du dernier booster ouvert. */
   lastBooster: string | null;
+  /** Cartes de ce booster, pour les remontrer (absent des sauvegardes d'avant la boutique). */
+  boosterCards?: string[];
 }
 
 export const COLLECTION_KEY = 'mini-foot:collection';
@@ -131,7 +133,8 @@ export function sanitizeCollection(raw: unknown, knownCard: (id: string) => bool
     for (const [id, at] of Object.entries(o.owned)) if (knownCard(id) && typeof at === 'number' && Number.isFinite(at)) owned[id] = at;
   }
   const lastBooster = typeof o.lastBooster === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.lastBooster) ? o.lastBooster : null;
-  return { owned, lastBooster };
+  if (!Array.isArray(o.boosterCards)) return { owned, lastBooster };
+  return { owned, lastBooster, boosterCards: o.boosterCards.filter((id): id is string => typeof id === 'string' && id in owned) };
 }
 
 export function loadCollection(storage: Pick<Storage, 'getItem'> | undefined, knownCard: (id: string) => boolean): CollectionSave {

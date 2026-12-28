@@ -189,6 +189,10 @@ export function newClub(name: string, kit: number, rng: Rng): { save: ClubSave; 
   return { save, starters };
 }
 
+/** Dépense des pièces ; null s'il en manque. */
+export const spend = (save: ClubSave, price: number): ClubSave | null =>
+  price < 0 || save.coins < price ? null : { ...save, coins: save.coins - price };
+
 /** Recrute un joueur ; null si déjà au club ou s'il manque des pièces. */
 export function recruit(save: ClubSave, c: PlayerCard): ClubSave | null {
   if (save.squad.includes(c.id) || save.coins < c.price) return null;

@@ -25,6 +25,8 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
 - **Collection** : chaque jour à midi, un booster gratuit de 8 cartes de joueurs, à ouvrir carte par
   carte (Bronze, Argent, Or et Légende selon la note du joueur) ; un album à trier et filtrer par
   championnat, équipe, nationalité, poste ou rareté.
+- **Boutique** : quatre packs de 5 cartes (Bronze, Argent, Or, Légende) à payer avec les pièces du club ;
+  chacun garantit une carte de sa rareté, et jamais une carte déjà obtenue
 - **Mon club** : 13 joueurs modestes et 200 pièces pour commencer, des matchs à 11 contre les équipes
   du jeu rangées en 6 divisions (de la Division 5 à l'Élite), des pièces à chaque match et la montée
   après 5 victoires ; les pièces servent à recruter les joueurs de sa collection, qui jouent à la

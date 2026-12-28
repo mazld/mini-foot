@@ -25,6 +25,7 @@ import {
   recruit as recruitCard,
   reward,
   setFormation,
+  spend as spendCoins,
   squadCards,
   teamLevel,
 } from '../sim/club';
@@ -48,6 +49,8 @@ export interface ClubApi {
   coins(): number;
   /** Recrute la carte ; faux si refusé (pas de club, pièces, déjà au club). */
   recruit(c: PlayerCard): boolean;
+  /** Dépense des pièces (packs) ; faux si refusé (pas de club ou pas assez). */
+  spend(price: number): boolean;
   /** Crédite le match terminé ; renvoie le texte à afficher (« Victoire · +60 🪙 », montée comprise). */
   finish(m: ClubMatch, r: MatchResult): string;
   /** Prévient quand le club change (pièces, effectif), pour redessiner l'album. */
@@ -391,6 +394,12 @@ export function initClub(play: (m: ClubMatch) => void, onFounded: (cards: Player
     coins: () => save?.coins ?? 0,
     recruit(c) {
       const next = save && recruitCard(save, c);
+      if (!next) return false;
+      commit(next);
+      return true;
+    },
+    spend(price) {
+      const next = save && spendCoins(save, price);
       if (!next) return false;
       commit(next);
       return true;

@@ -85,6 +85,13 @@ describe('sauvegarde de la collection', () => {
     expect(loadCollection(undefined, knownCard)).toEqual({ owned: {}, lastBooster: null });
   });
 
+  it('retient les cartes du dernier booster, à part de celles achetées en pack', () => {
+    const raw = { owned: { 'kylian mbappe': 5, 'harry kane': 5 }, lastBooster: '2026-12-16', boosterCards: ['harry kane', 'inconnu', 3] };
+    expect(sanitizeCollection(raw, knownCard).boosterCards).toEqual(['harry kane']);
+    // Sauvegarde d'avant la boutique : pas de liste
+    expect(sanitizeCollection({ ...raw, boosterCards: undefined }, knownCard).boosterCards).toBeUndefined();
+  });
+
   it('signale un enregistrement refusé', () => {
     expect(saveCollection({ setItem: () => { throw new Error('plein'); } }, { owned: {}, lastBooster: null })).toBe(false);
   });

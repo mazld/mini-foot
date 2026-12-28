@@ -12,12 +12,15 @@ export const BOOSTER_SIZE = 8;
 /** Chances de chaque rareté, pour une carte : une Légende dans 1 booster sur 20 environ, une Or 1 jour sur 2. */
 export const RARITY_ODDS: Record<Rarity, number> = { bronze: 0.62, silver: 0.29, gold: 0.084, legend: 0.006 };
 
-function rollRarity(rng: Rng, atLeastSilver: boolean): Rarity {
-  const pool = atLeastSilver ? RARITIES.filter((r) => r !== 'bronze') : RARITIES;
-  const total = pool.reduce((s, r) => s + RARITY_ODDS[r], 0);
+type Odds = Record<Rarity, number>;
+
+/** Tire une rareté selon les chances, au moins égale à `min`. */
+function rollRarity(rng: Rng, odds: Odds, min: Rarity): Rarity {
+  const pool = RARITIES.slice(RARITIES.indexOf(min));
+  const total = pool.reduce((s, r) => s + odds[r], 0);
   let x = rng() * total;
   for (const r of pool) {
-    x -= RARITY_ODDS[r];
+    x -= odds[r];
     if (x < 0) return r;
   }
   return pool[pool.length - 1]!;
@@ -53,16 +56,20 @@ function pickIndex(rng: Rng, rarity: Rarity, pool: readonly PlayerCard[]): numbe
   return closest[Math.floor(rng() * closest.length)]!;
 }
 
-/** Tire un booster parmi les cartes pas encore possédées ; moins de 8 cartes s'il n'en reste plus assez. */
-export function drawBooster(rng: Rng, owned: ReadonlySet<string>, catalog: readonly PlayerCard[] = CATALOG): PlayerCard[] {
+/**
+ * Tire `size` cartes parmi celles pas encore possédées (moins s'il n'en reste plus assez),
+ * dont au moins une de rareté `guaranteed` ou mieux, et au plus une Légende.
+ */
+export function drawCards(rng: Rng, owned: ReadonlySet<string>, catalog: readonly PlayerCard[], size: number, odds: Odds, guaranteed: Rarity): PlayerCard[] {
+  const rank = (r: Rarity): number => RARITIES.indexOf(r);
   const left = { bronze: [], silver: [], gold: [], legend: [] } as Record<Rarity, PlayerCard[]>;
   for (const c of catalog) if (!owned.has(c.id)) left[c.rarity].push(c);
   const out: PlayerCard[] = [];
-  for (let i = 0; i < BOOSTER_SIZE; i++) {
-    // La dernière carte est au moins Argent si le booster n'en a pas encore
-    const needSilver = i === BOOSTER_SIZE - 1 && out.every((c) => c.rarity === 'bronze');
-    const rolled = rollRarity(rng, needSilver);
-    // Une seule Légende par booster : la deuxième devient une Or
+  for (let i = 0; i < size; i++) {
+    // La dernière carte tient la promesse si aucune autre ne l'a fait
+    const needed = i === size - 1 && out.every((c) => rank(c.rarity) < rank(guaranteed));
+    const rolled = rollRarity(rng, odds, needed ? guaranteed : 'bronze');
+    // Une seule Légende par tirage : la deuxième devient une Or
     const second = rolled === 'legend' && out.some((c) => c.rarity === 'legend');
     const r = nearestAvailable(second ? 'gold' : rolled, left);
     if (!r) break;
@@ -71,8 +78,12 @@ export function drawBooster(rng: Rng, owned: ReadonlySet<string>, catalog: reado
     out.push(card!);
   }
   // Les plus rares à la fin, pour la révélation
-  return out.sort((a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.rating - b.rating);
+  return out.sort((a, b) => rank(a.rarity) - rank(b.rarity) || a.rating - b.rating);
 }
+
+/** Tire le booster du jour. */
+export const drawBooster = (rng: Rng, owned: ReadonlySet<string>, catalog: readonly PlayerCard[] = CATALOG): PlayerCard[] =>
+  drawCards(rng, owned, catalog, BOOSTER_SIZE, RARITY_ODDS, 'silver');
 
 /** Jour local au format AAAA-MM-JJ. */
 export function dayKey(d: Date): string {

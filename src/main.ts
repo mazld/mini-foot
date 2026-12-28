@@ -11,6 +11,7 @@ import { appendEvents, initBoard, updateScore, updateStats } from './ui/board';
 import { cuesBetween, watch } from './ui/cues';
 import { type ClubMatch, initClub } from './ui/club';
 import { type CollectionApi, initCollection } from './ui/collection';
+import { initShop } from './ui/shop';
 import { type WatchChoice, initCompetition } from './ui/competition';
 import { byId } from './ui/dom';
 import { clampSeek, initSeekBar } from './ui/seekbar';
@@ -102,7 +103,7 @@ function setPaused(value: boolean): void {
   btn.title = paused ? 'Reprendre' : 'Pause';
 }
 
-type View = 'setup' | 'match' | 'cup' | 'cards' | 'club';
+type View = 'setup' | 'match' | 'cup' | 'cards' | 'club' | 'shop';
 let current: View = 'setup';
 function show(v: View): void {
   current = v;
@@ -113,6 +114,9 @@ function show(v: View): void {
   const cards = byId('cards');
   const showCards = v === 'cards' && cards.hidden;
   cards.hidden = v !== 'cards';
+  const shop = byId('shop');
+  const showShop = v === 'shop' && shop.hidden;
+  shop.hidden = v !== 'shop';
   document.body.classList.toggle('in-match', v === 'match');
   document.body.classList.toggle('in-cup', v === 'cup');
   // Pendant un match, l'onglet d'où il a été lancé reste allumé
@@ -121,8 +125,10 @@ function show(v: View): void {
   byId('modeCup').classList.toggle('on', tab === 'cup');
   byId('modeClub').classList.toggle('on', tab === 'club');
   byId('modeCards').classList.toggle('on', tab === 'cards');
+  byId('modeShop').classList.toggle('on', tab === 'shop');
   document.body.classList.toggle('in-cards', v === 'cards');
   if (showCards) cards.dispatchEvent(new Event('cards:show'));
+  if (showShop) shop.dispatchEvent(new Event('shop:show'));
   window.scrollTo(0, 0);
   updateBack();
 }
@@ -213,9 +219,10 @@ const club = initClub(
     clubMatch = m;
     start(m.choice, 'club');
   },
-  (cards) => collection?.addCards(cards),
+  (cards) => void collection?.addCards(cards),
 );
 collection = initCollection((cue) => sfx.play(cue), club);
+initShop((cue) => sfx.play(cue), club, collection, goTab);
 initTheme(byId('themeBtn'));
 
 // Application installable et jouable hors ligne (seulement le build : en dev, Vite sert les fichiers à la volée)
@@ -236,14 +243,15 @@ function leaveMatch(): void {
 }
 
 // Onglets : quitter un match en cours pour aller ailleurs l'arrête (pas de son en coulisse)
-const goTab = (v: View): void => {
+function goTab(v: View): void {
   if (current === 'match') leaveMatch();
   show(v);
-};
+}
 byId('modeMatch').onclick = () => goTab('setup');
 byId('modeCup').onclick = () => goTab('cup');
 byId('modeClub').onclick = () => goTab('club');
 byId('modeCards').onclick = () => goTab('cards');
+byId('modeShop').onclick = () => goTab('shop');
 
 // Bouton retour de l'en-tête : pendant un match, ou dans une compétition lancée.
 // Chacun de ces écrans a son entrée dans l'historique : le geste retour du téléphone le ferme aussi.
