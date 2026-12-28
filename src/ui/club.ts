@@ -31,10 +31,10 @@ import {
 } from '../sim/club';
 import { FORMATIONS, type Slot, formationSlots } from '../sim/formation';
 import { KIT_PATTERNS, type Kit, type KitPattern, type Role, type Side, type TeamDef } from '../sim/types';
-import { cardElement } from './card';
 import { byId } from './dom';
 import { type DuelMatch, initDuel } from './duel';
 import { loadClub, saveClub } from './storage';
+import { subnav } from './subnav';
 import { badgeElement, crestImg, kitElement } from './visuals';
 
 /** Un match du club à jouer : l'adversaire, sa division, et de quoi lancer le match. */
@@ -59,6 +59,8 @@ export interface ClubApi {
   /** Défi ou match entre amis reçu par un lien. */
   receiveDuel(text: string): void;
 }
+
+type Section = 'matches' | 'team' | 'kits' | 'friends';
 
 const RESULT_LABEL: Record<MatchResult, string> = { win: 'Victoire', draw: 'Match nul', loss: 'Défaite' };
 const KIT_NAMES = ['Bleu', 'Rouge', 'Vert', 'Jaune', 'Noir', 'Blanc'];
@@ -101,7 +103,7 @@ function choices<T extends string>(label: string, options: readonly (readonly [T
   return host;
 }
 
-export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) => void, onFounded: (cards: PlayerCard[]) => void): ClubApi {
+export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) => void, onFounded: (cards: PlayerCard[]) => void, showCard: (c: PlayerCard) => void): ClubApi {
   const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
   const known = (id: string): boolean => !!cardById(id);
   let save: ClubSave | null = loadClub(storage, known);
@@ -112,6 +114,8 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
   let welcome = false;
   /** Poste touché sur le terrain : la liste des joueurs à y mettre est ouverte. */
   let openSlot: number | null = null;
+  /** Section ouverte ; gardée tant que le jeu reste ouvert, on la retrouve après un match. */
+  let section: Section = 'matches';
   const duel = initDuel(playDuel, () => render());
 
   function commit(next: ClubSave): void {
@@ -134,7 +138,8 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
     const active = document.activeElement;
     const focus = active instanceof HTMLElement && root.contains(active) ? active.dataset.focus : undefined;
     renderClub(save);
-    root.querySelector('.club-list')!.scrollTop = scroll;
+    const list = root.querySelector('.club-list');
+    if (list) list.scrollTop = scroll;
     if (focus) [...root.querySelectorAll<HTMLElement>('[data-focus]')].find((x) => x.dataset.focus === focus)?.focus({ preventScroll: true });
   }
 
@@ -299,6 +304,29 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
     return wrap;
   }
 
+  // ---------- Effectif ----------
+
+  /** Une ligne par joueur, par poste, titulaires d'abord ; toucher un joueur ouvre sa carte. */
+  function squadBox(cards: PlayerCard[], starters: ReadonlySet<PlayerCard | null>): HTMLElement {
+    const box = el('div', 'box club-squad');
+    box.append(el('h3', undefined, `Effectif · ${cards.length} joueurs`), el('p', 'club-hint', 'Touche un joueur pour voir sa carte. Recrute dans l’album de ta collection.'));
+    for (const pos of ['GK', 'DF', 'MF', 'FW'] as const) {
+      const group = cards.filter((c) => c.pos === pos).sort((a, b) => Number(starters.has(b)) - Number(starters.has(a)) || b.rating - a.rating);
+      if (group.length === 0) continue;
+      const list = el('div', 'club-roster');
+      for (const c of group) {
+        const row = el('button', 'club-choice');
+        row.type = 'button';
+        row.append(el('b', undefined, String(c.rating)), el('span', 'club-choice-name', c.name));
+        if (starters.has(c)) row.append(el('small', 'club-starter', 'Titulaire'));
+        row.onclick = () => showCard(c);
+        list.append(row);
+      }
+      box.append(el('span', 'opt-label', POS_GROUP[pos]), list);
+    }
+    return box;
+  }
+
   // ---------- Club ----------
 
   function renderClub(s: ClubSave): void {
@@ -334,6 +362,17 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
       parts.push(el('p', 'club-welcome', 'Ton club est fondé ! Voici ton effectif de départ ; ces joueurs rejoignent aussi ta collection.'));
     }
 
+    parts.push(subnav('Sections du club', [
+      { id: 'matches', label: 'Matchs' },
+      { id: 'team', label: 'Équipe' },
+      { id: 'kits', label: 'Maillots' },
+      { id: 'friends', label: 'Amis', badge: duel.waiting() },
+    ], section, (id) => {
+      section = id;
+      openSlot = null;
+      render();
+    }));
+
     // Adversaires de la division
     const opp = el('div', 'box club-opponents');
     const [w, d, l] = (['win', 'draw', 'loss'] as const).map((r) => reward(s.division, r));
@@ -357,29 +396,16 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
       list.append(row);
     }
     opp.append(list);
-    parts.push(duel.element(s)!, opp, lineupBox(s, cards, eleven));
 
     const kits = el('div', 'box club-kit-box');
     kits.append(el('h3', undefined, 'Maillots'), kitEditor(s, 'kit', 'Domicile'), kitEditor(s, 'alt', 'Extérieur'),
       el('p', 'club-hint', 'À l’extérieur, si ton maillot ressemble trop à celui de l’équipe qui reçoit, tu joues dans l’autre.'));
-    parts.push(kits);
 
-    // Effectif : par poste, titulaires d'abord
-    const squad = el('div', 'box club-squad');
-    squad.append(el('h3', undefined, `Effectif · ${cards.length} joueurs`), el('p', 'club-hint', 'Recrute de nouveaux joueurs dans l’album de ta collection.'));
-    for (const pos of ['GK', 'DF', 'MF', 'FW'] as const) {
-      const group = cards.filter((c) => c.pos === pos).sort((a, b) => Number(starters.has(b)) - Number(starters.has(a)) || b.rating - a.rating);
-      if (group.length === 0) continue;
-      const grid = el('div', 'club-grid');
-      for (const c of group) {
-        const cell = el('div', 'club-cell');
-        cell.append(cardElement(c, { inClub: true, tilt: false }));
-        if (starters.has(c)) cell.append(el('small', 'club-starter', 'Titulaire'));
-        grid.append(cell);
-      }
-      squad.append(el('span', 'opt-label', POS_GROUP[pos]), grid);
-    }
-    parts.push(squad);
+    const team11 = el('div', 'club-team');
+    if (section === 'team') team11.append(lineupBox(s, cards, eleven), squadBox(cards, starters));
+    const content: Record<Section, () => HTMLElement> = { matches: () => opp, team: () => team11, kits: () => kits, friends: () => duel.element(s)! };
+    parts.push(content[section]());
+
     root.replaceChildren(...parts);
   }
 
@@ -416,6 +442,9 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
       return `${RESULT_LABEL[r]} · +${gain} 🪙${promoted ? ` · Montée en ${DIVISION_NAMES[next.division]} !` : ''}`;
     },
     onChange: (fn) => void listeners.push(fn),
-    receiveDuel: duel.receive,
+    receiveDuel(text) {
+      section = 'friends';
+      duel.receive(text);
+    },
   };
 }

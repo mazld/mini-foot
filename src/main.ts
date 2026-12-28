@@ -65,6 +65,9 @@ const stage = document.querySelector<HTMLElement>('.match-main')!;
 // Hauteur de la barre des commandes (fixée en bas sur téléphone) : la page garde la place en dessous
 const matchBar = document.querySelector<HTMLElement>('.match-bar')!;
 new ResizeObserver(() => document.body.style.setProperty('--bar-h', `${matchBar.offsetHeight}px`)).observe(matchBar);
+// Hauteur de l'en-tête : les sous-menus se fixent juste en dessous
+const topBar = document.querySelector<HTMLElement>('.top')!;
+new ResizeObserver(() => document.body.style.setProperty('--top-h', `${topBar.offsetHeight}px`)).observe(topBar);
 let fullscreen = false;
 type Lockable = ScreenOrientation & { lock?: (o: string) => Promise<void> };
 
@@ -232,6 +235,7 @@ const club = initClub(
     start(m.choice, 'club');
   },
   (cards) => void collection?.addCards(cards),
+  (c) => collection?.zoom(c),
 );
 collection = initCollection((cue) => sfx.play(cue), club);
 initShop((cue) => sfx.play(cue), club, collection, goTab);

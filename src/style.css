@@ -423,6 +423,16 @@ body.in-cup .wrap { max-width:1320px; }
 .crest-img { display:block; flex:none; object-fit:contain; }
 .cup-presets { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
 .cup-preset { display:inline-flex; align-items:center; gap:7px; padding:6px 12px; font-size:12.5px; }
+/* Sous-menu d'une page, fixé sous l'en-tête */
+.subnav { display:flex; gap:3px; padding:3px; border:1px solid var(--line); border-radius:12px; background:var(--solid); }
+.subnav button { flex:1 1 auto; min-height:40px; padding:6px 4px; border-color:transparent; background:transparent; font-size:13px; letter-spacing:0; color:var(--mut); white-space:nowrap; }
+.subnav button[aria-selected="true"] { color:var(--neon); border-color:rgba(var(--neon-rgb),.55); background:rgba(var(--neon-rgb),.1); }
+.subnav button.waiting::after { content:""; display:inline-block; width:8px; height:8px; margin-left:6px; border-radius:50%; background:var(--gold); vertical-align:1px; }
+.club > .subnav, .cup-nav { position:sticky; top:calc(var(--top-h, 52px) + 4px); z-index:20; }
+.cup-nav { display:none; }
+.cup-summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:14px; }
+.cup-summary button { font-size:12.5px; padding:6px 12px; }
+.cup-summary + .cup-teams { margin-top:12px; }
 .cup-teams { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:12px 16px; max-height:min(52vh, 560px); overflow:auto; padding-right:4px; }
 .cup-league { display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:1; background:var(--solid); padding:4px 0 6px; font-size:13px; }
 .cup-league b { font-weight:600; }
@@ -592,6 +602,13 @@ button:disabled { opacity:.4; cursor:not-allowed; filter:grayscale(1); }
   .cup-grid { grid-template-columns:1fr; }
   .cup-head { grid-template-columns:1fr; gap:10px; }
   #cupTable { max-height:none; }
+  /* Une seule section à la fois, choisie dans le sous-menu */
+  .cup-nav { display:block; }
+  .cup-left, .cup-side { display:contents; }
+  .cup-run[data-part="table"] [data-part]:not([data-part="table"]),
+  .cup-run[data-part="rounds"] [data-part]:not([data-part="rounds"]),
+  .cup-run[data-part="replays"] [data-part]:not([data-part="replays"]),
+  .cup-run[data-part="stats"] [data-part]:not([data-part="stats"]) { display:none; }
 }
 
 /* ------------------------------------------------------------------
@@ -715,6 +732,8 @@ body.cer-open { overflow:hidden; }
 @keyframes cer-drop { from { opacity:0; transform:translateY(-40px) scale(.8); } to { opacity:1; transform:none; } }
 @keyframes cer-lift { from { transform:translateY(0) rotate(0); } to { transform:translateY(-10px) rotate(-8deg) scale(1.12); } }
 @media (max-width:560px) {
+  /* Classement : la place va aux points ; buts marqués et encaissés sont résumés par la différence */
+  .st th:nth-child(7), .st td:nth-child(7), .st th:nth-child(8), .st td:nth-child(8) { display:none; }
   .cer-podium { gap:6px; }
   .p1 .cer-block { height:110px; }
   .p2 .cer-block { height:80px; }
@@ -891,7 +910,7 @@ body.cer-open { overflow:hidden; }
 .al-filter select { padding:7px 9px; font-size:13px; }
 .al-info { margin:0; font-size:12.5px; color:var(--mut); }
 /* Les cartes en 3D restent sous la carte agrandie, l'en-tête et la barre d'onglets */
-.al-grid, .bo-grid, .club-grid, .pack-stage { position:relative; z-index:0; isolation:isolate; }
+.al-grid, .bo-grid, .pack-stage { position:relative; z-index:0; isolation:isolate; }
 .al-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:14px; }
 .al-grid .pcard { cursor:zoom-in; }
 .al-grid .pcard:focus-visible { outline:2px solid var(--neon); outline-offset:3px; }
@@ -967,17 +986,17 @@ body.cer-open { overflow:hidden; }
 .duel-send .duel-feedback { margin:0; }
 .club-result .duel-send { display:flex; justify-content:center; margin-top:8px; }
 .club-welcome { margin:0; padding:10px 14px; border-radius:12px; background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); font-size:13.5px; }
-.club-list { display:grid; gap:4px; max-height:420px; overflow:auto; }
+.club-list { display:grid; gap:4px; max-height:max(420px, 60vh); overflow:auto; }
 .club-opp { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:9px; }
 .club-opp:hover { background:rgba(var(--slate-rgb),.07); }
 .club-opp-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
 .club-opp-level { font-family:var(--mono); color:var(--mut); font-size:11px; }
 .club-play { padding:5px 12px; font-size:12.5px; }
 .club-squad .opt-label { display:block; margin:12px 0 6px; }
-.club-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; }
-.club-cell { display:grid; gap:4px; justify-items:center; }
-.club-cell .pcard { width:100%; }
-.club-starter { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#4ade80; }
+.club-roster { display:grid; gap:4px; }
+.club-team { display:grid; gap:12px; align-items:start; }
+@media (min-width:861px) { .club-team { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+.club-choice .club-starter { font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--acc); }
 /* Composition : terrain vu de face, gardien en bas */
 .club-segs { flex-wrap:wrap; max-width:100%; margin-bottom:10px; }
 .club-segs .seg { padding:6px 11px; font-size:12.5px; }

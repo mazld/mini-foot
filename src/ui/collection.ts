@@ -49,6 +49,8 @@ export interface CollectionApi {
   owned(): ReadonlySet<string>;
   /** Passe sur l'album, trié par date : les dernières cartes en premier. */
   showLatest(): void;
+  /** Affiche la carte en grand. */
+  zoom(c: PlayerCard): void;
 }
 
 export function initCollection(play: (cue: Cue) => void, club: ClubApi): CollectionApi {
@@ -366,6 +368,7 @@ export function initCollection(play: (cue: Cue) => void, club: ClubApi): Collect
       return saved;
     },
     owned,
+    zoom,
     showLatest() {
       Object.assign(filters, { league: '', team: '', nat: '', pos: '', rarity: '', sort: 'date' } satisfies Filters);
       setTab('album');

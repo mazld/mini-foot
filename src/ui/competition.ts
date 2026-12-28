@@ -29,6 +29,7 @@ import { byId } from './dom';
 import { flagElement } from './flags';
 import { MatchPool, poolSize } from './pool';
 import { type CupSettings, PLAYER_CHOICES, loadCup, saveCup } from './storage';
+import { subnav } from './subnav';
 import { showCeremony } from './ceremony';
 import type { Cue } from './cues';
 import { crestImg } from './visuals';
@@ -132,6 +133,15 @@ export function initCompetition(
   const teamsHost = byId('cupTeams');
   const chips = new Map<string, HTMLButtonElement>();
 
+  // Liste des équipes repliée : elle ne s'ouvre que pour choisir à la main
+  const teamsBtn = byId('cupTeamsBtn');
+  const openTeams = (open: boolean): void => {
+    teamsHost.hidden = !open;
+    teamsBtn.setAttribute('aria-expanded', String(open));
+    teamsBtn.textContent = open ? 'Replier la liste' : 'Modifier la liste';
+  };
+  teamsBtn.onclick = () => openTeams(teamsHost.hidden !== false);
+
   const refreshSelection = (): void => {
     const preset = presetOf([...selected]);
     for (const b of presetHost.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', b.dataset.preset === (preset ?? 'custom'));
@@ -142,6 +152,8 @@ export function initCompetition(
       head.querySelector('.cup-league-count')!.textContent = `${n}/${ids.length}`;
     }
     const n = selected.size;
+    const picked = preset === 'all' ? 'Toutes les équipes' : preset ? LEAGUE_LABEL[preset] : 'Sur mesure';
+    byId('cupPicked').textContent = `${picked} · ${n} équipe${n > 1 ? 's' : ''}`;
     const total = totalMatches({ teams: [...selected], format: s.format });
     const time = (total * estimateMatchMs(s.players)) / poolSize();
     byId('cupEstimate').textContent =
@@ -159,6 +171,7 @@ export function initCompetition(
     b.onclick = () => {
       selected.clear();
       for (const id of ids()) selected.add(id);
+      openTeams(key === 'custom');
       refreshSelection();
     };
     return b;
@@ -212,6 +225,7 @@ export function initCompetition(
     refreshSelection();
   });
   refreshSelection();
+  openTeams(selected.size < 2);
 
   // ----------------------------------------------------------------
   // Déroulement : progression, matchs en cours, classement
@@ -228,6 +242,23 @@ export function initCompetition(
   let renderedRounds = 0;
   let dirty = false;
   let lastScroll = 0;
+
+  // Sous-menu, sur petit écran seulement : sur ordinateur, tout tient côte à côte (voir .cup-nav dans style.css)
+  type Part = 'table' | 'rounds' | 'replays' | 'stats';
+  function showPart(part: Part): void {
+    byId('cupRun').dataset.part = part;
+    byId('cupNav').replaceChildren(subnav<Part>('Sections de la compétition', [
+      { id: 'table', label: comp?.config.format === 'cup' ? 'Tableau' : 'Classement' },
+      { id: 'rounds', label: 'Matchs' },
+      { id: 'replays', label: 'À revoir' },
+      { id: 'stats', label: 'Stats' },
+    ], part, (id) => {
+      showPart(id);
+      byId('cupNav').querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+      lastScroll = 0;
+      if (comp) invalidate();
+    }));
+  }
 
   const roundsHost = byId('cupRounds');
   roundsHost.addEventListener('wheel', () => (lastScroll = performance.now()), { passive: true });
@@ -304,6 +335,7 @@ export function initCompetition(
       preset === 'all' ? 'Toutes les équipes' : preset ? LEAGUE_LABEL[preset] : 'Compétition sur mesure';
     byId('cupSub').textContent = `${FORMAT_LABEL[config.format]} · ${config.teams.length} équipes · ${config.playersPerTeam} contre ${config.playersPerTeam}`;
     byId('cupMainTitle').textContent = config.format === 'cup' ? 'Tableau' : 'Classement';
+    showPart('table');
     byId('cupSetup').hidden = true;
     byId('cupRun').hidden = false;
     byId('cupChampion').hidden = true;

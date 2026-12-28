@@ -18,6 +18,8 @@ export interface DuelMatch {
 export interface DuelPanel {
   /** Lien ouvert ou code collé. */
   receive(text: string): void;
+  /** Un défi ou un match reçu attend une réponse. */
+  waiting(): boolean;
   /** Le bloc à placer dans l'écran du club ; null : club pas encore fondé. */
   element(save: ClubSave | null): HTMLElement | null;
 }
@@ -216,5 +218,5 @@ export function initDuel(play: (m: DuelMatch) => void, refresh: () => void): Due
     return box;
   }
 
-  return { receive, element };
+  return { receive, waiting: () => pending !== null || incoming !== null, element };
 }

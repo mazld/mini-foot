@@ -80,7 +80,8 @@
       <div class="box">
         <h3>Équipes engagées</h3>
         <div id="cupPresets" class="cup-presets"></div>
-        <div id="cupTeams" class="cup-teams scroll"></div>
+        <div class="cup-summary"><b id="cupPicked"></b><button id="cupTeamsBtn" type="button" aria-controls="cupTeams" aria-expanded="false">Modifier la liste</button></div>
+        <div id="cupTeams" class="cup-teams scroll" hidden></div>
       </div>
       <div class="opts">
         <div class="opt"><span class="opt-label">Format</span><div id="cupFormat" class="segs" aria-label="Format"></div></div>
@@ -98,16 +99,17 @@
         <div class="cup-actions"><button id="cupStopBtn" type="button">■ Arrêter</button><button id="cupNewBtn" type="button">Nouvelle compétition</button></div>
       </div>
       <div id="cupChampion" class="cup-champion" hidden></div>
+      <div id="cupNav" class="cup-nav"></div>
       <div class="cup-grid">
         <div class="cup-left">
-          <div class="box cup-main"><h3 id="cupMainTitle">Classement</h3><div id="cupTable" class="scroll"></div></div>
-          <div class="box cup-stats-box"><h3 id="cupStatsTitle">Statistiques en direct</h3><div id="cupStats" class="cup-stats"></div></div>
+          <div class="box cup-main" data-part="table"><h3 id="cupMainTitle">Classement</h3><div id="cupTable" class="scroll"></div></div>
+          <div class="box cup-stats-box" data-part="stats"><h3 id="cupStatsTitle">Statistiques en direct</h3><div id="cupStats" class="cup-stats"></div></div>
         </div>
         <div class="cup-side">
-          <div class="box cup-rounds-box"><h3>Matchs</h3><div id="cupRounds" class="cup-rounds scroll"></div></div>
-          <div class="box cup-best-box"><h3 id="cupBestTitle">Matchs à revoir</h3><div id="cupBest"></div></div>
-          <div class="box cup-goals-box"><h3 id="cupGoalsTitle">Plus beaux buts</h3><div id="cupGoals"></div></div>
-          <div class="box"><h3>Buteurs</h3><div id="cupScorers"></div><div id="cupFacts" class="cup-facts"></div></div>
+          <div class="box cup-rounds-box" data-part="rounds"><h3>Matchs</h3><div id="cupRounds" class="cup-rounds scroll"></div></div>
+          <div class="box cup-best-box" data-part="replays"><h3 id="cupBestTitle">Matchs à revoir</h3><div id="cupBest"></div></div>
+          <div class="box cup-goals-box" data-part="replays"><h3 id="cupGoalsTitle">Plus beaux buts</h3><div id="cupGoals"></div></div>
+          <div class="box" data-part="stats"><h3>Buteurs</h3><div id="cupScorers"></div><div id="cupFacts" class="cup-facts"></div></div>
         </div>
       </div>
     </div>
