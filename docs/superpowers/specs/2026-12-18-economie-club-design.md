@@ -36,7 +36,7 @@ peu agréables.
 
 ## Constat dans le code
 
-- 4 432 cartes, notes de 40 à 99, prix de 50 à ~6 200 pièces (`cardPrice`).
+- 4 432 cartes, notes de 0 à 100 (40 à 99 à l'origine, étirées depuis), prix de 50 à ~6 200 pièces (`cardPrice`).
 - En match, un joueur prend le niveau de son équipe à ±1 près (`makePlayer`), pas sa note de carte.
 - Les équipes les plus faibles (Ligue 2 : Dijon, Sochaux, Nancy…) ont des cartes à ~53 de moyenne ;
   le Real Madrid ~91. 178 équipes en tout.
@@ -64,7 +64,7 @@ peu agréables.
 
 ### Effectif de départ
 
-- 13 joueurs réels tirés au sort parmi les cartes notées 60 ou moins (52 au départ ; relevé après simulation : à 52, le club ne gagnait que 18 % de ses matchs de Division 5, à 60 il en gagne 28 % et fait 25 % de nuls) : 2 gardiens, 4 défenseurs,
+- 13 joueurs réels tirés au sort parmi les cartes notées 37 ou moins (60 sur l'ancienne échelle, avant l'étirement des notes ; 52 au départ ; relevé après simulation : à 52, le club ne gagnait que 18 % de ses matchs de Division 5, à 60 il en gagne 28 % et fait 25 % de nuls) : 2 gardiens, 4 défenseurs,
   4 milieux, 3 attaquants (s'il manque des cartes à un poste, on prend les moins bien notées de ce poste).
 - Ces cartes entrent dans la collection (si on ne les a pas) et dans le club.
 
@@ -91,7 +91,7 @@ peu agréables.
 | Division 5 | 60 | 25 | 10 |
 | chaque division au-dessus | ×1,8 | ×1,8 | ×1,8 |
 
-Ordres de grandeur : 4 ou 5 victoires en Division 5 paient un joueur noté 60 (~250 pièces) ;
+Ordres de grandeur : 4 ou 5 victoires en Division 5 paient un joueur noté 37 (~250 pièces) ;
 en Élite une victoire rapporte ~1 100 pièces, un joueur noté 85 en coûte ~2 000.
 Un match nul de championnat suffit : pas de tirs au but dans les matchs du club.
 

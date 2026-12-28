@@ -22,14 +22,28 @@ describe('catalogue des cartes', () => {
     for (const c of nationOnly) expect(c.nation).toBeUndefined();
   });
 
-  it('note déterministe, entre 40 et 99', () => {
+  it('note déterministe, entre 0 et 100', () => {
     const st = teamById('psg').st;
     expect(playerRating('Ousmane Dembélé', 'FW', 10, st)).toBe(playerRating('Ousmane Dembélé', 'FW', 10, st));
     for (const c of CATALOG) {
-      expect(c.rating).toBeGreaterThanOrEqual(40);
-      expect(c.rating).toBeLessThanOrEqual(99);
+      expect(c.rating).toBeGreaterThanOrEqual(0);
+      expect(c.rating).toBeLessThanOrEqual(100);
       expect(c.stats).toHaveLength(6);
-      for (const [, v] of c.stats) expect(v).toBeGreaterThanOrEqual(20);
+      for (const [, v] of c.stats) {
+        expect(v).toBeGreaterThanOrEqual(1);
+        expect(v).toBeLessThanOrEqual(99);
+      }
+    }
+  });
+
+  it('les notes occupent toute l’échelle, sans paquet au milieu', () => {
+    const ratings = CATALOG.map((c) => c.rating);
+    expect(Math.min(...ratings)).toBeLessThan(10);
+    expect(Math.max(...ratings)).toBeGreaterThanOrEqual(97);
+    for (let b = 0; b < 100; b += 10) {
+      const n = ratings.filter((r) => r >= b && r < b + 10).length;
+      expect(n).toBeGreaterThan(0);
+      expect(n / ratings.length).toBeLessThan(0.3);
     }
   });
 
@@ -59,7 +73,7 @@ describe('catalogue des cartes', () => {
   });
 
   it('le prix augmente avec la note', () => {
-    for (let r = 41; r <= 99; r++) expect(cardPrice(r)).toBeGreaterThanOrEqual(cardPrice(r - 1));
-    expect(cardPrice(99)).toBeGreaterThan(cardPrice(40) * 50);
+    for (let r = 1; r <= 100; r++) expect(cardPrice(r)).toBeGreaterThanOrEqual(cardPrice(r - 1));
+    expect(cardPrice(99)).toBeGreaterThan(cardPrice(5) * 50);
   });
 });

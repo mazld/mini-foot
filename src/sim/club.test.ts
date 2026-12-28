@@ -31,21 +31,21 @@ describe('mon club', () => {
     expect(reward(5, 'win')).toBe(1135); // 60 × 1,8^5 = 1133,8
   });
 
-  it('effectif de départ : 13 joueurs notés 60 ou moins, tous les postes', () => {
+  it('effectif de départ : 13 joueurs notés 37 ou moins, tous les postes', () => {
     const s = starterSquad(mulberry32(1));
     expect(s).toHaveLength(13);
-    expect(s.every((c) => c.rating <= 60)).toBe(true);
+    expect(s.every((c) => c.rating <= 37)).toBe(true);
     expect(['GK', 'DF', 'MF', 'FW'].map((p) => s.filter((c) => c.pos === p).length)).toEqual([2, 4, 4, 3]);
     expect(new Set(s.map((c) => c.id)).size).toBe(13);
     expect(starterSquad(mulberry32(1))).toEqual(s);
   });
 
   it('notes de match tirées de la carte, sur 1 à 10', () => {
-    const fw = CATALOG.find((c) => c.pos === 'FW' && c.rating >= 85)!;
+    const fw = CATALOG.find((c) => c.pos === 'FW' && c.rating >= 77)!;
     const st = cardToStats(fw);
     expect(st.tir).toBeGreaterThanOrEqual(8);
     expect(st.gk).toBe(1);
-    const gk = CATALOG.find((c) => c.pos === 'GK' && c.rating <= 50)!;
+    const gk = CATALOG.find((c) => c.pos === 'GK' && c.rating <= 21)!;
     expect(cardToStats(gk).gk).toBeLessThanOrEqual(5);
     for (const c of CATALOG.slice(0, 200)) {
       for (const v of Object.values(cardToStats(c))) {

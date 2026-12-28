@@ -7,7 +7,7 @@ import { clamp } from '../core/math';
 import { type Rng, shuffle } from '../core/random';
 import type { Lineup, Pick, Position } from '../data/squads';
 import { TACTICS, TEAMS } from '../data/teams';
-import { CATALOG, type PlayerCard, cardById } from './cards';
+import { CATALOG, type PlayerCard, cardById, engineRating } from './cards';
 import { makeFormation } from './formation';
 import type { Kit, Role, Stats, TeamDef } from './types';
 
@@ -60,11 +60,11 @@ export function reward(division: number, r: MatchResult): number {
 }
 
 const STARTERS: Record<Position, number> = { GK: 2, DF: 4, MF: 4, FW: 3 };
-const STARTER_MAX_RATING = 60;
+const STARTER_MAX_RATING = 37;
 const POS_ORDER: readonly Position[] = ['GK', 'DF', 'MF', 'FW'];
 const byRating = (a: PlayerCard, b: PlayerCard): number => b.rating - a.rating || a.id.localeCompare(b.id);
 
-/** Effectif de départ : 13 vrais joueurs modestes (notés 60 au plus), de quoi aligner une équipe complète. */
+/** Effectif de départ : 13 vrais joueurs modestes (notés 37 au plus), de quoi aligner une équipe complète. */
 export function starterSquad(rng: Rng): PlayerCard[] {
   return POS_ORDER.flatMap((pos) => {
     const n = STARTERS[pos];
@@ -75,19 +75,20 @@ export function starterSquad(rng: Rng): PlayerCard[] {
   });
 }
 
-/** Note de carte (≈ 20 à 99) vers l'échelle de 1 à 10 du moteur (l'inverse de la note de carte). */
+/** Note sur l'échelle du moteur (≈ 40 à 99) vers les notes d'équipe de 1 à 10 (l'inverse de playerRating). */
 const level = (v: number): number => clamp(Math.round(3.5 + (v - 45) / 7.4), 1, 10);
-const statLevel = (v: number): number => level(v + 6);
 
 /** Notes de match d'un joueur, tirées de sa carte. */
 export function cardToStats(c: PlayerCard): Stats {
   const s = new Map(c.stats);
-  const get = (k: string): number => s.get(k) ?? c.rating - 6;
+  const base = engineRating(c.rating);
+  // Les six notes sont réparties autour de « note − 6 » : seul leur écart à la note globale compte
+  const statLevel = (k: string): number => level(base + (s.get(k) ?? c.rating - 6) - (c.rating - 6));
   if (c.pos === 'GK') {
-    const gk = level(c.rating);
-    return { vit: statLevel(get('VIT')), passe: statLevel(get('DÉG')), tir: 2, def: Math.max(1, gk - 2), gk };
+    const gk = level(base);
+    return { vit: statLevel('VIT'), passe: statLevel('DÉG'), tir: 2, def: Math.max(1, gk - 2), gk };
   }
-  return { vit: statLevel(get('VIT')), passe: statLevel(get('PAS')), tir: statLevel(get('TIR')), def: statLevel(get('DEF')), gk: 1 };
+  return { vit: statLevel('VIT'), passe: statLevel('PAS'), tir: statLevel('TIR'), def: statLevel('DEF'), gk: 1 };
 }
 
 const ROLE_POS: Record<Role, Position> = { GK: 'GK', D: 'DF', M: 'MF', A: 'FW' };

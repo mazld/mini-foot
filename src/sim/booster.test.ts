@@ -19,17 +19,59 @@ describe('booster du jour', () => {
     }
   });
 
-  it('les Légendes restent rares', () => {
-    const rng = mulberry32(2);
-    let legends = 0;
-    let total = 0;
-    for (let i = 0; i < 2000; i++) {
-      const b = drawBooster(rng, new Set());
-      total += b.length;
-      legends += b.filter((c) => c.rarity === 'legend').length;
+  it('une Légende toutes les 3 semaines environ, jamais deux dans le même booster, une Or environ un jour sur deux', () => {
+    const N = 10000;
+    let legend = 0;
+    let gold = 0;
+    for (let i = 0; i < N; i++) {
+      // Une graine par booster, comme le tout premier booster de N joueurs différents
+      const b = drawBooster(mulberry32(i * 7919 + 13), new Set());
+      const n = b.filter((c) => c.rarity === 'legend').length;
+      expect(n).toBeLessThanOrEqual(1);
+      legend += n;
+      if (b.some((c) => c.rarity === 'gold')) gold++;
     }
-    expect(legends / total).toBeLessThan(0.05);
-    expect(legends).toBeGreaterThan(0);
+    expect(legend / N).toBeGreaterThan(0.03);
+    expect(legend / N).toBeLessThan(0.07);
+    expect(gold / N).toBeGreaterThan(0.4);
+    expect(gold / N).toBeLessThan(0.6);
+  });
+
+  it('les Légendes ne deviennent pas plus fréquentes au fil des jours', () => {
+    let first = 0;
+    let last = 0;
+    for (let p = 0; p < 120; p++) {
+      const rng = mulberry32(p + 1);
+      const owned = new Set<string>();
+      for (let day = 0; day < 60; day++) {
+        for (const c of drawBooster(rng, owned)) {
+          owned.add(c.id);
+          if (c.rarity === 'legend') day < 30 ? first++ : last++;
+        }
+      }
+    }
+    // Environ 1,4 Légende par mois et par joueur, le premier mois comme le deuxième
+    for (const n of [first, last]) {
+      expect(n / 120).toBeGreaterThan(0.9);
+      expect(n / 120).toBeLessThan(2.1);
+    }
+  });
+
+  it('des notes variées : toutes les tranches de niveau sortent, aucune n’écrase les autres', () => {
+    const N = 5000;
+    const bands = Array.from({ length: 10 }, () => 0);
+    let wide = 0;
+    for (let i = 0; i < N; i++) {
+      const r = drawBooster(mulberry32(i * 104729 + 7), new Set()).map((c) => c.rating);
+      for (const x of r) bands[Math.min(9, Math.floor(x / 10))]!++;
+      if (Math.max(...r) - Math.min(...r) >= 25) wide++;
+    }
+    const share = bands.map((n) => n / (N * BOOSTER_SIZE));
+    expect(Math.max(...share)).toBeLessThan(0.3);
+    // De 10 à 80, chaque tranche de 10 points sort régulièrement
+    for (const s of share.slice(1, 8)) expect(s).toBeGreaterThan(0.015);
+    // Presque chaque booster mélange joueurs faibles et forts
+    expect(wide / N).toBeGreaterThan(0.9);
   });
 
   it('range les cartes de la moins rare à la plus rare', () => {

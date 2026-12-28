@@ -1,5 +1,6 @@
 /**
- * Booster du jour : 8 cartes de joueurs pas encore obtenus, au moins une Argent ou mieux.
+ * Booster du jour : 8 cartes de joueurs pas encore obtenus, au moins une Argent ou mieux,
+ * et au plus une Légende.
  * Un booster par jour, sans cumul ; le nouveau arrive à midi (heure locale), pas à minuit :
  * personne n'a à veiller pour l'ouvrir.
  */
@@ -8,8 +9,8 @@ import { CATALOG, type PlayerCard, RARITIES, type Rarity } from './cards';
 
 export const BOOSTER_SIZE = 8;
 
-/** Chances de chaque rareté, pour une carte. */
-export const RARITY_ODDS: Record<Rarity, number> = { bronze: 0.6, silver: 0.28, gold: 0.1, legend: 0.02 };
+/** Chances de chaque rareté, pour une carte : une Légende dans 1 booster sur 20 environ, une Or 1 jour sur 2. */
+export const RARITY_ODDS: Record<Rarity, number> = { bronze: 0.62, silver: 0.29, gold: 0.084, legend: 0.006 };
 
 function rollRarity(rng: Rng, atLeastSilver: boolean): Rarity {
   const pool = atLeastSilver ? RARITIES.filter((r) => r !== 'bronze') : RARITIES;
@@ -34,6 +35,24 @@ function nearestAvailable(wanted: Rarity, left: Record<Rarity, PlayerCard[]>): R
   return null;
 }
 
+/**
+ * Indice de la carte tirée dans une rareté. Les Bronze vont de 0 à 45 environ mais se tassent
+ * vers 40 : une fois sur deux, on vise une note au hasard dans toute la plage pour varier les niveaux.
+ */
+function pickIndex(rng: Rng, rarity: Rarity, pool: readonly PlayerCard[]): number {
+  if (rarity !== 'bronze' || rng() < 0.5) return Math.floor(rng() * pool.length);
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const c of pool) {
+    lo = Math.min(lo, c.rating);
+    hi = Math.max(hi, c.rating);
+  }
+  const target = lo + rng() * (hi - lo);
+  const gap = Math.min(...pool.map((c) => Math.abs(c.rating - target)));
+  const closest = pool.flatMap((c, i) => (Math.abs(c.rating - target) === gap ? [i] : []));
+  return closest[Math.floor(rng() * closest.length)]!;
+}
+
 /** Tire un booster parmi les cartes pas encore possédées ; moins de 8 cartes s'il n'en reste plus assez. */
 export function drawBooster(rng: Rng, owned: ReadonlySet<string>, catalog: readonly PlayerCard[] = CATALOG): PlayerCard[] {
   const left = { bronze: [], silver: [], gold: [], legend: [] } as Record<Rarity, PlayerCard[]>;
@@ -42,10 +61,13 @@ export function drawBooster(rng: Rng, owned: ReadonlySet<string>, catalog: reado
   for (let i = 0; i < BOOSTER_SIZE; i++) {
     // La dernière carte est au moins Argent si le booster n'en a pas encore
     const needSilver = i === BOOSTER_SIZE - 1 && out.every((c) => c.rarity === 'bronze');
-    const r = nearestAvailable(rollRarity(rng, needSilver), left);
+    const rolled = rollRarity(rng, needSilver);
+    // Une seule Légende par booster : la deuxième devient une Or
+    const second = rolled === 'legend' && out.some((c) => c.rarity === 'legend');
+    const r = nearestAvailable(second ? 'gold' : rolled, left);
     if (!r) break;
     const pool = left[r];
-    const [card] = pool.splice(Math.floor(rng() * pool.length), 1);
+    const [card] = pool.splice(pickIndex(rng, r, pool), 1);
     out.push(card!);
   }
   // Les plus rares à la fin, pour la révélation

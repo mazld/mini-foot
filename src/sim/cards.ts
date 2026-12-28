@@ -1,5 +1,5 @@
 /**
- * Cartes à collectionner : une carte par joueur réel de la base, avec une note sur 99,
+ * Cartes à collectionner : une carte par joueur réel de la base, avec une note sur 100,
  * une rareté et un prix. Les données n'ont pas de note individuelle : la note part du niveau
  * de l'équipe sur le poste du joueur, ajusté par son profil (toujours le même pour un même nom).
  */
@@ -68,15 +68,25 @@ function rawRating(name: string, pos: Position, num: number, st: Stats, a: Attri
   return positionBase(pos, st) * 0.75 + level * 0.25 + profile + nameSpread(name) * 0.9 - squadPenalty(num);
 }
 
-/** Note sur 99 (de 40 à 99) ; `num` est le numéro de maillot (0 si inconnu). */
+/**
+ * Les équipes de la base sont toutes professionnelles : sur l'échelle du moteur, leurs joueurs tiennent
+ * entre 40 et 99, avec un gros paquet vers 65. On étire cet écart pour que les notes affichées
+ * occupent toute l'échelle de 0 à 100.
+ */
+const SPREAD = 1.6;
+const stretch = (engine: number): number => 99 - (99 - engine) * SPREAD;
+/** Note affichée vers l'échelle du moteur (l'inverse de l'étirement) : la force en match n'en dépend pas. */
+export const engineRating = (rating: number): number => 99 - (99 - rating) / SPREAD;
+
+/** Note de 0 à 100 ; `num` est le numéro de maillot (0 si inconnu). */
 export function playerRating(name: string, pos: Position, num: number, st: Stats): number {
   const a = makeAttributes(name, ROLE[pos], st);
-  return Math.round(clamp(45 + (rawRating(name, pos, num, st, a) - 3.5) * 7.4, 40, 99));
+  return Math.round(clamp(stretch(45 + (rawRating(name, pos, num, st, a) - 3.5) * 7.4), 0, 100));
 }
 
 /** Prix indicatif : de quelques dizaines de pièces à plusieurs milliers pour les meilleurs. */
 export function cardPrice(rating: number): number {
-  const p = 50 * 1.085 ** (rating - 40);
+  const p = 50 * 1.085 ** (engineRating(rating) - 40);
   const step = p < 200 ? 10 : p < 2000 ? 50 : 250;
   return Math.round(p / step) * step;
 }
@@ -109,7 +119,7 @@ function cardStats(name: string, pos: Position, st: Stats, rating: number): [str
         })();
   const mean = raw.reduce((s, [, x]) => s + x, 0) / raw.length;
   // Comme sur les vraies cartes, la moyenne des six notes reste sous la note globale
-  return raw.map(([k, x]) => [k, Math.round(clamp(rating - 6 + (x - mean) * 7 + (rng() - 0.5) * 6, 20, 99))]);
+  return raw.map(([k, x]) => [k, Math.round(clamp(rating - 6 + (x - mean) * 7 + (rng() - 0.5) * 6, 1, 99))]);
 }
 
 /** Parts visées du catalogue, des moins bonnes aux meilleures. */
