@@ -9,7 +9,7 @@ import type { Lineup, Pick, Position } from '../data/squads';
 import { KIT_CLASH_THRESHOLD, TACTICS, TEAMS } from '../data/teams';
 import { CATALOG, type PlayerCard, cardById, engineRating } from './cards';
 import { FORMATIONS, formationSlots } from './formation';
-import { KIT_PATTERNS, type Kit, type KitPattern, type Role, type Stats, type TeamDef } from './types';
+import { CREST_METALS, CREST_SHAPES, CREST_SIDES, CREST_SYMBOLS, CREST_TOPS, type Crest, KIT_PATTERNS, type Kit, type KitPattern, type Role, type Stats, type TeamDef } from './types';
 
 export type MatchResult = 'win' | 'draw' | 'loss';
 
@@ -19,6 +19,7 @@ export interface ClubSave {
   kit: Kit;
   /** Maillot extérieur. */
   alt: Kit;
+  crest: Crest;
   coins: number;
   /** Cartes des joueurs recrutés. */
   squad: string[];
@@ -39,6 +40,7 @@ export const PROMOTION_WINS = 5;
 /** Les matchs du club se jouent à 11. */
 export const CLUB_PLAYERS = 11;
 export const CLUB_NAME_MAX = 24;
+export const DEFAULT_CREST: Crest = { shape: 'shield', symbol: 'none', side: 'none', top: 'none', metal: 'gold', text: true };
 export const DEFAULT_FORMATION = FORMATIONS[0]!;
 export const DIVISION_NAMES: readonly string[] = ['Division 5', 'Division 4', 'Division 3', 'Division 2', 'Division 1', 'Élite'];
 
@@ -172,6 +174,20 @@ export function sanitizeKit(raw: unknown): Kit | null {
   return { p, s, pattern: KIT_PATTERNS.includes(o.pattern as KitPattern) ? (o.pattern as KitPattern) : 'plain' };
 }
 
+/** Valide un écusson lu (sauvegarde, code de défi) : ce qui est inconnu reprend la valeur par défaut. */
+export function sanitizeCrest(raw: unknown): Crest {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Crest, unknown>>;
+  const one = <T extends string>(list: readonly T[], v: unknown, d: T): T => (list.includes(v as T) ? (v as T) : d);
+  return {
+    shape: one(CREST_SHAPES, o.shape, DEFAULT_CREST.shape),
+    symbol: one(CREST_SYMBOLS, o.symbol, DEFAULT_CREST.symbol),
+    side: one(CREST_SIDES, o.side, DEFAULT_CREST.side),
+    top: one(CREST_TOPS, o.top, DEFAULT_CREST.top),
+    metal: one(CREST_METALS, o.metal, DEFAULT_CREST.metal),
+    text: o.text !== false,
+  };
+}
+
 /** Maillot extérieur par défaut : blanc, ou noir pour un maillot déjà clair. */
 export function defaultAlt(k: Kit): Kit {
   const light = ['#ffffff', '#facc15'].includes(k.p);
@@ -188,13 +204,13 @@ export function clubKit(save: { kit: Kit; alt: Kit }, opponent: { kit: Kit }, aw
 export const squadCards = (save: ClubSave): PlayerCard[] => save.squad.map(cardById).filter((c): c is PlayerCard => !!c);
 
 /** Un club comme une équipe du jeu ; son niveau est la moyenne de ses titulaires. */
-export function teamOf(id: string, club: { name: string; kit: Kit; alt: Kit }, starters: Lineup['starters']): TeamDef {
+export function teamOf(id: string, club: { name: string; kit: Kit; alt: Kit; crest: Crest }, starters: Lineup['starters']): TeamDef {
   const keys = ['vit', 'passe', 'tir', 'def', 'gk'] as const;
   const field = starters.slice(1);
   const st = Object.fromEntries(keys.map((k) => [k, Math.round(field.reduce((s, p) => s + (p.st?.[k] ?? 3), 0) / Math.max(1, field.length))])) as unknown as Stats;
   // Le niveau de gardien de l'équipe est celui de son gardien
   st.gk = starters[0]?.st?.gk ?? 3;
-  return { id, league: 'MC', name: club.name, short: shortOf(club.name), style: 'Mon club', kit: club.kit, alt: club.alt, st, tactic: TACTICS.equilibre };
+  return { id, league: 'MC', name: club.name, short: shortOf(club.name), style: 'Mon club', kit: club.kit, alt: club.alt, crest: club.crest, st, tactic: TACTICS.equilibre };
 }
 
 export const clubTeam = (save: ClubSave): TeamDef => teamOf('club', save, clubLineup(squadCards(save), save.formation, save.xi).starters);
@@ -204,7 +220,7 @@ export function newClub(name: string, kit: number, rng: Rng): { save: ClubSave; 
   const starters = starterSquad(rng);
   const home = CLUB_KITS[kit] ?? CLUB_KITS[0]!;
   const save: ClubSave = {
-    name: name.trim() || 'Mon club', kit: home, alt: defaultAlt(home), coins: START_COINS,
+    name: name.trim() || 'Mon club', kit: home, alt: defaultAlt(home), crest: DEFAULT_CREST, coins: START_COINS,
     squad: starters.map((c) => c.id), formation: DEFAULT_FORMATION, xi: [], away: false, division: 0, wins: 0,
   };
   return { save, starters };

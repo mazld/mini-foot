@@ -7,10 +7,10 @@
  */
 import { nameSeed } from './attributes';
 import { CATALOG, type PlayerCard } from './cards';
-import { CLUB_NAME_MAX, CLUB_PLAYERS, type ClubSave, clubBench, clubEleven, clubKit, lineupOf, sanitizeKit, squadCards, teamOf } from './club';
+import { CLUB_NAME_MAX, CLUB_PLAYERS, type ClubSave, DEFAULT_CREST, clubBench, clubEleven, clubKit, lineupOf, sanitizeCrest, sanitizeKit, squadCards, teamOf } from './club';
 import { FORMATIONS, formationSlots } from './formation';
 import { type MatchOptions, createMatch, runToEnd } from './match';
-import type { Kit } from './types';
+import type { Crest, Kit } from './types';
 
 /** À augmenter si le format change. */
 const VERSION = 1;
@@ -22,6 +22,7 @@ export interface DuelTeam {
   name: string;
   kit: Kit;
   alt: Kit;
+  crest: Crest;
   formation: string;
   /** Un joueur par poste de la formation (null : un jeune du club dépanne). */
   eleven: (PlayerCard | null)[];
@@ -66,21 +67,29 @@ function decode(code: string): unknown {
 
 // ---------- Équipe ----------
 
-type Packed = [name: string, kit: string[], alt: string[], formation: string, eleven: (string | 0)[], bench: string[]];
+type Packed = [name: string, kit: string[], alt: string[], formation: string, eleven: (string | 0)[], bench: string[], crest?: (string | boolean)[]];
 
 const packKit = (k: Kit): string[] => [k.p, k.s, k.pattern ?? 'plain'];
-const pack = (t: DuelTeam): Packed => [t.name, packKit(t.kit), packKit(t.alt), t.formation, t.eleven.map((c) => (c ? cardKey(c) : 0)), t.bench.map(cardKey)];
+const packCrest = (c: Crest): (string | boolean)[] => [c.shape, c.symbol, c.side, c.top, c.metal, c.text];
+const PLAIN_CREST = String(packCrest(DEFAULT_CREST));
+/** L'écusson vient en dernier et seulement s'il est personnalisé : les codes d'avant se lisent toujours. */
+const pack = (t: DuelTeam): Packed => {
+  const base: Packed = [t.name, packKit(t.kit), packKit(t.alt), t.formation, t.eleven.map((c) => (c ? cardKey(c) : 0)), t.bench.map(cardKey)];
+  const crest = packCrest(t.crest);
+  return String(crest) === PLAIN_CREST ? base : [base[0], base[1], base[2], base[3], base[4], base[5], crest];
+};
 
 function duelTeam(save: ClubSave): DuelTeam {
   const squad = squadCards(save);
   const eleven = clubEleven(squad, save.formation, save.xi);
-  return { name: save.name, kit: save.kit, alt: save.alt, formation: save.formation, eleven, bench: clubBench(squad, eleven).slice(0, BENCH_MAX) };
+  return { name: save.name, kit: save.kit, alt: save.alt, crest: save.crest, formation: save.formation, eleven, bench: clubBench(squad, eleven).slice(0, BENCH_MAX) };
 }
 
 /** Relit une équipe reçue : elle vient de l'extérieur, tout est vérifié. */
 function unpack(raw: unknown): DuelTeam {
   if (!Array.isArray(raw)) throw new CodeError('invalid');
-  const [name, kit, alt, formation, eleven, bench] = raw as unknown[];
+  const [name, kit, alt, formation, eleven, bench, crest] = raw as unknown[];
+  const [shape, symbol, side, top, metal, text] = Array.isArray(crest) ? (crest as unknown[]) : [];
   const readKit = (k: unknown): Kit => {
     const ok = Array.isArray(k) ? sanitizeKit({ p: k[0], s: k[1], pattern: k[2] }) : null;
     if (!ok) throw new CodeError('invalid');
@@ -98,7 +107,7 @@ function unpack(raw: unknown): DuelTeam {
     return c;
   };
   return {
-    name: name.trim().slice(0, CLUB_NAME_MAX), kit: readKit(kit), alt: readKit(alt), formation,
+    name: name.trim().slice(0, CLUB_NAME_MAX), kit: readKit(kit), alt: readKit(alt), crest: sanitizeCrest({ shape, symbol, side, top, metal, text }), formation,
     eleven: eleven.map((k: unknown) => (k === 0 ? null : card(k))), bench: bench.map(card),
   };
 }
@@ -146,7 +155,8 @@ export function acceptDuel(invite: { team: DuelTeam; nonce: number }, save: Club
   // Passer par le code garantit que les deux appareils partent des mêmes données
   const a = pack(invite.team);
   const b = pack(unpack(pack(duelTeam(save))));
-  const seed = nameSeed(JSON.stringify([invite.nonce, a, b]));
+  // Sans l'écusson : le changer ne doit pas donner un nouveau match
+  const seed = nameSeed(JSON.stringify([invite.nonce, a.slice(0, 6), b.slice(0, 6)]));
   const duel: Duel = { a: unpack(a), b: unpack(b), seed, score: [0, 0] };
   duel.score = playScore(duel);
   return { duel, code: encode([VERSION, a, b, seed, duel.score]) };

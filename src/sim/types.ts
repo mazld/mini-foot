@@ -26,6 +26,24 @@ export interface Kit {
   sl?: string;
 }
 
+/** Écusson de mon club : forme, symbole, ornements autour et au-dessus. Les couleurs sont celles du maillot domicile. */
+export const CREST_SHAPES = ['shield', 'pointed', 'scallop', 'round', 'hexagon', 'diamond'] as const;
+export const CREST_SYMBOLS = ['none', 'ball', 'star', 'bolt', 'flame', 'mountain', 'anchor', 'tower', 'heart', 'penguin'] as const;
+export const CREST_SIDES = ['none', 'laurels', 'wings'] as const;
+export const CREST_TOPS = ['none', 'crown', 'stars1', 'stars2', 'stars3'] as const;
+export const CREST_METALS = ['gold', 'silver', 'green'] as const;
+
+export interface Crest {
+  shape: (typeof CREST_SHAPES)[number];
+  symbol: (typeof CREST_SYMBOLS)[number];
+  side: (typeof CREST_SIDES)[number];
+  top: (typeof CREST_TOPS)[number];
+  /** Couleur des ornements. */
+  metal: (typeof CREST_METALS)[number];
+  /** Sigle affiché ; sans lui, le symbole prend toute la place. */
+  text: boolean;
+}
+
 /** Style de jeu d'une équipe (valeurs de 0 à 1). */
 export interface Tactic {
   /** Libellé affiché. */
@@ -53,6 +71,8 @@ export interface TeamDef {
   short: string;
   /** Sélection nationale : code du drapeau, affiché à la place du blason. */
   flag?: string;
+  /** Écusson personnalisé (mon club). */
+  crest?: Crest;
   style: string;
   kit: Kit;
   alt: Kit;

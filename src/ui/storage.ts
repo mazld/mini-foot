@@ -1,4 +1,4 @@
-import { CLUB_KITS, CLUB_PLAYERS, type ClubSave, DEFAULT_FORMATION, CLUB_NAME_MAX, DIVISION_NAMES, PROMOTION_WINS, defaultAlt, sanitizeKit } from '../sim/club';
+import { CLUB_KITS, CLUB_PLAYERS, type ClubSave, DEFAULT_FORMATION, CLUB_NAME_MAX, DIVISION_NAMES, PROMOTION_WINS, defaultAlt, sanitizeCrest, sanitizeKit } from '../sim/club';
 import { FORMATIONS } from '../sim/formation';
 import type { Side } from '../sim/types';
 
@@ -179,6 +179,7 @@ export function sanitizeClub(raw: unknown, knownCard: (id: string) => boolean): 
     name: name || 'Mon club',
     kit,
     alt: sanitizeKit(o.alt) ?? defaultAlt(kit),
+    crest: sanitizeCrest(o.crest),
     formation: typeof o.formation === 'string' && FORMATIONS.includes(o.formation) ? o.formation : DEFAULT_FORMATION,
     xi: seen.size > 0 ? xi : [],
     away: o.away === true,

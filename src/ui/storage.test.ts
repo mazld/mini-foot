@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLUB_KITS, defaultAlt } from '../sim/club';
+import { CLUB_KITS, DEFAULT_CREST, defaultAlt } from '../sim/club';
 import { CLUB_KEY, DUEL_KEY, COLLECTION_KEY, DEFAULTS, STORAGE_KEY, VIEW_KEY, loadClub, loadCollection, loadDuels, loadSettings, loadView, sanitize, sanitizeClub, sanitizeCollection, sanitizeCup, saveClub, saveCollection, saveDuels, saveSettings, saveView } from './storage';
 
 const known = (id: string) => ['psg', 'om', 'liv'].includes(id);
@@ -104,7 +104,7 @@ describe('sauvegarde du club', () => {
     expect(loadClub({ getItem: () => '{pas du json' }, () => true)).toBeNull();
   });
 
-  const base = { formation: '4-4-2', xi: [], away: false };
+  const base = { formation: '4-4-2', xi: [], away: false, crest: DEFAULT_CREST };
 
   it('valeurs bornées, cartes inconnues écartées', () => {
     const s = sanitizeClub({ name: '  ', kit: 99, coins: -5, squad: ['a', 'zz', 'a', 'b'], division: 12, wins: 40 }, (id) => id !== 'zz')!;
@@ -128,10 +128,17 @@ describe('sauvegarde du club', () => {
     expect(s.xi).toEqual(['a', null, null, null, 'b', null, null, null, null, null, null]);
   });
 
+  it('écusson : absent des anciennes sauvegardes, ou abîmé → valeurs par défaut', () => {
+    expect(sanitizeClub({ squad: ['a'] }, () => true)!.crest).toEqual(DEFAULT_CREST);
+    const s = sanitizeClub({ squad: ['a'], crest: { shape: 'triangle', symbol: 'ball', side: 12, top: 'crown', metal: null, text: 'non' } }, () => true)!;
+    expect(s.crest).toEqual({ ...DEFAULT_CREST, symbol: 'ball', top: 'crown' });
+  });
+
   it('aller-retour', () => {
     const mem = new Map<string, string>();
     const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    const club = { name: 'Les Pingouins', kit: { p: '#aa0000', s: '#ffffff', pattern: 'stripes' as const }, alt: { p: '#ffffff', s: '#aa0000', pattern: 'sash' as const }, coins: 340, squad: ['a', 'b'], formation: '4-3-3', xi: [null, 'b', null, null, null, null, null, null, null, null, null], away: true, division: 1, wins: 2 };
+    const crest = { shape: 'round' as const, symbol: 'penguin' as const, side: 'laurels' as const, top: 'stars3' as const, metal: 'silver' as const, text: false };
+    const club = { name: 'Les Pingouins', crest, kit: { p: '#aa0000', s: '#ffffff', pattern: 'stripes' as const }, alt: { p: '#ffffff', s: '#aa0000', pattern: 'sash' as const }, coins: 340, squad: ['a', 'b'], formation: '4-3-3', xi: [null, 'b', null, null, null, null, null, null, null, null, null], away: true, division: 1, wins: 2 };
     expect(saveClub(st, club)).toBe(true);
     expect(mem.has(CLUB_KEY)).toBe(true);
     expect(loadClub(st, () => true)).toEqual(club);

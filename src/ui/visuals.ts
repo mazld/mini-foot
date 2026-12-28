@@ -80,7 +80,7 @@ export function crestUrl(team: TeamDef, size: number): string {
   const logo = teamFlag(team) ?? logoUrl(team.id);
   if (logo) return logo;
   // Le sigle et le maillot de mon club peuvent changer
-  const key = `${team.id}|${size}|${team.short}|${team.kit.p}|${team.kit.s}|${team.kit.pattern ?? ''}`;
+  const key = `${team.id}|${size}|${team.short}|${team.kit.p}|${team.kit.s}|${team.kit.pattern ?? ''}|${JSON.stringify(team.crest ?? '')}`;
   let url = crestCache.get(key);
   if (!url) {
     const scale = Math.max(2, Math.ceil(window.devicePixelRatio || 1));

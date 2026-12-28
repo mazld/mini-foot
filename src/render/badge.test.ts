@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEAMS } from '../data/teams';
-import { fitFont, monogramColor } from './badge';
+import { emblemBox, fitFont, monogramColor } from './badge';
+import { CREST_SIDES, CREST_TOPS } from '../sim/types';
 import { luminance } from './kit';
 
 describe('blason', () => {
@@ -14,6 +15,17 @@ describe('blason', () => {
       const size = fitFont(widthOf(t.short), maxW, 16);
       expect(widthOf(t.short)(size)).toBeLessThanOrEqual(maxW + 1e-9);
       expect(size).toBeLessThanOrEqual(16);
+    }
+  });
+
+  it('l’emblème laisse la place aux ornements, sans sortir du cadre', () => {
+    expect(emblemBox({ side: 'none', top: 'none' }, 100, 112)).toEqual({ x: 0, y: 0, w: 100, h: 112 });
+    for (const side of CREST_SIDES) for (const top of CREST_TOPS) {
+      const b = emblemBox({ side, top }, 100, 112);
+      expect(b.y + b.h).toBeLessThanOrEqual(112 + 1e-9);
+      expect(b.x * 2 + b.w).toBeCloseTo(100);
+      if (top !== 'none') expect(b.y).toBeGreaterThan(112 * 0.17);
+      if (side !== 'none') expect(b.x).toBeGreaterThan(14);
     }
   });
 

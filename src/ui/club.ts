@@ -30,7 +30,7 @@ import {
   teamLevel,
 } from '../sim/club';
 import { FORMATIONS, type Slot, formationSlots } from '../sim/formation';
-import { KIT_PATTERNS, type Kit, type KitPattern, type Role, type Side, type TeamDef } from '../sim/types';
+import { CREST_METALS, CREST_SHAPES, CREST_SIDES, CREST_SYMBOLS, CREST_TOPS, type Crest, KIT_PATTERNS, type Kit, type KitPattern, type Role, type Side, type TeamDef } from '../sim/types';
 import { byId } from './dom';
 import { type DuelMatch, initDuel } from './duel';
 import { loadClub, saveClub } from './storage';
@@ -60,13 +60,20 @@ export interface ClubApi {
   receiveDuel(text: string): void;
 }
 
-type Section = 'matches' | 'team' | 'kits' | 'friends';
+type Section = 'matches' | 'team' | 'crest' | 'kits' | 'friends';
 
 const RESULT_LABEL: Record<MatchResult, string> = { win: 'Victoire', draw: 'Match nul', loss: 'Défaite' };
 const KIT_NAMES = ['Bleu', 'Rouge', 'Vert', 'Jaune', 'Noir', 'Blanc'];
 const PATTERN_LABEL: Record<KitPattern, string> = {
   plain: 'Uni', stripes: 'Rayures', hoops: 'Cerceaux', halves: 'Moitiés', diagonal: 'Diagonale', sash: 'Écharpe', band: 'Bande', hechter: 'Bande centrale',
 };
+const SHAPE_LABEL: Record<Crest['shape'], string> = { shield: 'Classique', pointed: 'Pointu', scallop: 'Ancien', round: 'Rond', hexagon: 'Hexagone', diamond: 'Losange' };
+const SYMBOL_LABEL: Record<Crest['symbol'], string> = {
+  none: 'Aucun', ball: 'Ballon', star: 'Étoile', bolt: 'Éclair', flame: 'Flamme', mountain: 'Montagne', anchor: 'Ancre', tower: 'Tour', heart: 'Cœur', penguin: 'Pingouin',
+};
+const SIDE_LABEL: Record<Crest['side'], string> = { none: 'Rien', laurels: 'Lauriers', wings: 'Ailes' };
+const TOP_LABEL: Record<Crest['top'], string> = { none: 'Rien', crown: 'Couronne', stars1: '1 étoile', stars2: '2 étoiles', stars3: '3 étoiles' };
+const METAL_LABEL: Record<Crest['metal'], string> = { gold: 'Or', silver: 'Argent', green: 'Vert' };
 const POS_OF_ROLE = { GK: 'GK', D: 'DF', M: 'MF', A: 'FW' } as const;
 const SLOT_NAME: Record<Role, string> = { GK: 'Gardien', D: 'Défenseur', M: 'Milieu', A: 'Attaquant' };
 const SHORT_POS = { GK: 'GB', DF: 'DEF', MF: 'MIL', FW: 'ATT' } as const;
@@ -257,6 +264,43 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
     return box;
   }
 
+  // ---------- Écusson ----------
+
+  function crestBox(s: ClubSave, team: TeamDef): HTMLElement {
+    const c = s.crest;
+    const box = el('div', 'box club-crest');
+    const change = (part: Partial<Crest>): void => commit({ ...s, crest: { ...c, ...part } });
+    /** Une ligne de choix : chaque bouton montre l'écusson tel qu'il serait. */
+    const row = <K extends 'shape' | 'symbol' | 'side' | 'top' | 'metal'>(key: K, title: string, options: readonly Crest[K][], labels: Record<Crest[K], string>): HTMLElement => {
+      const wrap = el('div', 'crest-row');
+      const list = el('div', 'crest-options');
+      list.setAttribute('role', 'radiogroup');
+      list.setAttribute('aria-label', title);
+      for (const v of options) {
+        const part = { [key]: v } as Partial<Crest>;
+        const b = el('button', 'crest-option');
+        b.type = 'button';
+        b.dataset.focus = `crest:${key}:${v}`;
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(c[key] === v));
+        b.append(badgeElement({ ...team, crest: { ...c, ...part } }, 44), el('small', undefined, labels[v]));
+        b.onclick = () => change(part);
+        list.append(b);
+      }
+      wrap.append(el('span', 'opt-label', title), list);
+      return wrap;
+    };
+    const preview = el('div', 'crest-preview');
+    preview.append(badgeElement(team, 132));
+    const rows = el('div', 'crest-rows');
+    rows.append(row('shape', 'Forme', CREST_SHAPES, SHAPE_LABEL), row('symbol', 'Symbole', CREST_SYMBOLS, SYMBOL_LABEL));
+    if (c.symbol !== 'none') rows.append(choices('Sigle', [['yes', `Avec « ${team.short} »`], ['no', 'Symbole seul']] as const, c.text ? 'yes' : 'no', (v) => change({ text: v === 'yes' })));
+    rows.append(row('side', 'Autour', CREST_SIDES, SIDE_LABEL), row('top', 'Au-dessus', CREST_TOPS, TOP_LABEL));
+    if (c.side !== 'none' || c.top !== 'none') rows.append(row('metal', 'Couleur des ornements', CREST_METALS, METAL_LABEL));
+    box.append(el('h3', undefined, 'Écusson'), preview, rows, el('p', 'club-hint', 'L’écusson reprend les couleurs de ton maillot domicile. Tes amis le voient quand tu les défies.'));
+    return box;
+  }
+
   // ---------- Maillots ----------
 
   function kitEditor(s: ClubSave, which: 'kit' | 'alt', title: string): HTMLElement {
@@ -365,6 +409,7 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
     parts.push(subnav('Sections du club', [
       { id: 'matches', label: 'Matchs' },
       { id: 'team', label: 'Équipe' },
+      { id: 'crest', label: 'Écusson' },
       { id: 'kits', label: 'Maillots' },
       { id: 'friends', label: 'Amis', badge: duel.waiting() },
     ], section, (id) => {
@@ -403,7 +448,7 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
 
     const team11 = el('div', 'club-team');
     if (section === 'team') team11.append(lineupBox(s, cards, eleven), squadBox(cards, starters));
-    const content: Record<Section, () => HTMLElement> = { matches: () => opp, team: () => team11, kits: () => kits, friends: () => duel.element(s)! };
+    const content: Record<Section, () => HTMLElement> = { matches: () => opp, team: () => team11, crest: () => crestBox(s, team), kits: () => kits, friends: () => duel.element(s)! };
     parts.push(content[section]());
 
     root.replaceChildren(...parts);

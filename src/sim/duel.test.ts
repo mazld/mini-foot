@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../core/random';
 import { nameSeed } from './attributes';
 import { CATALOG } from './cards';
-import { type ClubSave, clubEleven, newClub, placePlayer, setFormation, squadCards } from './club';
+import { type ClubSave, DEFAULT_CREST, clubEleven, newClub, placePlayer, setFormation, squadCards } from './club';
 import { acceptDuel, checkDuel, duelOptions, inviteCode, readCode } from './duel';
 import { createMatch, runToEnd } from './match';
 
@@ -71,6 +71,24 @@ describe('défi entre amis', () => {
     const [a, b] = [club('Alpha', 1), club('Bravo', 2)];
     expect(accept(a, b).code).toBe(accept(a, b).code);
     expect(accept(a, b, 8).duel.seed).not.toBe(accept(a, b, 7).duel.seed);
+  });
+
+  it('l’écusson voyage avec le défi, sans changer le match', () => {
+    const crest = { shape: 'diamond', symbol: 'bolt', side: 'wings', top: 'crown', metal: 'silver', text: true } as const;
+    const [a, b] = [club('Alpha', 1), club('Bravo', 2)];
+    const plain = accept(a, b);
+    const fancy = accept({ ...a, crest }, b);
+    const read = readCode(fancy.code);
+    if (read.kind !== 'match') throw new Error('illisible');
+    expect(duelOptions(read.duel).teamA.crest).toEqual(crest);
+    expect(read.duel.seed).toBe(plain.duel.seed);
+    expect(read.duel.score).toEqual(plain.duel.score);
+  });
+
+  it('lit les codes d’avant les écussons, et l’écusson de base n’allonge pas le code', () => {
+    const raw = JSON.parse(atob(invite(club('Alpha', 1)).replace(/-/g, '+').replace(/_/g, '/'))) as unknown[][];
+    expect(raw[1]).toHaveLength(6);
+    expect(readCode(invite(club('Alpha', 1)))).toMatchObject({ kind: 'invite', team: { crest: DEFAULT_CREST } });
   });
 
   it('refuse un code abîmé, trafiqué ou d’une autre version, sans planter', () => {
