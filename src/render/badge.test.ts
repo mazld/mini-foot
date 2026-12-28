@@ -36,7 +36,8 @@ describe('blason', () => {
 
   it('le sigle se lit sur la couleur du blason', () => {
     for (const t of TEAMS) {
-      expect(Math.abs(luminance(monogramColor(t.kit)) - luminance(t.kit.p))).toBeGreaterThan(0.4);
+      const k = t.crestKit ?? t.kit;
+      expect(Math.abs(luminance(monogramColor(k)) - luminance(k.p)), t.id).toBeGreaterThan(0.4);
     }
   });
 });

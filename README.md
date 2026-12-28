@@ -63,7 +63,8 @@ toujours les mêmes d'un match à l'autre.
 
 ## Logos des clubs
 
-Le jeu dessine un blason simple aux couleurs de chaque club. Pour utiliser les vrais logos,
+Le jeu dessine pour chaque club un écusson inspiré du vrai (forme, couleurs, couronne, tour, ailes…,
+voir `src/data/crests.ts`), sans reproduire le logo officiel. Pour utiliser les vrais logos,
 déposez les fichiers dans `src/assets/logos/` en les nommant avec l'identifiant du club
 (`psg.png`, `om.png`, …, voir `src/assets/logos/LISEZ-MOI.txt`) : ils remplacent automatiquement le blason.
 

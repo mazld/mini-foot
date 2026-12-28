@@ -71,8 +71,10 @@ export interface TeamDef {
   short: string;
   /** Sélection nationale : code du drapeau, affiché à la place du blason. */
   flag?: string;
-  /** Écusson personnalisé (mon club). */
+  /** Écusson : forme, symbole et ornements (mon club et les vrais clubs). */
   crest?: Crest;
+  /** Couleurs de l'écusson quand elles diffèrent du maillot (t = bordure). */
+  crestKit?: Kit;
   style: string;
   kit: Kit;
   alt: Kit;

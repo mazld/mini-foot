@@ -1,5 +1,6 @@
 import { colorDist } from '../core/math';
 import type { Kit, League, StatKey, Tactic, TeamDef } from '../sim/types';
+import { CLUB_CRESTS } from './crests';
 
 /**
  * Styles de jeu de base. Les notes et styles des clubs sont une libre interprétation
@@ -668,14 +669,14 @@ export const LEAGUE_LABEL: Record<League, string> = {
 
 /** Tous les clubs, championnat par championnat, puis les sélections nationales. */
 export const TEAMS: readonly TeamDef[] = [
-  ...LIGUE1.map((t) => ({ ...t, league: 'L1' as const })),
-  ...LIGUE2.map((t) => ({ ...t, league: 'L2' as const })),
-  ...PREMIER_LEAGUE.map((t) => ({ ...t, league: 'PL' as const })),
-  ...LALIGA.map((t) => ({ ...t, league: 'LL' as const })),
-  ...BUNDESLIGA.map((t) => ({ ...t, league: 'BL' as const })),
-  ...LIGA_PORTUGAL.map((t) => ({ ...t, league: 'LP' as const })),
-  ...EKSTRAKLASA.map((t) => ({ ...t, league: 'EK' as const })),
-  ...SERIE_A.map((t) => ({ ...t, league: 'SA' as const })),
+  ...LIGUE1.map((t) => ({ ...t, ...CLUB_CRESTS[t.id], league: 'L1' as const })),
+  ...LIGUE2.map((t) => ({ ...t, ...CLUB_CRESTS[t.id], league: 'L2' as const })),
+  ...PREMIER_LEAGUE.map((t) => ({ ...t, ...CLUB_CRESTS[t.id], league: 'PL' as const })),
+  ...LALIGA.map((t) => ({ ...t, ...CLUB_CRESTS[t.id], league: 'LL' as const })),
+  ...BUNDESLIGA.map((t) => ({ ...t, ...CLUB_CRESTS[t.id], league: 'BL' as const })),
+  ...LIGA_PORTUGAL.map((t) => ({ ...t, ...CLUB_CRESTS[t.id], league: 'LP' as const })),
+  ...EKSTRAKLASA.map((t) => ({ ...t, ...CLUB_CRESTS[t.id], league: 'EK' as const })),
+  ...SERIE_A.map((t) => ({ ...t, ...CLUB_CRESTS[t.id], league: 'SA' as const })),
   ...WORLD_CUP.map((t) => ({ ...t, league: 'WC' as const })),
 ];
 

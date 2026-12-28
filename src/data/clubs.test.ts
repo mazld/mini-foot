@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hexToRgb } from '../core/math';
 import { LOGOS, logoUrl } from './logos';
+import { CLUB_CRESTS } from './crests';
 import { squadOf } from './squads';
 import { TEAMS, awayKit, teamById } from './teams';
 
@@ -26,6 +27,17 @@ describe('clubs', () => {
     for (const name of ['Paris Saint-Germain', 'Olympique de Marseille', 'ESTAC Troyes', 'Le Mans FC', 'AS Saint-Étienne', 'FC Nantes', 'FC Sochaux-Montbéliard', 'Dijon FCO', 'Arsenal', 'Sunderland', 'Coventry City', 'Real Madrid', 'Inter Milan', 'Juventus', 'Venise FC', 'FC Barcelone', 'Racing de Santander', 'Bayern Munich', 'Schalke 04', 'SV Elversberg', 'FC Porto', 'Sporting CP', 'Académico de Viseu', 'Legia Varsovie', 'Wisła Cracovie', 'Wieczysta Cracovie', 'France', 'Espagne', 'Argentine', 'Curaçao', 'Nouvelle-Zélande']) {
       expect(TEAMS.map((t) => t.name)).toContain(name);
     }
+  });
+
+  it('chaque club a son écusson, et chaque écusson son club', () => {
+    const clubs = TEAMS.filter((t) => !t.flag);
+    expect(Object.keys(CLUB_CRESTS).sort()).toEqual(clubs.map((t) => t.id).sort());
+    for (const t of clubs) {
+      expect(t.crest, t.id).toEqual(CLUB_CRESTS[t.id]!.crest);
+      for (const c of [t.crestKit!.p, t.crestKit!.s, t.crestKit!.t!]) expect(c, t.id).toMatch(/^#[0-9a-f]{6}$/);
+    }
+    // Les sélections gardent leur drapeau
+    expect(TEAMS.some((t) => t.flag && t.crest)).toBe(false);
   });
 
   it('chaque club a un vrai effectif avec au moins un gardien et onze joueurs', () => {

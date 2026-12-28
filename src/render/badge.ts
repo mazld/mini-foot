@@ -164,9 +164,9 @@ export function drawBadge(ctx: CanvasRenderingContext2D, team: TeamDef, w: numbe
 }
 
 function drawEmblem(ctx: CanvasRenderingContext2D, team: TeamDef, w: number, h: number): void {
-  const k = team.kit;
+  const k = team.crestKit ?? team.kit;
   const accent = k.t ?? k.s;
-  const rim = contrasts(k.p, k.s) ? k.s : accent !== k.p ? accent : contrastText(k.p);
+  const rim = team.crestKit?.t ? team.crestKit.t : contrasts(k.p, k.s) ? k.s : accent !== k.p ? accent : contrastText(k.p);
   const border = Math.max(1.2, w * 0.045);
   const shape = team.crest?.shape ?? 'shield';
   const symbol = team.crest?.symbol ?? 'none';
