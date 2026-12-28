@@ -1,14 +1,8 @@
 /** Révélation de cartes tirées (booster du jour, packs de la boutique) : on les retourne une par une. */
-import type { PlayerCard, Rarity } from '../sim/cards';
+import type { PlayerCard } from '../sim/cards';
 import { cardElement } from './card';
 import type { Cue } from './cues';
-
-const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, reducedMotion() ? 0 : ms));
-const isRare = (r: Rarity): boolean => r === 'gold' || r === 'legend';
-
-/** Durée de l'animation d'ouverture du paquet. */
-export const TEAR_MS = 750;
+import { flipCard, wait } from './effects';
 
 /**
  * Pose les cartes face cachée dans `host`. Quand toutes sont retournées, `onDone` reçoit la barre
@@ -54,16 +48,11 @@ export function revealCards(
     const e = cards[i]!;
     const c = drawn[i]!;
     i++;
-    if (isRare(c.rarity) && !fast) {
-      // Suspense : la carte rare s'illumine avant de se retourner
-      e.classList.add('teasing');
-      await wait(c.rarity === 'legend' ? 1300 : 800);
-    }
-    e.classList.remove('face-down', 'teasing');
-    e.classList.add('revealed', 'turning');
-    setTimeout(() => e.classList.remove('turning'), 650);
-    play(isRare(c.rarity) ? 'shine' : 'flip');
-    if (c.rarity === 'legend') play('fanfare');
+    await flipCard(e, host, c.rarity, play, fast, () => {
+      e.classList.remove('face-down');
+      e.classList.add('revealed', 'turning');
+      setTimeout(() => e.classList.remove('turning'), 650);
+    });
     await wait(fast ? 90 : 280);
     busy = false;
     if (i >= cards.length) {

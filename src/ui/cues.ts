@@ -12,8 +12,9 @@ import type { MatchState, RestartKind } from '../sim/types';
  * - goal : la foule exulte
  * - fanfare : remise du trophée
  * - tear / flip / shine : ouverture d'un booster, carte retournée, carte rare
+ * - charge / chargeLong / boom : tension qui monte (Or, Légende), puis explosion
  */
-export type Cue = 'kick' | 'shot' | 'whistle' | 'half' | 'final' | 'goal' | 'fanfare' | 'tear' | 'flip' | 'shine';
+export type Cue = 'kick' | 'shot' | 'whistle' | 'half' | 'final' | 'goal' | 'fanfare' | 'tear' | 'flip' | 'shine' | 'charge' | 'chargeLong' | 'boom';
 
 /** Ce qu'on retient de l'état du match avant un pas. */
 export interface Watch {

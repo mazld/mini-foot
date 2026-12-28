@@ -10,7 +10,7 @@ export const SOUND_KEY = 'mini-foot:sound';
 export const soundOn = (saved: string | null | undefined): boolean => saved !== 'off';
 
 /** Écart minimal entre deux sons du même genre (secondes) : en accéléré, les frappes s'enchaînent trop vite. */
-const MIN_GAP: Record<Cue, number> = { kick: 0.06, shot: 0.1, whistle: 0.4, half: 1, final: 2, goal: 2.5, fanfare: 3, tear: 0.5, flip: 0.05, shine: 0.3 };
+const MIN_GAP: Record<Cue, number> = { kick: 0.06, shot: 0.1, whistle: 0.4, half: 1, final: 2, goal: 2.5, fanfare: 3, tear: 0.5, flip: 0.05, shine: 0.3, charge: 0.5, chargeLong: 1, boom: 0.5 };
 
 const VOLUME = 0.5;
 
@@ -77,6 +77,12 @@ export class Sfx {
         return this.swish(now, 0.12, 1800, 3200, 0.25);
       case 'shine':
         return this.shine(now);
+      case 'charge':
+        return this.riser(now, 1);
+      case 'chargeLong':
+        return this.riser(now, 2.2);
+      case 'boom':
+        return this.boom(now);
     }
   }
 
@@ -94,6 +100,43 @@ export class Sfx {
     g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.15);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(bp).connect(g).connect(this.out!);
+  }
+
+  /** Tension qui monte : une note et un souffle qui grimpent, coupés net avant l'explosion. */
+  private riser(t: number, dur: number): void {
+    const ctx = this.ctx!;
+    this.swish(t, dur, 300, 5000, 0.25);
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(70, t);
+    osc.frequency.exponentialRampToValueAtTime(420, t + dur);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(200, t);
+    lp.frequency.exponentialRampToValueAtTime(2400, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + dur * 0.95);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(lp).connect(g).connect(this.out!);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  /** Explosion : un grave profond qui tombe, et un souffle qui s'éteint. */
+  private boom(t: number): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(130, t);
+    osc.frequency.exponentialRampToValueAtTime(32, t + 0.8);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.9, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 1);
+    osc.connect(g).connect(this.out!);
+    osc.start(t);
+    osc.stop(t + 1.02);
+    this.swish(t, 0.9, 1400, 90, 0.6);
   }
 
   /** Scintillement pour une carte rare : notes aiguës en cascade. */

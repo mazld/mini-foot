@@ -12,7 +12,8 @@ import type { ClubApi } from './club';
 import type { Cue } from './cues';
 import { byId } from './dom';
 import { countryName } from './flags';
-import { TEAR_MS, revealCards, wait } from './reveal';
+import { openPack } from './effects';
+import { revealCards } from './reveal';
 import { type CollectionSave, loadCollection, saveCollection } from './storage';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -174,10 +175,8 @@ export function initCollection(play: (cue: Cue) => void, club: ClubApi): Collect
     const saved = persist();
     renderCounter();
 
-    play('tear');
     pack.disabled = true;
-    pack.classList.add('opening');
-    await wait(TEAR_MS);
+    await openPack(pack, boosterPane, 'silver', play);
 
     revealCards(boosterPane, drawn, play, saved, (actions, msg) => {
       opening = false;

@@ -9,7 +9,8 @@ import type { ClubApi } from './club';
 import type { CollectionApi } from './collection';
 import type { Cue } from './cues';
 import { byId } from './dom';
-import { TEAR_MS, revealCards, wait } from './reveal';
+import { openPack } from './effects';
+import { revealCards } from './reveal';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -98,9 +99,7 @@ export function initShop(play: (cue: Cue) => void, club: ClubApi, collection: Co
     stage.append(pack);
     root.replaceChildren(stage);
     window.scrollTo(0, 0);
-    play('tear');
-    pack.classList.add('opening');
-    await wait(TEAR_MS);
+    await openPack(pack, root, p.id, play);
 
     revealCards(root, drawn, play, saved, (actions, msg) => {
       opening = false;

@@ -827,9 +827,27 @@ body.cer-open { overflow:hidden; }
 .bo-grid .pcard.dealt:nth-child(6) { animation-delay:.3s; } .bo-grid .pcard.dealt:nth-child(7) { animation-delay:.36s; }
 .bo-grid .pcard.dealt:nth-child(8) { animation-delay:.42s; }
 @keyframes deal { from { opacity:0; transform:translateY(-60px) scale(.7) rotate(-8deg); } }
-.pcard.teasing .pc-inner { animation:tease .25s ease-in-out infinite alternate; }
-.pcard.teasing .pc-back { box-shadow:inset 0 0 0 1.6cqw var(--c1), 0 0 40px var(--glow), 0 0 80px var(--glow); }
-@keyframes tease { from { transform:rotateY(180deg) scale(1); } to { transform:rotateY(180deg) scale(1.05) rotateZ(1.5deg); } }
+/* Carte rare sous les projecteurs : elle rougeoie, les autres s'effacent */
+.bo-grid .pcard { transition:filter .4s; }
+.bo-grid.spotlight .pcard:not(.star) { filter:brightness(.3); }
+.bo-grid .pcard.star { z-index:2; }
+.pcard.star .pc-back { box-shadow:inset 0 0 0 1.6cqw var(--c1), 0 0 40px var(--glow), 0 0 80px var(--glow); }
+
+/* --- Effets d'ouverture (src/ui/effects.ts) --- */
+.fx-bronze { --fx:212,145,90; } .fx-silver { --fx:186,210,235; } .fx-gold { --fx:250,204,21; } .fx-legend { --fx:192,132,252; }
+.fx-scene { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+.fx-canvas { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:75; }
+.fx-flash { position:fixed; inset:0; pointer-events:none; z-index:74; background:radial-gradient(circle at var(--x) var(--y), #fff, rgba(var(--fx),.75) 45%, rgba(var(--fx),.25)); }
+.fx-ring { position:fixed; width:150px; height:150px; border-radius:50%; pointer-events:none; z-index:73; border:4px solid rgb(var(--fx)); box-shadow:0 0 30px rgba(var(--fx),.8), inset 0 0 30px rgba(var(--fx),.6); }
+.fx-dim { position:absolute; inset:0; opacity:0; background:radial-gradient(circle at 50% 40%, #1a1036, #04060c 75%); }
+.fx-dim.fx-gold { background:radial-gradient(circle at 50% 40%, #3a2800, #070502 75%); }
+.fx-rays { position:absolute; width:760px; height:760px; margin:-380px 0 0 -380px; border-radius:50%;
+  background:repeating-conic-gradient(rgba(var(--fx),.75) 0 7deg, transparent 7deg 20deg);
+  -webkit-mask:radial-gradient(circle, #000 15%, transparent 68%); mask:radial-gradient(circle, #000 15%, transparent 68%);
+  animation:fx-rays-in .6s ease-out, fx-spin 14s linear infinite; }
+.fx-rays.fx-legend { background:repeating-conic-gradient(rgba(192,132,252,.85) 0 7deg, transparent 7deg 15deg, rgba(34,211,238,.7) 15deg 21deg, transparent 21deg 30deg, rgba(250,204,21,.75) 30deg 36deg, transparent 36deg 45deg); }
+@keyframes fx-rays-in { from { opacity:0; } }
+@keyframes fx-spin { to { transform:rotate(1turn); } }
 .pcard.revealed.r-gold, .pcard.revealed.r-legend { animation:pop-rare .6s ease-out; }
 @keyframes pop-rare { 40% { transform:scale(1.12); } }
 .bo-bar { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px 18px; }
@@ -904,7 +922,7 @@ body.cer-open { overflow:hidden; }
   .bo-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pack, .pack::before, .r-gold .pc-shine, .r-legend .pc-shine, .bo-grid .pcard.dealt, .pcard.teasing .pc-inner { animation:none !important; }
+  .pack, .pack::before, .r-gold .pc-shine, .r-legend .pc-shine, .bo-grid .pcard.dealt { animation:none !important; }
   .pc-inner, .pc-front { transition:none; }
 }
 
