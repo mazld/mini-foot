@@ -970,6 +970,23 @@ body.cer-open { overflow:hidden; }
 .club-bar i { display:block; height:100%; background:#4ade80; border-radius:3px; }
 .club-coins { font-family:var(--mono); font-size:16px; color:var(--gold); white-space:nowrap; }
 /* Défi entre amis */
+/* Amis */
+.club-friends { display:grid; gap:12px; }
+.club-news > :last-child { margin-bottom:0; }
+.friend-ok { margin:6px 0 12px; padding:10px 14px; border-radius:12px; font-size:13px; background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); }
+.friend-list { display:grid; gap:6px; margin-bottom:12px; }
+.friend-row { display:flex; align-items:center; gap:12px; width:100%; padding:8px 10px; text-align:left; }
+.friend-row > span { flex:1; min-width:0; display:grid; gap:2px; }
+.friend-row b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14.5px; }
+.friend-row small { color:var(--mut); font-size:12px; }
+.friend-view { display:grid; gap:12px; }
+.friend-bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.friend-view .club-name { overflow-wrap:anywhere; }
+.friend-view .club-name:hover { color:var(--txt); }
+.friend-view .club-spot { pointer-events:none; }
+.friend-kits { display:flex; gap:24px; }
+.friend-kits > span { display:grid; justify-items:center; gap:6px; color:var(--mut); font-size:12px; }
+.friend-bench .club-choice { border:1px solid var(--line); border-radius:9px; }
 .duel-banner { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:6px 0 12px; padding:12px 14px; border-radius:12px; background:rgba(var(--neon-rgb),.1); border:1px solid rgba(var(--neon-rgb),.45); }
 .duel-words { flex:1 1 180px; min-width:0; display:grid; gap:2px; font-size:13px; color:var(--mut); overflow-wrap:anywhere; }
 .duel-words b { color:var(--txt); font-size:15px; }

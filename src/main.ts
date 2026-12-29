@@ -269,9 +269,9 @@ byId('modeClub').onclick = () => goTab('club');
 byId('modeCards').onclick = () => goTab('cards');
 byId('modeShop').onclick = () => goTab('shop');
 
-/** Lien de défi (#defi=…) : on ouvre l'onglet Club, et on nettoie l'adresse pour ne pas le relire au rechargement. */
+/** Lien d'ami ou de défi (#ami=…, #defi=…) : on ouvre l'onglet Club, et on nettoie l'adresse pour ne pas le relire au rechargement. */
 function openDuelLink(): void {
-  if (!location.hash.startsWith('#defi=')) return;
+  if (!/^#(defi|ami)=/.test(location.hash)) return;
   const link = location.hash;
   history.replaceState(history.state, '', location.pathname + location.search);
   goTab('club');

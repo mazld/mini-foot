@@ -2,6 +2,7 @@ import { logoUrl } from '../data/logos';
 import { drawBadge } from '../render/badge';
 import { drawShirt } from '../render/kit';
 import { flagUrl } from './flags';
+import type { Slot } from '../sim/formation';
 import type { Kit, TeamDef } from '../sim/types';
 
 /** Canvas net sur les écrans haute densité. */
@@ -46,6 +47,12 @@ export function badgeElement(team: TeamDef, size: number): HTMLElement {
   c.className = 'badge';
   c.title = team.name;
   return c;
+}
+
+/** Place un joueur sur le terrain vertical (`.club-pitch`) selon son poste. */
+export function placeOnPitch(e: HTMLElement, slot: Slot): void {
+  e.style.left = `${slot.fy * 100}%`;
+  e.style.top = `${90 - ((slot.fx - 0.03) / 0.5) * 82}%`;
 }
 
 /** Petit joueur vu de dessus avec le maillot, pour l'aperçu. */

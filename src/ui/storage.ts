@@ -1,5 +1,6 @@
 import { CLUB_KITS, CLUB_PLAYERS, type ClubSave, DEFAULT_FORMATION, CLUB_NAME_MAX, DIVISION_NAMES, PROMOTION_WINS, defaultAlt, sanitizeCrest, sanitizeKit } from '../sim/club';
 import { FORMATIONS } from '../sim/formation';
+import { FRIENDS_MAX, type Friend } from '../sim/friends';
 import type { Side } from '../sim/types';
 
 /** Nombres de joueurs proposés. */
@@ -233,5 +234,39 @@ export function saveDuels(storage: Pick<Storage, 'setItem'> | undefined, s: Duel
     storage?.setItem(DUEL_KEY, JSON.stringify(s));
   } catch {
     // Stockage plein ou interdit : on ignore
+  }
+}
+
+/** Amis : l'identifiant de mon club (null tant que je n'ai rien partagé) et les clubs ajoutés. */
+export interface FriendsSave {
+  me: number | null;
+  list: readonly Friend[];
+}
+
+export const FRIENDS_KEY = 'mini-foot:friends';
+
+export function loadFriends(storage: Pick<Storage, 'getItem'> | undefined): FriendsSave {
+  try {
+    const o = (JSON.parse(storage?.getItem(FRIENDS_KEY) ?? 'null') ?? {}) as Partial<Record<keyof FriendsSave, unknown>>;
+    const seen = new Set<number>();
+    const isFriend = (f: unknown): f is Friend => {
+      const x = (f ?? {}) as Partial<Record<keyof Friend, unknown>>;
+      if (typeof x.id !== 'number' || seen.has(x.id) || typeof x.at !== 'number' || typeof x.name !== 'string' || typeof x.code !== 'string') return false;
+      seen.add(x.id);
+      return true;
+    };
+    return { me: typeof o.me === 'number' ? o.me : null, list: Array.isArray(o.list) ? o.list.filter(isFriend).slice(0, FRIENDS_MAX) : [] };
+  } catch {
+    return { me: null, list: [] };
+  }
+}
+
+/** Enregistre les amis ; renvoie faux si le navigateur refuse (stockage plein ou interdit). */
+export function saveFriends(storage: Pick<Storage, 'setItem'> | undefined, s: FriendsSave): boolean {
+  try {
+    storage?.setItem(FRIENDS_KEY, JSON.stringify(s));
+    return !!storage;
+  } catch {
+    return false;
   }
 }

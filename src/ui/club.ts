@@ -35,7 +35,7 @@ import { byId } from './dom';
 import { type DuelMatch, initDuel } from './duel';
 import { loadClub, saveClub } from './storage';
 import { subnav } from './subnav';
-import { badgeElement, crestImg, kitElement } from './visuals';
+import { badgeElement, crestImg, kitElement, placeOnPitch } from './visuals';
 
 /** Un match du club à jouer : l'adversaire, sa division, et de quoi lancer le match. */
 export interface ClubMatch {
@@ -56,7 +56,7 @@ export interface ClubApi {
   finish(m: ClubMatch, r: MatchResult): string;
   /** Prévient quand le club change (pièces, effectif), pour redessiner l'album. */
   onChange(fn: () => void): void;
-  /** Défi ou match entre amis reçu par un lien. */
+  /** Ami, défi ou match entre amis reçu par un lien. */
   receiveDuel(text: string): void;
 }
 
@@ -216,8 +216,7 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
       b.classList.toggle('off-role', !!c && c.pos !== POS_OF_ROLE[role]);
       b.setAttribute('aria-expanded', String(openSlot === i));
       b.setAttribute('aria-label', `${SLOT_NAME[role]} : ${c ? `${c.name}, note ${c.rating}` : 'personne'}. Changer`);
-      b.style.left = `${slot.fy * 100}%`;
-      b.style.top = `${90 - ((slot.fx - 0.03) / 0.5) * 82}%`;
+      placeOnPitch(b, slot);
       b.append(kitElement(s.kit, 32, String(i + 1)), el('b', undefined, c ? lastName(c.name) : '—'), el('small', undefined, c ? String(c.rating) : ''));
       b.onclick = () => {
         openSlot = openSlot === i ? null : i;
@@ -297,7 +296,7 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
     if (c.symbol !== 'none') rows.append(choices('Sigle', [['yes', `Avec « ${team.short} »`], ['no', 'Symbole seul']] as const, c.text ? 'yes' : 'no', (v) => change({ text: v === 'yes' })));
     rows.append(row('side', 'Autour', CREST_SIDES, SIDE_LABEL), row('top', 'Au-dessus', CREST_TOPS, TOP_LABEL));
     if (c.side !== 'none' || c.top !== 'none') rows.append(row('metal', 'Couleur des ornements', CREST_METALS, METAL_LABEL));
-    box.append(el('h3', undefined, 'Écusson'), preview, rows, el('p', 'club-hint', 'L’écusson reprend les couleurs de ton maillot domicile. Tes amis le voient quand tu les défies.'));
+    box.append(el('h3', undefined, 'Écusson'), preview, rows, el('p', 'club-hint', 'L’écusson reprend les couleurs de ton maillot domicile. Tes amis le voient quand tu leur envoies ton club.'));
     return box;
   }
 
@@ -456,7 +455,7 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
 
   // Une autre fenêtre a modifié le club : on relit la sauvegarde
   window.addEventListener('storage', (e) => {
-    if (e.key !== null && !e.key.includes('club')) return;
+    if (e.key !== null && !e.key.includes('club') && !e.key.includes('friends')) return;
     save = loadClub(storage, known);
     render();
     for (const fn of listeners) fn();

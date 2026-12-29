@@ -25,6 +25,8 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
 - **Collection** : chaque jour à midi, un booster gratuit de 8 cartes de joueurs, à ouvrir carte par
   carte (Bronze, Argent, Or et Légende selon la note du joueur) ; un album à trier et filtrer par
   championnat, équipe, nationalité, poste ou rareté.
+- **Amis** : on envoie son club par un lien ; l'ami l'ajoute à sa liste et voit son écusson, sa composition,
+  ses maillots et sa division. Sans serveur, il voit le club du jour de l'envoi : renvoyer le lien le met à jour.
 - **Défier un ami** : on envoie son équipe par un lien, l'ami joue le match avec la sienne et renvoie le lien
   du match ; sans serveur, les deux voient exactement le même
 - **Boutique** : quatre packs de 5 cartes (Bronze, Argent, Or, Légende) à payer avec les pièces du club ;

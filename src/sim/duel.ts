@@ -7,13 +7,14 @@
  */
 import { nameSeed } from './attributes';
 import { CATALOG, type PlayerCard } from './cards';
-import { CLUB_NAME_MAX, CLUB_PLAYERS, type ClubSave, DEFAULT_CREST, clubBench, clubEleven, clubKit, lineupOf, sanitizeCrest, sanitizeKit, squadCards, teamOf } from './club';
+import { CLUB_NAME_MAX, CLUB_PLAYERS, type ClubSave, DEFAULT_CREST, DIVISION_NAMES, clubBench, clubEleven, clubKit, lineupOf, sanitizeCrest, sanitizeKit, squadCards, teamOf } from './club';
 import { FORMATIONS, formationSlots } from './formation';
 import { type MatchOptions, createMatch, runToEnd } from './match';
 import type { Crest, Kit } from './types';
 
 /** À augmenter si le format change. */
 const VERSION = 1;
+const FRIEND_TAG = 'ami';
 const BENCH_MAX = 9;
 /** Un code normal fait moins de 1 000 caractères : au-delà, on ne lit même pas. */
 const TEXT_MAX = 5000;
@@ -38,7 +39,17 @@ export interface Duel {
   score: [number, number];
 }
 
+/** Club d'un ami, tel qu'il était quand il a partagé son lien. */
+export interface FriendClub {
+  id: number;
+  team: DuelTeam;
+  division: number;
+  /** Moment du partage (secondes). */
+  at: number;
+}
+
 export type ReadCode =
+  | { kind: 'friend'; club: FriendClub }
   | { kind: 'invite'; team: DuelTeam; nonce: number }
   | { kind: 'match'; duel: Duel }
   /** invalid : code abîmé ; version : les deux jeux n'ont pas les mêmes données. */
@@ -162,16 +173,26 @@ export function acceptDuel(invite: { team: DuelTeam; nonce: number }, save: Club
   return { duel, code: encode([VERSION, a, b, seed, duel.score]) };
 }
 
+/** Code pour devenir amis : le club, son identifiant et sa division. */
+export const friendCode = (save: ClubSave, id: number, at: number): string => encode([VERSION, FRIEND_TAG, id, pack(duelTeam(save)), save.division, at]);
+
+/** Le code seul, qu'on ait reçu un code, un lien ou un message qui contient le lien. */
+export const codeIn = (text: string): string => /#(?:defi|ami)=([\w-]+)/.exec(text)?.[1] ?? text.trim();
+
 const isCount = (n: unknown, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max;
 
 /** Lit un code, un lien, ou un message qui contient le lien. */
 export function readCode(text: string): ReadCode {
   try {
     if (text.length > TEXT_MAX) throw new CodeError('invalid');
-    const code = /#defi=([\w-]+)/.exec(text)?.[1] ?? text.trim();
-    const data = decode(code);
+    const data = decode(codeIn(text));
     if (!Array.isArray(data) || typeof data[0] !== 'number') throw new CodeError('invalid');
     if (data[0] !== VERSION) throw new CodeError('version');
+    if (data[1] === FRIEND_TAG) {
+      const [, , id, team, division, at] = data as unknown[];
+      if (!isCount(id, 0xffffffff) || !isCount(division, DIVISION_NAMES.length - 1) || !isCount(at, 0xffffffff)) throw new CodeError('invalid');
+      return { kind: 'friend', club: { id, team: unpack(team), division, at } };
+    }
     if (data.length === 3) {
       if (!isCount(data[2], 0xffffffff)) throw new CodeError('invalid');
       return { kind: 'invite', team: unpack(data[1]), nonce: data[2] };
