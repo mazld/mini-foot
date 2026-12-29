@@ -104,7 +104,7 @@ describe('sauvegarde du club', () => {
     expect(loadClub({ getItem: () => '{pas du json' }, () => true)).toBeNull();
   });
 
-  const base = { formation: '4-4-2', xi: [], away: false, crest: DEFAULT_CREST };
+  const base = { formation: '4-4-2', xi: [], away: false, crest: DEFAULT_CREST, matchDay: null, matchCount: 0 };
 
   it('valeurs bornées, cartes inconnues écartées', () => {
     const s = sanitizeClub({ name: '  ', kit: 99, coins: -5, squad: ['a', 'zz', 'a', 'b'], division: 12, wins: 40 }, (id) => id !== 'zz')!;
@@ -112,6 +112,16 @@ describe('sauvegarde du club', () => {
     expect(sanitizeClub({ name: 'x'.repeat(40), kit: 2, coins: 12.7, squad: ['a'], division: -1, wins: 'beaucoup' }, () => true)).toEqual({
       ...base, name: 'x'.repeat(24), kit: CLUB_KITS[2], alt: defaultAlt(CLUB_KITS[2]!), coins: 12, squad: ['a'], division: 0, wins: 0,
     });
+  });
+
+  it('matchs payés du jour : relus, valeurs abîmées écartées', () => {
+    const read = (matchDay: unknown, matchCount: unknown) => {
+      const { matchDay: d, matchCount: n } = sanitizeClub({ squad: ['a'], matchDay, matchCount }, () => true)!;
+      return [d, n];
+    };
+    expect(read('2026-12-29', 3)).toEqual(['2026-12-29', 3]);
+    expect(read('2026-12-29', 99)).toEqual(['2026-12-29', 5]);
+    expect(read('hier', 3)).toEqual([null, 0]);
   });
 
   it('maillots, formation et titulaires : valeurs abîmées écartées', () => {
@@ -138,7 +148,7 @@ describe('sauvegarde du club', () => {
     const mem = new Map<string, string>();
     const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
     const crest = { shape: 'round' as const, symbol: 'penguin' as const, side: 'laurels' as const, top: 'stars3' as const, metal: 'silver' as const, text: false };
-    const club = { name: 'Les Pingouins', crest, kit: { p: '#aa0000', s: '#ffffff', pattern: 'stripes' as const }, alt: { p: '#ffffff', s: '#aa0000', pattern: 'sash' as const }, coins: 340, squad: ['a', 'b'], formation: '4-3-3', xi: [null, 'b', null, null, null, null, null, null, null, null, null], away: true, division: 1, wins: 2 };
+    const club = { name: 'Les Pingouins', crest, kit: { p: '#aa0000', s: '#ffffff', pattern: 'stripes' as const }, alt: { p: '#ffffff', s: '#aa0000', pattern: 'sash' as const }, coins: 340, squad: ['a', 'b'], formation: '4-3-3', xi: [null, 'b', null, null, null, null, null, null, null, null, null], away: true, division: 1, wins: 2, matchDay: '2026-12-29', matchCount: 2 };
     expect(saveClub(st, club)).toBe(true);
     expect(mem.has(CLUB_KEY)).toBe(true);
     expect(loadClub(st, () => true)).toEqual(club);

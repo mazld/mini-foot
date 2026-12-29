@@ -1003,6 +1003,20 @@ body.cer-open { overflow:hidden; }
 .duel-send .duel-feedback { margin:0; }
 .club-result .duel-send { display:flex; justify-content:center; margin-top:8px; }
 .club-welcome { margin:0; padding:10px 14px; border-radius:12px; background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); font-size:13.5px; }
+.club-left { margin:0 0 10px; font-size:13px; font-weight:600; line-height:1.45; }
+.club-left.none { padding:10px 14px; border-radius:12px; font-weight:400; background:rgba(250,204,21,.1); border:1px solid rgba(250,204,21,.35); }
+/* Compte rendu du match joué d'un coup */
+.club-matches { display:grid; gap:12px; min-width:0; }
+.club-report { min-width:0; outline:none; }
+.report-score { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:start; gap:10px; margin-bottom:12px; }
+.report-score strong { padding-top:6px; font-family:var(--mono); font-size:28px; white-space:nowrap; }
+.report-team { display:grid; justify-items:center; gap:4px; min-width:0; text-align:center; overflow-wrap:anywhere; }
+.report-team small { color:var(--mut); font-size:12px; line-height:1.4; }
+.report-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:12px 0; }
+.report-details { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:16px; }
+.report-events { display:grid; gap:2px; margin-top:6px; font-size:12.5px; }
+.report-events .ev { animation:none; }
+.report-stats { display:grid; gap:8px; margin-top:6px; }
 .club-list { display:grid; gap:4px; max-height:max(420px, 60vh); overflow:auto; }
 .club-opp { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:9px; }
 .club-opp:hover { background:rgba(var(--slate-rgb),.07); }

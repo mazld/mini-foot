@@ -1,4 +1,4 @@
-import { CLUB_KITS, CLUB_PLAYERS, type ClubSave, DEFAULT_FORMATION, CLUB_NAME_MAX, DIVISION_NAMES, PROMOTION_WINS, defaultAlt, sanitizeCrest, sanitizeKit } from '../sim/club';
+import { CLUB_KITS, CLUB_PLAYERS, type ClubSave, DEFAULT_FORMATION, CLUB_NAME_MAX, DIVISION_NAMES, MATCHES_PER_DAY, PROMOTION_WINS, defaultAlt, sanitizeCrest, sanitizeKit } from '../sim/club';
 import { FORMATIONS } from '../sim/formation';
 import { FRIENDS_MAX, type Friend } from '../sim/friends';
 import type { Side } from '../sim/types';
@@ -176,6 +176,7 @@ export function sanitizeClub(raw: unknown, knownCard: (id: string) => boolean): 
     seen.add(id);
     return id;
   });
+  const matchDay = typeof o.matchDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.matchDay) ? o.matchDay : null;
   return {
     name: name || 'Mon club',
     kit,
@@ -188,6 +189,8 @@ export function sanitizeClub(raw: unknown, knownCard: (id: string) => boolean): 
     squad,
     division: int(o.division, 0, DIVISION_NAMES.length - 1, 0),
     wins: int(o.wins, 0, PROMOTION_WINS - 1, 0),
+    matchDay,
+    matchCount: matchDay ? int(o.matchCount, 0, MATCHES_PER_DAY, 0) : 0,
   };
 }
 

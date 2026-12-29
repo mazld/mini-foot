@@ -4,7 +4,7 @@ import { minuteLabel } from '../sim/clock';
 import { planLabel } from '../sim/strategy';
 import { flagElement } from './flags';
 import { stadiumLabel } from './setup';
-import type { MatchState, Player, Side } from '../sim/types';
+import type { MatchEvent, MatchState, Player, Side } from '../sim/types';
 import { byId } from './dom';
 import { EVENT_ICON, formatAdded, formatClock, formatPeriod, formatShootout, scorersLine, statRows } from './format';
 import { closePlayerCard, showPlayerCard } from './playercard';
@@ -175,34 +175,40 @@ export function updateStats(S: MatchState): void {
     fit.classList.toggle('low', fresh < 0.5);
     fit.title = `Fraîcheur : ${Math.round(fresh * 100)} %`;
   }
-  byId('stats').replaceChildren(
-    ...statRows(S).map(([label, a, b, va, vb]) => {
-      const row = el('div', 'srow');
-      const line = el('div', 'srow-line');
-      line.append(el('b', undefined, a), el('span', undefined, label), el('b', undefined, b));
-      const bar = el('div', 'srow-bar');
-      const total = va + vb;
-      const left = el('i', 'l');
-      const right = el('i', 'r');
-      left.style.width = `${total > 0 ? (va / total) * 100 : 50}%`;
-      right.style.width = `${total > 0 ? (vb / total) * 100 : 50}%`;
-      bar.append(left, right);
-      row.append(line, bar);
-      return row;
-    }),
-  );
+  byId('stats').replaceChildren(...statElements(S));
+}
+
+/** Une ligne par statistique, avec sa barre partagée entre les deux équipes (couleurs --ca et --cb). */
+export function statElements(S: MatchState): HTMLElement[] {
+  return statRows(S).map(([label, a, b, va, vb]) => {
+    const row = el('div', 'srow');
+    const line = el('div', 'srow-line');
+    line.append(el('b', undefined, a), el('span', undefined, label), el('b', undefined, b));
+    const bar = el('div', 'srow-bar');
+    const total = va + vb;
+    const left = el('i', 'l');
+    const right = el('i', 'r');
+    left.style.width = `${total > 0 ? (va / total) * 100 : 50}%`;
+    right.style.width = `${total > 0 ? (vb / total) * 100 : 50}%`;
+    bar.append(left, right);
+    row.append(line, bar);
+    return row;
+  });
+}
+
+/** Une ligne du fil du match. */
+export function eventElement(S: MatchState, ev: MatchEvent): HTMLElement {
+  const row = el('div', `ev ev-${ev.kind}`);
+  row.style.setProperty('--tc', ev.team === null ? '#64748b' : S.teams[ev.team].k.p);
+  const icon =
+    ev.kind === 'yellow' || ev.kind === 'red' ? cardChip(ev.kind) : el('span', 'ev-icon', EVENT_ICON[ev.kind]);
+  row.append(el('span', 'ev-min', minuteLabel(ev.minute, ev.extra)), icon, el('span', 'ev-text', ev.text));
+  return row;
 }
 
 /** Ajoute au résumé les événements apparus depuis le dernier appel ; renvoie le nouvel index. */
 export function appendEvents(S: MatchState, from: number): number {
   const log = byId('log');
-  for (const ev of S.events.slice(from)) {
-    const row = el('div', `ev ev-${ev.kind}`);
-    row.style.setProperty('--tc', ev.team === null ? '#64748b' : S.teams[ev.team].k.p);
-    const icon =
-      ev.kind === 'yellow' || ev.kind === 'red' ? cardChip(ev.kind) : el('span', 'ev-icon', EVENT_ICON[ev.kind]);
-    row.append(el('span', 'ev-min', minuteLabel(ev.minute, ev.extra)), icon, el('span', 'ev-text', ev.text));
-    log.prepend(row);
-  }
+  for (const ev of S.events.slice(from)) log.prepend(eventElement(S, ev));
   return S.events.length;
 }

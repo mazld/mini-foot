@@ -33,7 +33,8 @@ tacles, centres, têtes, arrêts, cartons, ralentis des buts… et chacun ne voi
   chacun garantit une carte de sa rareté, et jamais une carte déjà obtenue
 - **Mon club** : 13 joueurs modestes et 200 pièces pour commencer, des matchs à 11 contre les équipes
   du jeu rangées en 6 divisions (de la Division 5 à l'Élite), des pièces à chaque match et la montée
-  après 5 victoires ; les pièces servent à recruter les joueurs de sa collection, qui jouent à la
+  après 5 victoires. Cinq matchs payés par jour (ils reviennent à midi), les suivants sont amicaux. Le match
+  se joue d'un coup : on lit son déroulé, et on peut le regarder ; les pièces servent à recruter les joueurs de sa collection, qui jouent à la
   note de leur carte. On choisit sa formation (4-4-2, 4-3-3…), ses titulaires, ses maillots
   domicile et extérieur, et son écusson (forme, symbole, lauriers, couronne, étoiles…).
 - **Application installable** (écran d'accueil du téléphone ou de l'ordinateur) et jouable hors

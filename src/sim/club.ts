@@ -33,10 +33,16 @@ export interface ClubSave {
   division: number;
   /** Victoires dans la division actuelle. */
   wins: number;
+  /** Jour du dernier match payé (voir boosterDay : le jour change à midi) ; null : aucun. */
+  matchDay: string | null;
+  /** Matchs payés joués ce jour-là. */
+  matchCount: number;
 }
 
 export const START_COINS = 200;
 export const PROMOTION_WINS = 5;
+/** Matchs qui rapportent (pièces et victoire vers la montée) chaque jour ; les suivants sont pour le plaisir. */
+export const MATCHES_PER_DAY = 5;
 /** Les matchs du club se jouent à 11. */
 export const CLUB_PLAYERS = 11;
 export const CLUB_NAME_MAX = 24;
@@ -222,6 +228,7 @@ export function newClub(name: string, kit: number, rng: Rng): { save: ClubSave; 
   const save: ClubSave = {
     name: name.trim() || 'Mon club', kit: home, alt: defaultAlt(home), crest: DEFAULT_CREST, coins: START_COINS,
     squad: starters.map((c) => c.id), formation: DEFAULT_FORMATION, xi: [], away: false, division: 0, wins: 0,
+    matchDay: null, matchCount: 0,
   };
   return { save, starters };
 }
@@ -236,12 +243,21 @@ export function recruit(save: ClubSave, c: PlayerCard): ClubSave | null {
   return { ...save, coins: save.coins - c.price, squad: [...save.squad, c.id] };
 }
 
+/** Matchs payés qu'il reste à jouer ce jour-là. */
+export const paidLeft = (save: ClubSave, day: string): number =>
+  save.matchDay === day ? Math.max(0, MATCHES_PER_DAY - save.matchCount) : MATCHES_PER_DAY;
+
 /**
  * Enregistre un match joué : pièces gagnées, victoire comptée, montée éventuelle.
- * `division` : celle de l'adversaire (un match rejoué après une montée paie selon sa division
+ * Une fois les matchs payés du jour épuisés, le match ne change rien au club (`paid` : faux).
+ * `division` : celle de l'adversaire (une division inférieure paie selon son niveau
  * et ne compte pas pour la montée suivante).
  */
-export function recordResult(save: ClubSave, r: MatchResult, division = save.division): { save: ClubSave; gain: number; promoted: boolean } {
+export function recordResult(
+  save: ClubSave, r: MatchResult, day: string, division = save.division,
+): { save: ClubSave; gain: number; promoted: boolean; paid: boolean } {
+  const left = paidLeft(save, day);
+  if (left === 0) return { save, gain: 0, promoted: false, paid: false };
   const below = division < save.division;
   const gain = reward(Math.min(division, save.division), r);
   const wins = save.wins + (r === 'win' && !below ? 1 : 0);
@@ -253,8 +269,11 @@ export function recordResult(save: ClubSave, r: MatchResult, division = save.div
       coins: save.coins + gain,
       division: promoted ? save.division + 1 : save.division,
       wins: promoted ? 0 : Math.min(wins, PROMOTION_WINS - 1),
+      matchDay: day,
+      matchCount: MATCHES_PER_DAY - left + 1,
     },
     gain,
     promoted,
+    paid: true,
   };
 }

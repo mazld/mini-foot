@@ -12,6 +12,8 @@ import {
   clubTeam,
   newClub,
   placePlayer,
+  MATCHES_PER_DAY,
+  paidLeft,
   recordResult,
   recruit,
   reward,
@@ -20,6 +22,8 @@ import {
   starterSquad,
   teamLevel,
 } from './club';
+
+const DAY = '2026-12-29';
 
 describe('mon club', () => {
   it('6 divisions qui couvrent toutes les équipes, de la plus faible à la plus forte', () => {
@@ -119,27 +123,48 @@ describe('mon club', () => {
 
   it('résultats : gain, et montée à la 5e victoire', () => {
     let { save } = newClub('Test', 1, mulberry32(4));
-    for (let i = 0; i < 4; i++) save = recordResult(save, 'win').save;
+    for (let i = 0; i < 4; i++) save = recordResult(save, 'win', DAY).save;
     expect(save.wins).toBe(4);
-    const fifth = recordResult(save, 'win');
+    const fifth = recordResult(save, 'win', DAY);
     expect(fifth).toMatchObject({ gain: 60, promoted: true });
     expect(fifth.save).toMatchObject({ division: 1, wins: 0, coins: 200 + 5 * 60 });
-    expect(recordResult(fifth.save, 'loss').gain).toBe(20); // 10 × 1,8 = 18 → 20
+    expect(recordResult(fifth.save, 'loss', '2026-12-30').gain).toBe(20); // 10 × 1,8 = 18 → 20
+  });
+
+  it('5 matchs payés par jour : ensuite, ni pièces ni victoire comptée, jusqu’au lendemain', () => {
+    let save = { ...newClub('Test', 1, mulberry32(4)).save, division: 1 };
+    expect(MATCHES_PER_DAY).toBe(5);
+    expect(paidLeft(save, DAY)).toBe(5);
+    for (const [i, r] of (['loss', 'draw', 'win', 'loss', 'loss'] as const).entries()) {
+      const played = recordResult(save, r, DAY);
+      expect(played.paid).toBe(true);
+      save = played.save;
+      expect(paidLeft(save, DAY)).toBe(4 - i);
+    }
+    const sixth = recordResult(save, 'win', DAY);
+    expect(sixth).toMatchObject({ gain: 0, promoted: false, paid: false });
+    expect(sixth.save).toEqual(save);
+    const next = '2026-12-30';
+    expect(paidLeft(save, next)).toBe(5);
+    const again = recordResult(save, 'win', next);
+    expect(again.gain).toBeGreaterThan(0);
+    expect(again.save.wins).toBe(save.wins + 1);
+    expect(paidLeft(again.save, next)).toBe(4);
   });
 
   it('match contre une division inférieure (rejoué après une montée) : gain de cette division, victoire non comptée', () => {
     const { save } = newClub('Montée', 0, mulberry32(7));
     const up = { ...save, division: 1, wins: 2 };
-    const r = recordResult(up, 'win', 0);
+    const r = recordResult(up, 'win', DAY, 0);
     expect(r.gain).toBe(60);
     expect(r.save).toMatchObject({ division: 1, wins: 2, coins: save.coins + 60 });
-    expect(recordResult(up, 'win', 1).save.wins).toBe(3);
+    expect(recordResult(up, 'win', DAY, 1).save.wins).toBe(3);
   });
 
   it('pas de montée au-delà de l’Élite', () => {
     let { save } = newClub('Top', 0, mulberry32(6));
     save = { ...save, division: 5, wins: 4 };
-    const r = recordResult(save, 'win');
+    const r = recordResult(save, 'win', DAY);
     expect(r.promoted).toBe(false);
     expect(r.save.division).toBe(5);
   });

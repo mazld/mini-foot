@@ -6,10 +6,12 @@
 import { mulberry32, randomSeed } from '../core/random';
 import { colorDist } from '../core/math';
 import type { Lineup } from '../data/squads';
+import { boosterDay } from '../sim/booster';
 import { type PlayerCard, cardById } from '../sim/cards';
 import {
   CLUB_KITS,
   CLUB_PLAYERS,
+  MATCHES_PER_DAY,
   type ClubSave,
   DIVISIONS,
   DIVISION_NAMES,
@@ -20,6 +22,7 @@ import {
   clubLineup,
   clubTeam,
   newClub,
+  paidLeft,
   placePlayer,
   recordResult,
   recruit as recruitCard,
@@ -30,18 +33,26 @@ import {
   teamLevel,
 } from '../sim/club';
 import { FORMATIONS, type Slot, formationSlots } from '../sim/formation';
+import { createMatch, runToEnd, winner } from '../sim/match';
 import { CREST_METALS, CREST_SHAPES, CREST_SIDES, CREST_SYMBOLS, CREST_TOPS, type Crest, KIT_PATTERNS, type Kit, type KitPattern, type Role, type Side, type TeamDef } from '../sim/types';
 import { byId } from './dom';
 import { type DuelMatch, initDuel } from './duel';
+import { matchReport } from './report';
 import { loadClub, saveClub } from './storage';
 import { subnav } from './subnav';
 import { badgeElement, crestImg, kitElement, placeOnPitch } from './visuals';
 
-/** Un match du club à jouer : l'adversaire, sa division, et de quoi lancer le match. */
-export interface ClubMatch {
-  opponent: TeamDef;
-  division: number;
-  choice: { teamA: TeamDef; teamB: TeamDef; playersPerTeam: number; home: Side; allowDraw: true; lineupA: Lineup; formA: Slot[]; kitA: Kit };
+/** De quoi jouer un match du club, puis le revoir à l'écran : même graine, donc exactement le même match. */
+export interface ClubChoice {
+  teamA: TeamDef;
+  teamB: TeamDef;
+  playersPerTeam: number;
+  home: Side;
+  allowDraw: true;
+  lineupA: Lineup;
+  formA: Slot[];
+  kitA: Kit;
+  seed: number;
 }
 
 export interface ClubApi {
@@ -52,8 +63,6 @@ export interface ClubApi {
   recruit(c: PlayerCard): boolean;
   /** Dépense des pièces (packs) ; faux si refusé (pas de club ou pas assez). */
   spend(price: number): boolean;
-  /** Crédite le match terminé ; renvoie le texte à afficher (« Victoire · +60 🪙 », montée comprise). */
-  finish(m: ClubMatch, r: MatchResult): string;
   /** Prévient quand le club change (pièces, effectif), pour redessiner l'album. */
   onChange(fn: () => void): void;
   /** Ami, défi ou match entre amis reçu par un lien. */
@@ -110,7 +119,8 @@ function choices<T extends string>(label: string, options: readonly (readonly [T
   return host;
 }
 
-export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) => void, onFounded: (cards: PlayerCard[]) => void, showCard: (c: PlayerCard) => void): ClubApi {
+/** `watch` montre à l'écran un match déjà joué. */
+export function initClub(watch: (choice: ClubChoice) => void, playDuel: (m: DuelMatch) => void, onFounded: (cards: PlayerCard[]) => void, showCard: (c: PlayerCard) => void): ClubApi {
   const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
   const known = (id: string): boolean => !!cardById(id);
   let save: ClubSave | null = loadClub(storage, known);
@@ -123,7 +133,31 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
   let openSlot: number | null = null;
   /** Section ouverte ; gardée tant que le jeu reste ouvert, on la retrouve après un match. */
   let section: Section = 'matches';
+  /** Compte rendu du dernier match, jusqu'à ce qu'on le ferme. */
+  let report: HTMLElement | null = null;
+  /** Un match se calcule : les autres attendent. */
+  let playing = false;
   const duel = initDuel(playDuel, () => render());
+
+  /**
+   * Joue le match d'un coup et enregistre son résultat ; on peut ensuite le regarder.
+   * Tout est enregistré avant d'afficher : quitter le jeu ne change pas le résultat.
+   */
+  function playMatch(choice: ClubChoice, division: number): void {
+    const S = runToEnd(createMatch(choice));
+    if (!save) return;
+    const w = winner(S);
+    const r: MatchResult = w === null ? 'draw' : w === 0 ? 'win' : 'loss';
+    const { save: next, gain, promoted, paid } = recordResult(save, r, boosterDay(new Date()), division);
+    const text = `${RESULT_LABEL[r]} · ${paid ? `+${gain} 🪙` : 'amical, sans pièces'}${promoted ? ` · Montée en ${DIVISION_NAMES[next.division]} !` : ''}`;
+    report = matchReport(S, text, () => watch(choice), () => {
+      report = null;
+      render();
+    });
+    commit(next);
+    window.scrollTo(0, 0);
+    report.focus({ preventScroll: true });
+  }
 
   function commit(next: ClubSave): void {
     save = next;
@@ -420,7 +454,14 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
     // Adversaires de la division
     const opp = el('div', 'box club-opponents');
     const [w, d, l] = (['win', 'draw', 'loss'] as const).map((r) => reward(s.division, r));
-    opp.append(el('h3', undefined, `Adversaires · ${DIVISION_NAMES[s.division]}`), el('p', 'club-gains', `Victoire +${w} · nul +${d} · défaite +${l} 🪙`));
+    const left = paidLeft(s, boosterDay(new Date()));
+    opp.append(
+      el('h3', undefined, `Adversaires · ${DIVISION_NAMES[s.division]}`),
+      el('p', 'club-gains', `Victoire +${w} · nul +${d} · défaite +${l} 🪙`),
+      el('p', `club-left${left === 0 ? ' none' : ''}`, left > 0
+        ? `Matchs payés restants : ${left} sur ${MATCHES_PER_DAY}`
+        : `Tes ${MATCHES_PER_DAY} matchs payés sont joués : les prochains arrivent à midi. D’ici là, tes matchs sont amicaux, sans pièces ni victoire vers la montée.`),
+    );
     opp.append(choices('Lieu', [['home', '🏠 Domicile'], ['away', '✈️ Extérieur']] as const, s.away ? 'away' : 'home', (v) => commit({ ...s, away: v === 'away' })));
     const list = el('div', 'club-list');
     for (const t of [...DIVISIONS[s.division]!].sort((a, b) => teamLevel(a) - teamLevel(b) || a.name.localeCompare(b.name, 'fr'))) {
@@ -428,18 +469,28 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
       const go = el('button', 'club-play', 'Jouer');
       go.type = 'button';
       go.title = `Jouer contre ${t.name}`;
-      go.onclick = () => play({
-        opponent: t,
-        division: s.division,
-        choice: {
+      go.onclick = () => {
+        if (playing) return;
+        playing = true;
+        go.textContent = 'En cours…';
+        const choice: ClubChoice = {
           teamA: team, teamB: t, playersPerTeam: CLUB_PLAYERS, home: s.away ? 1 : 0, allowDraw: true,
-          lineupA: lineup, formA: formationSlots(s.formation), kitA: clubKit(s, t, s.away),
-        },
-      });
+          lineupA: lineup, formA: formationSlots(s.formation), kitA: clubKit(s, t, s.away), seed: randomSeed(),
+        };
+        // Un court instant pour que « En cours… » s'affiche avant le calcul
+        setTimeout(() => {
+          playing = false;
+          playMatch(choice, s.division);
+        }, 50);
+      };
       row.append(crestImg(t, 22), el('span', 'club-opp-name', t.name), el('small', 'club-opp-level', `niv. ${teamLevel(t).toFixed(1)}`), go);
       list.append(row);
     }
     opp.append(list);
+
+    const matches = el('div', 'club-matches');
+    if (report) matches.append(report);
+    matches.append(opp);
 
     const kits = el('div', 'box club-kit-box');
     kits.append(el('h3', undefined, 'Maillots'), kitEditor(s, 'kit', 'Domicile'), kitEditor(s, 'alt', 'Extérieur'),
@@ -447,7 +498,7 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
 
     const team11 = el('div', 'club-team');
     if (section === 'team') team11.append(lineupBox(s, cards, eleven), squadBox(cards, starters));
-    const content: Record<Section, () => HTMLElement> = { matches: () => opp, team: () => team11, crest: () => crestBox(s, team), kits: () => kits, friends: () => duel.element(s)! };
+    const content: Record<Section, () => HTMLElement> = { matches: () => matches, team: () => team11, crest: () => crestBox(s, team), kits: () => kits, friends: () => duel.element(s)! };
     parts.push(content[section]());
 
     root.replaceChildren(...parts);
@@ -460,6 +511,15 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
     render();
     for (const fn of listeners) fn();
   });
+
+  // Les matchs payés reviennent à midi : l'écran resté ouvert se met à jour
+  let shownDay = boosterDay(new Date());
+  setInterval(() => {
+    const day = boosterDay(new Date());
+    if (day === shownDay) return;
+    shownDay = day;
+    render();
+  }, 30_000);
 
   render();
 
@@ -478,12 +538,6 @@ export function initClub(play: (m: ClubMatch) => void, playDuel: (m: DuelMatch) 
       if (!next) return false;
       commit(next);
       return true;
-    },
-    finish(m, r) {
-      if (!save) return '';
-      const { save: next, gain, promoted } = recordResult(save, r, m.division);
-      commit(next);
-      return `${RESULT_LABEL[r]} · +${gain} 🪙${promoted ? ` · Montée en ${DIVISION_NAMES[next.division]} !` : ''}`;
     },
     onChange: (fn) => void listeners.push(fn),
     receiveDuel(text) {
