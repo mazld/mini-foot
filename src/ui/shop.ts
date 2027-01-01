@@ -11,6 +11,11 @@ import type { Cue } from './cues';
 import { byId } from './dom';
 import { openPack } from './effects';
 import { revealCards } from './reveal';
+import { ouvrirTirelire } from '../tirelire';
+
+/** Ce que vaut au club une pièce de la tirelire commune, gagnée en révisant. */
+const COINS_PER_PIECE = 5;
+const TIRELIRE_PACKS = [20, 60, 180, 600];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -80,7 +85,28 @@ export function initShop(play: (cue: Cue) => void, club: ClubApi, collection: Co
       found.append(el('span', undefined, 'Fonde ton club pour gagner des pièces : 200 offertes au départ.'), button('primary', 'Fonder mon club', () => goTab('club')));
       root.append(found);
     }
+    else root.append(tirelire());
     root.append(grid);
+  }
+
+  /** Les révisions du bac paient aussi les packs. */
+  function tirelire(): HTMLElement {
+    const box = el('div', 'shop-found');
+    box.append(
+      el('span', undefined, 'Tes révisions du bac valent des pièces pour ton club.'),
+      button('primary', 'Ouvrir ma tirelire', () => ouvrirTirelire(
+        'Échange les pièces gagnées en révisant contre des pièces pour ton club.',
+        () => TIRELIRE_PACKS.map((pieces) => ({
+          titre: `${number(pieces * COINS_PER_PIECE)} 🪙 pour ton club`,
+          pieces,
+          livrer: () => {
+            club.earn(pieces * COINS_PER_PIECE);
+            render();
+          },
+        })),
+      )),
+    );
+    return box;
   }
 
   async function open(p: Pack): Promise<void> {

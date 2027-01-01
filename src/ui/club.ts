@@ -63,6 +63,8 @@ export interface ClubApi {
   recruit(c: PlayerCard): boolean;
   /** Dépense des pièces (packs) ; faux si refusé (pas de club ou pas assez). */
   spend(price: number): boolean;
+  /** Ajoute des pièces venues de la tirelire commune ; sans effet sans club. */
+  earn(amount: number): void;
   /** Prévient quand le club change (pièces, effectif), pour redessiner l'album. */
   onChange(fn: () => void): void;
   /** Ami, défi ou match entre amis reçu par un lien. */
@@ -538,6 +540,9 @@ export function initClub(watch: (choice: ClubChoice) => void, playDuel: (m: Duel
       if (!next) return false;
       commit(next);
       return true;
+    },
+    earn(amount) {
+      if (save) commit({ ...save, coins: save.coins + amount });
     },
     onChange: (fn) => void listeners.push(fn),
     receiveDuel(text) {

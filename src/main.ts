@@ -20,6 +20,9 @@ import { initSound } from './ui/sound';
 import { initTheme } from './ui/theme';
 import { type SetupChoice, initSetup } from './ui/setup';
 import { loadView, saveView } from './ui/storage';
+import { accueillirCode } from './tirelire';
+
+accueillirCode();
 
 const STEP = 1 / 60;
 const MAX_STEPS_PER_FRAME = 30;
