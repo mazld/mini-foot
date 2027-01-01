@@ -48,13 +48,13 @@ function atan(x: number): number {
     base = Math.PI / 2;
     t = -1 / x;
   } else if (x > 1.1875) {
-    base = 0.98279372324732906799;
+    base = 0.982793723247329;
     t = (x - 1.5) / (1 + 1.5 * x);
   } else if (x > 0.6875) {
     base = Math.PI / 4;
     t = (x - 1) / (x + 1);
   } else if (x > 0.4375) {
-    base = 0.46364760900080611621;
+    base = 0.4636476090008061;
     t = (2 * x - 1) / (2 + x);
   }
   const z = t * t;

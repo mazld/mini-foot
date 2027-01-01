@@ -46,7 +46,9 @@ describe('booster du jour', () => {
       for (let day = 0; day < 60; day++) {
         for (const c of drawBooster(rng, owned)) {
           owned.add(c.id);
-          if (c.rarity === 'legend') day < 30 ? first++ : last++;
+          if (c.rarity !== 'legend') continue;
+          if (day < 30) first++;
+          else last++;
         }
       }
     }

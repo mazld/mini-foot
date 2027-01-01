@@ -195,7 +195,10 @@ export function initCompetition(
     toggle.onclick = () => {
       const ids = leagueTeams(l);
       const all = ids.every((id) => selected.has(id));
-      for (const id of ids) all ? selected.delete(id) : selected.add(id);
+      for (const id of ids) {
+        if (all) selected.delete(id);
+        else selected.add(id);
+      }
       refreshSelection();
     };
     head.append(flagElement(LEAGUE_FLAG[l], 11), el('b', undefined, LEAGUE_LABEL[l]), el('small', 'cup-league-count'), toggle);
@@ -206,7 +209,7 @@ export function initCompetition(
       chip.title = t.name;
       chip.append(crestImg(t, 16), el('span', undefined, t.name));
       chip.onclick = () => {
-        selected.has(t.id) ? selected.delete(t.id) : selected.add(t.id);
+        if (!selected.delete(t.id)) selected.add(t.id);
         refreshSelection();
       };
       chips.set(t.id, chip);

@@ -186,7 +186,7 @@ export function rateGoal(r: MatchResult, f: Fixture, index: number, roundName = 
   const run: [number, number] = [0, 0];
   for (let i = 0; i <= index; i++) run[r.goals[i]!.team === f.home ? 0 : 1]++;
   const side = g.team === f.home ? 0 : 1;
-  const lead = run[side] - run[1 - side];
+  const lead = run[side] - run[side === 0 ? 1 : 0];
   const changes = lead === 0 || lead === 1; // égalise ou prend l'avantage
   if (changes && g.minute >= LATE_MINUTE) {
     score += 2;

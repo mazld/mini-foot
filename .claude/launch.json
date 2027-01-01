@@ -4,14 +4,8 @@
     {
       "name": "mini-foot",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "exec",
-        "vite",
-        "--port",
-        "5173",
-        "--strictPort"
-      ],
-      "port": 5173
+      "runtimeArgs": ["exec", "vite", "--port", "5273", "--strictPort"],
+      "port": 5273
     },
     {
       "name": "mini-foot-preview",
@@ -21,10 +15,10 @@
         "vite",
         "preview",
         "--port",
-        "4173",
+        "4273",
         "--strictPort"
       ],
-      "port": 4173
+      "port": 4273
     }
   ]
 }

@@ -3,3 +3,7 @@ dist/
 
 # Réglages locaux de Claude Code
 .claude/settings.local.json
+
+# Outils locaux
+.superpowers/
+.vitest/
