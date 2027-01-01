@@ -1,4 +1,4 @@
-import type { Side } from './types';
+import type { Side } from "./types";
 
 /** Taille du canvas. */
 export const W = 900;
@@ -6,8 +6,20 @@ export const H = 560;
 
 /** Limites du terrain. */
 export const F = (() => {
-  const l = 40, r = 860, t = 40, b = 520;
-  return { l, r, t, b, w: r - l, h: b - t, cx: (l + r) / 2, cy: (t + b) / 2 } as const;
+  const l = 40,
+    r = 860,
+    t = 40,
+    b = 520;
+  return {
+    l,
+    r,
+    t,
+    b,
+    w: r - l,
+    h: b - t,
+    cx: (l + r) / 2,
+    cy: (t + b) / 2,
+  } as const;
 })();
 
 export const GOAL_H = 130;
@@ -29,10 +41,15 @@ export const goalX = (t: Side): number => (t === 0 ? F.r : F.l);
 /** Abscisse du but défendu. */
 export const ownGoalX = (t: Side): number => (t === 0 ? F.l : F.r);
 /** Position x exprimée en fraction du terrain depuis son propre but. */
-export const fracOf = (t: Side, x: number): number => (t === 0 ? (x - F.l) / F.w : (F.r - x) / F.w);
+export const fracOf = (t: Side, x: number): number =>
+  t === 0 ? (x - F.l) / F.w : (F.r - x) / F.w;
 
 /** Convertit une position relative (fx depuis son but, fy en largeur) en coordonnées du terrain. */
-export function toWorld(t: Side, fx: number, fy: number): { x: number; y: number } {
+export function toWorld(
+  t: Side,
+  fx: number,
+  fy: number
+): { x: number; y: number } {
   return { x: t === 0 ? F.l + fx * F.w : F.r - fx * F.w, y: F.t + fy * F.h };
 }
 

@@ -1,7 +1,7 @@
-import { clamp } from '../core/math';
-import { range } from '../core/random';
-import { F, fracOf } from './field';
-import type { MatchState, Phase, Player, Side, TeamPlan } from './types';
+import { clamp } from "../core/math";
+import { range } from "../core/random";
+import { F, fracOf } from "./field";
+import type { MatchState, Phase, Player, Side, TeamPlan } from "./types";
 
 /**
  * Plan de jeu collectif de l'équipe qui a le ballon.
@@ -14,10 +14,19 @@ import type { MatchState, Phase, Player, Side, TeamPlan } from './types';
  * - contre : ballon récupéré alors que l'adversaire est découvert, on file vers le but.
  */
 
-export const newPlan = (): TeamPlan => ({ team: null, phase: 'conservation', t: 0, passes: 0, patience: 0, side: 0.5, owner: null });
+export const newPlan = (): TeamPlan => ({
+  team: null,
+  phase: "conservation",
+  t: 0,
+  passes: 0,
+  patience: 0,
+  side: 0.5,
+  owner: null,
+});
 
 /** Phase de jeu de l'équipe t (en conservation par défaut si elle n'a pas encore le ballon). */
-export const phaseOf = (S: MatchState, t: Side): Phase => (S.plan.team === t ? S.plan.phase : 'conservation');
+export const phaseOf = (S: MatchState, t: Side): Phase =>
+  S.plan.team === t ? S.plan.phase : "conservation";
 
 /** Nombre de passes que l'équipe veut échanger avant d'avancer (moins au retour d'une attaque avortée). */
 export function patienceOf(S: MatchState, t: Side, recycle = false): number {
@@ -31,7 +40,7 @@ export function patienceOf(S: MatchState, t: Side, recycle = false): number {
 
 /** Part des adversaires (hors gardien) qui sont encore entre le ballon et leur but. */
 export function oppsGoalSide(S: MatchState, t: Side, x: number): number {
-  const opps = S.players.filter((o) => o.team !== t && o.role !== 'GK');
+  const opps = S.players.filter((o) => o.team !== t && o.role !== "GK");
   if (opps.length === 0) return 0;
   const bf = fracOf(t, x);
   return opps.filter((o) => fracOf(t, o.x) > bf).length / opps.length;
@@ -40,7 +49,10 @@ export function oppsGoalSide(S: MatchState, t: Side, x: number): number {
 /** Chance de lancer une contre-attaque en récupérant le ballon : l'adversaire doit être découvert. */
 export function counterChance(S: MatchState, p: Player): number {
   const open = 1 - oppsGoalSide(S, p.team, p.x);
-  return clamp((open - 0.3) * 1.7, 0, 1) * (0.3 + S.teams[p.team].tactic.directness * 0.75);
+  return (
+    clamp((open - 0.3) * 1.7, 0, 1) *
+    (0.3 + S.teams[p.team].tactic.directness * 0.75)
+  );
 }
 
 /** Choisit le couloir d'attaque (en fraction de la largeur) : le moins encombré devant le ballon. */
@@ -52,11 +64,16 @@ export function pickSide(S: MatchState, t: Side): number {
   for (const fy of [0.18, 0.5, 0.82]) {
     let crowd = 0;
     for (const o of S.players) {
-      if (o.team === t || o.role === 'GK') continue;
-      if (Math.abs((o.y - F.t) / F.h - fy) < 0.2 && fracOf(t, o.x) > bf - 0.1) crowd++;
+      if (o.team === t || o.role === "GK") continue;
+      if (Math.abs((o.y - F.t) / F.h - fy) < 0.2 && fracOf(t, o.x) > bf - 0.1)
+        crowd++;
     }
     // Les équipes qui jouent large préfèrent les ailes ; le côté du ballon est plus simple à atteindre
-    const s = crowd + (fy === 0.5 ? width * 0.8 : 0) + Math.abs((S.ball.y - F.t) / F.h - fy) * 0.8 + S.rng() * 1.3;
+    const s =
+      crowd +
+      (fy === 0.5 ? width * 0.8 : 0) +
+      Math.abs((S.ball.y - F.t) / F.h - fy) * 0.8 +
+      S.rng() * 1.3;
     if (s < bs) {
       bs = s;
       best = fy;
@@ -69,12 +86,12 @@ function setPhase(S: MatchState, phase: Phase, recycle = false): void {
   const P = S.plan;
   P.phase = phase;
   P.t = 0;
-  if (phase === 'conservation') {
+  if (phase === "conservation") {
     P.passes = 0;
     P.patience = patienceOf(S, P.team!, recycle);
-  } else if (phase === 'progression') {
+  } else if (phase === "progression") {
     P.side = pickSide(S, P.team!);
-  } else if (phase === 'attaque') {
+  } else if (phase === "attaque") {
     P.side = clamp((S.ball.y - F.t) / F.h, 0.18, 0.82);
   }
 }
@@ -85,11 +102,11 @@ function startPlan(S: MatchState, o: Player): void {
   P.team = o.team;
   P.owner = o;
   P.passes = 0;
-  if (o.role !== 'GK' && S.rng() < counterChance(S, o)) {
-    P.phase = 'contre';
+  if (o.role !== "GK" && S.rng() < counterChance(S, o)) {
+    P.phase = "contre";
     P.t = 0;
     P.side = clamp((o.y - F.t) / F.h, 0.18, 0.82);
-  } else setPhase(S, 'conservation');
+  } else setPhase(S, "conservation");
 }
 
 /** Suit la possession et fait évoluer le plan de jeu (appelé à chaque pas de jeu). */
@@ -107,49 +124,50 @@ export function updatePlan(S: MatchState, dt: number): void {
   P.t += dt;
   const bf = fracOf(P.team, S.ball.x);
   switch (P.phase) {
-    case 'contre':
+    case "contre":
       // La contre ne dure qu'un temps : si l'adversaire s'est replacé, on attaque placé ou on repart de derrière
-      if (bf > 0.8) setPhase(S, 'attaque');
-      else if (P.t > 4.5) setPhase(S, bf > 0.62 ? 'attaque' : 'conservation', true);
+      if (bf > 0.8) setPhase(S, "attaque");
+      else if (P.t > 4.5)
+        setPhase(S, bf > 0.62 ? "attaque" : "conservation", true);
       break;
-    case 'conservation':
-      if (bf > 0.7) setPhase(S, 'attaque');
-      else if (P.passes >= P.patience && P.t > 1.2) setPhase(S, 'progression');
+    case "conservation":
+      if (bf > 0.7) setPhase(S, "attaque");
+      else if (P.passes >= P.patience && P.t > 1.2) setPhase(S, "progression");
       break;
-    case 'progression':
-      if (bf > 0.66) setPhase(S, 'attaque');
-      else if (P.t > 10) setPhase(S, 'conservation', true);
+    case "progression":
+      if (bf > 0.66) setPhase(S, "attaque");
+      else if (P.t > 10) setPhase(S, "conservation", true);
       break;
-    case 'attaque':
+    case "attaque":
       // Le ballon est ressorti : on reconstruit, avec moins de patience
-      if (bf < 0.45) setPhase(S, 'conservation', true);
+      if (bf < 0.45) setPhase(S, "conservation", true);
       break;
   }
 }
 
 /** Côté vu par l'équipe t (sa gauche quand elle attaque) pour une fraction de largeur. */
 function sideName(t: Side, fy: number): string {
-  if (Math.abs(fy - 0.5) < 0.1) return 'par l’axe';
+  if (Math.abs(fy - 0.5) < 0.1) return "par l’axe";
   const top = fy < 0.5;
-  return top === (t === 0) ? 'par la gauche' : 'par la droite';
+  return top === (t === 0) ? "par la gauche" : "par la droite";
 }
 
 /** Libellé discret du plan de jeu de l'équipe t, pour le tableau de score. */
 export function planLabel(S: MatchState, t: Side): string {
   const P = S.plan;
-  if (P.team === null || S.restart || S.freeze > 0 || S.shootout) return '';
+  if (P.team === null || S.restart || S.freeze > 0 || S.shootout) return "";
   if (P.team !== t) {
     const zone = 0.35 + S.teams[t].tactic.press * 0.65;
-    return fracOf(t, S.ball.x) < zone ? 'Pressing' : 'Repli en bloc';
+    return fracOf(t, S.ball.x) < zone ? "Pressing" : "Repli en bloc";
   }
   switch (P.phase) {
-    case 'conservation':
-      return 'Conservation';
-    case 'progression':
+    case "conservation":
+      return "Conservation";
+    case "progression":
       return `Progression ${sideName(t, P.side)}`;
-    case 'attaque':
-      return 'Attaque placée';
-    case 'contre':
-      return 'Contre-attaque';
+    case "attaque":
+      return "Attaque placée";
+    case "contre":
+      return "Contre-attaque";
   }
 }

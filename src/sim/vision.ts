@@ -1,6 +1,6 @@
-import { atan2, exp, hyp } from '../core/math';
-import { AIR_DRAG, AIR_Z, GRAVITY, GROUND_DRAG } from './physics';
-import type { Ball, MatchState, Player } from './types';
+import { atan2, exp, hyp } from "../core/math";
+import { AIR_DRAG, AIR_Z, GRAVITY, GROUND_DRAG } from "./physics";
+import type { Ball, MatchState, Player } from "./types";
 
 /** Demi-angle du champ de vision : 85° de chaque côté du regard, soit 170° en tout. */
 export const FOV_HALF = (85 * Math.PI) / 180;

@@ -1,8 +1,9 @@
-import type { Fixture } from '../sim/competition';
-import type { PlayJob, WorkerReply } from '../sim/competition.worker';
+import type { Fixture } from "../sim/competition";
+import type { PlayJob, WorkerReply } from "../sim/competition.worker";
 
 /** Nombre de workers : tous les cœurs sauf un, pour que la page reste fluide. */
-export const poolSize = (): number => Math.max(1, Math.min(12, (navigator.hardwareConcurrency || 4) - 1));
+export const poolSize = (): number =>
+  Math.max(1, Math.min(12, (navigator.hardwareConcurrency || 4) - 1));
 
 /**
  * Groupe de Web Workers qui jouent les matchs en parallèle.
@@ -14,16 +15,19 @@ export class MatchPool {
   private stopped = false;
 
   constructor(
-    private readonly config: PlayJob['config'],
+    private readonly config: PlayJob["config"],
     private readonly next: () => Fixture | null,
     private readonly onReply: (r: WorkerReply) => void,
-    size = poolSize(),
+    size = poolSize()
   ) {
     for (let i = 0; i < size; i++) {
-      const w = new Worker(new URL('../sim/competition.worker.ts', import.meta.url), { type: 'module' });
+      const w = new Worker(
+        new URL("../sim/competition.worker.ts", import.meta.url),
+        { type: "module" }
+      );
       w.onmessage = (e: MessageEvent<WorkerReply>) => {
         if (this.stopped) return;
-        if (e.data.type === 'done') this.busy.delete(w);
+        if (e.data.type === "done") this.busy.delete(w);
         this.onReply(e.data);
         this.fill();
       };

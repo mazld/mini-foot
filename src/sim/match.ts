@@ -1,21 +1,46 @@
-import { type Rng, mulberry32, randomSeed } from '../core/random';
-import { awayKit } from '../data/teams';
-import { type Lineup, pickLineup, squadOf } from '../data/squads';
-import { SCAN_AFTER, perceivedBall, revealBall, updateVision } from './vision';
-import { computeRoles, think } from './ai';
-import { extraMinute, log, minute, pauseFor, realMinute } from './clock';
-import { F, dirOf, fracOf, other, toWorld } from './field';
-import { type Slot, makeFormation, playerRadius } from './formation';
-import { type Foul, movePlayer, separate, tackles, updateBall } from './physics';
-import { inPenaltyArea, restartForFoul, restartForOffside, restartForOut, restartStep } from './restarts';
-import { makePlayer } from './roster';
-import { newPlan, updatePlan } from './strategy';
-import { addedMinutes, book, judgeFoul } from './rules';
-import { beginShootout, setupShootoutKick, shootoutScore, shootoutStep } from './shootout';
-import type { Ball, Kit, MatchState, Player, Side, TeamDef } from './types';
-import { boost, calmDown, teamBoost, tire } from './attributes';
+import { type Rng, mulberry32, randomSeed } from "../core/random";
+import { awayKit } from "../data/teams";
+import { type Lineup, pickLineup, squadOf } from "../data/squads";
+import { SCAN_AFTER, perceivedBall, revealBall, updateVision } from "./vision";
+import { computeRoles, think } from "./ai";
+import { extraMinute, log, minute, pauseFor, realMinute } from "./clock";
+import { F, dirOf, fracOf, other, toWorld } from "./field";
+import { type Slot, makeFormation, playerRadius } from "./formation";
+import {
+  type Foul,
+  movePlayer,
+  separate,
+  tackles,
+  updateBall,
+} from "./physics";
+import {
+  inPenaltyArea,
+  restartForFoul,
+  restartForOffside,
+  restartForOut,
+  restartStep,
+} from "./restarts";
+import { makePlayer } from "./roster";
+import { newPlan, updatePlan } from "./strategy";
+import { addedMinutes, book, judgeFoul } from "./rules";
+import {
+  beginShootout,
+  setupShootoutKick,
+  shootoutScore,
+  shootoutStep,
+} from "./shootout";
+import type { Ball, Kit, MatchState, Player, Side, TeamDef } from "./types";
+import { boost, calmDown, teamBoost, tire } from "./attributes";
 
-export { GAME_MINUTES, extraMinute, gameSeconds, log, minute, minuteLabel, playedSeconds } from './clock';
+export {
+  GAME_MINUTES,
+  extraMinute,
+  gameSeconds,
+  log,
+  minute,
+  minuteLabel,
+  playedSeconds,
+} from "./clock";
 
 /** Durée réelle d'un match à vitesse ×1 (secondes) : 90 minutes de jeu en 3 minutes. */
 export const MATCH_DURATION = 180;
@@ -55,10 +80,18 @@ export interface MatchOptions {
 }
 
 /** Titulaires et remplaçants des deux équipes, tirés avec le hasard donné. */
-export function pickLineups(teamA: TeamDef, teamB: TeamDef, playersPerTeam: number, rng: Rng): [Lineup, Lineup] {
+export function pickLineups(
+  teamA: TeamDef,
+  teamB: TeamDef,
+  playersPerTeam: number,
+  rng: Rng
+): [Lineup, Lineup] {
   const roles = makeFormation(playersPerTeam).map((s) => s.role);
   const taken = new Set<string>();
-  return [pickLineup(squadOf(teamA.id), roles, rng, 7, taken), pickLineup(squadOf(teamB.id), roles, rng, 7, taken)];
+  return [
+    pickLineup(squadOf(teamA.id), roles, rng, 7, taken),
+    pickLineup(squadOf(teamB.id), roles, rng, 7, taken),
+  ];
 }
 
 export function createMatch(o: MatchOptions): MatchState {
@@ -67,21 +100,51 @@ export function createMatch(o: MatchOptions): MatchState {
   const form = makeFormation(o.playersPerTeam);
   const rng = o.rng ?? mulberry32(o.seed ?? randomSeed());
   const home: Side = o.home ?? 0;
-  const lineups = pickLineups(o.teamA, o.teamB, o.playersPerTeam, o.lineupSeed === undefined ? rng : mulberry32(o.lineupSeed));
+  const lineups = pickLineups(
+    o.teamA,
+    o.teamB,
+    o.playersPerTeam,
+    o.lineupSeed === undefined ? rng : mulberry32(o.lineupSeed)
+  );
   if (o.lineupA) lineups[0] = o.lineupA;
   if (o.lineupB) lineups[1] = o.lineupB;
 
-  for (const f of [o.formA, o.formB]) if (f && f.length !== o.playersPerTeam) throw new RangeError(`Formation à ${f.length} joueurs pour ${o.playersPerTeam}`);
+  for (const f of [o.formA, o.formB])
+    if (f && f.length !== o.playersPerTeam)
+      throw new RangeError(
+        `Formation à ${f.length} joueurs pour ${o.playersPerTeam}`
+      );
 
   const S: MatchState = {
     rng,
     tick: 0,
-    teams: home === 0
-      ? [{ ...o.teamA, k: o.teamA.kit }, { ...o.teamB, k: awayKit(o.teamA, o.teamB) }]
-      : [{ ...o.teamA, k: awayKit(o.teamB, o.teamA) }, { ...o.teamB, k: o.teamB.kit }],
+    teams:
+      home === 0
+        ? [
+            { ...o.teamA, k: o.teamA.kit },
+            { ...o.teamB, k: awayKit(o.teamA, o.teamB) },
+          ]
+        : [
+            { ...o.teamA, k: awayKit(o.teamB, o.teamA) },
+            { ...o.teamB, k: o.teamB.kit },
+          ],
     home,
     players: [],
-    ball: { x: F.cx, y: F.cy, vx: 0, vy: 0, z: 0, vz: 0, owner: null, last: null, kind: null, target: null, forced: null, diveY: null, offside: null },
+    ball: {
+      x: F.cx,
+      y: F.cy,
+      vx: 0,
+      vy: 0,
+      z: 0,
+      vz: 0,
+      owner: null,
+      last: null,
+      kind: null,
+      target: null,
+      forced: null,
+      diveY: null,
+      offside: null,
+    },
     pr: playerRadius(o.playersPerTeam),
     score: [0, 0],
     time: 0,
@@ -128,21 +191,37 @@ export function createMatch(o: MatchOptions): MatchState {
 
   for (const t of [0, 1] as const) {
     ((t === 0 ? o.formA : o.formB) ?? form).forEach((slot, i) => {
-      S.players.push(makePlayer(rng, t, S.teams[t].st, slot.role, [slot.fx, slot.fy], lineups[t]!.starters[i]!));
+      S.players.push(
+        makePlayer(
+          rng,
+          t,
+          S.teams[t].st,
+          slot.role,
+          [slot.fx, slot.fy],
+          lineups[t]!.starters[i]!
+        )
+      );
     });
   }
 
   kickoff(S, 0);
-  log(S, `Coup d'envoi ! ${S.teams[0].name} contre ${S.teams[1].name}`, null, 'whistle');
+  log(
+    S,
+    `Coup d'envoi ! ${S.teams[0].name} contre ${S.teams[1].name}`,
+    null,
+    "whistle"
+  );
   return S;
 }
 
 /** Joueur qui donne le coup d'envoi : le joueur de champ le plus avancé et le plus central. */
 export function kickoffTaker(S: MatchState, t: Side): Player {
   const team = S.players.filter((p) => p.team === t);
-  const field = team.filter((p) => p.role !== 'GK');
+  const field = team.filter((p) => p.role !== "GK");
   const taker = (field.length > 0 ? field : team).sort(
-    (a, c) => c.base[0] - a.base[0] || Math.abs(a.base[1] - 0.5) - Math.abs(c.base[1] - 0.5),
+    (a, c) =>
+      c.base[0] - a.base[0] ||
+      Math.abs(a.base[1] - 0.5) - Math.abs(c.base[1] - 0.5)
   )[0];
   if (!taker) throw new Error(`Aucun joueur dans l'équipe ${t}`);
   return taker;
@@ -151,14 +230,36 @@ export function kickoffTaker(S: MatchState, t: Side): Player {
 /** Replace tout le monde dans son camp et donne le ballon à l'équipe t au rond central. */
 export function kickoff(S: MatchState, t: Side): void {
   const b = S.ball;
-  Object.assign(b, { x: F.cx, y: F.cy, vx: 0, vy: 0, z: 0, vz: 0, owner: null, kind: null, target: null, forced: null, diveY: null, offside: null });
+  Object.assign(b, {
+    x: F.cx,
+    y: F.cy,
+    vx: 0,
+    vy: 0,
+    z: 0,
+    vz: 0,
+    owner: null,
+    kind: null,
+    target: null,
+    forced: null,
+    diveY: null,
+    offside: null,
+  });
   S.restart = null;
   S.notice = null;
   S.plan = newPlan();
   revealBall(S);
   for (const p of S.players) {
     const w = toWorld(p.team, Math.min(p.base[0], 0.4), p.base[1]);
-    Object.assign(p, { x: w.x, y: w.y, vx: 0, vy: 0, cool: 0, tcd: 0, hold: 0, face: p.team === 0 ? 0 : Math.PI });
+    Object.assign(p, {
+      x: w.x,
+      y: w.y,
+      vx: 0,
+      vy: 0,
+      cool: 0,
+      tcd: 0,
+      hold: 0,
+      face: p.team === 0 ? 0 : Math.PI,
+    });
   }
   const taker = kickoffTaker(S, t);
   taker.x = F.cx - dirOf(t) * 16;
@@ -174,8 +275,8 @@ function resume(S: MatchState): void {
   const next = S.pending;
   S.pending = null;
   if (!next) return;
-  if (next.type === 'kickoff') kickoff(S, next.team);
-  else if (next.type === 'shootoutKick') setupShootoutKick(S);
+  if (next.type === "kickoff") kickoff(S, next.team);
+  else if (next.type === "shootoutKick") setupShootoutKick(S);
   else endMatch(S);
 }
 
@@ -192,14 +293,19 @@ function tickClock(S: MatchState, dt: number): boolean {
     S.time = Math.min(end, S.time + dt);
     if (S.time >= end) {
       S.added = addedMinutes(S);
-      log(S, `Temps additionnel : ${S.added} minute${S.added > 1 ? 's' : ''}`, null, 'info');
+      log(
+        S,
+        `Temps additionnel : ${S.added} minute${S.added > 1 ? "s" : ""}`,
+        null,
+        "info"
+      );
       flash(S, `+${S.added}`);
     }
     return false;
   }
   S.extra += dt;
   // L'arbitre laisse un penalty aller à son terme
-  const busy = S.restart?.kind === 'penalty' || S.ball.forced !== null;
+  const busy = S.restart?.kind === "penalty" || S.ball.forced !== null;
   if (S.extra < S.added * realMinute(S) || busy) return false;
   endPeriod(S);
   return true;
@@ -207,11 +313,19 @@ function tickClock(S: MatchState, dt: number): boolean {
 
 function endPeriod(S: MatchState): void {
   if (S.half === 1) {
-    log(S, `Mi-temps : ${S.score[0]} – ${S.score[1]}`, null, 'whistle');
-    Object.assign(S, { half: 2, time: S.dur / 2, added: null, extra: 0, stoppage: 0, restart: null, notice: null });
+    log(S, `Mi-temps : ${S.score[0]} – ${S.score[1]}`, null, "whistle");
+    Object.assign(S, {
+      half: 2,
+      time: S.dur / 2,
+      added: null,
+      extra: 0,
+      stoppage: 0,
+      restart: null,
+      notice: null,
+    });
     // La pause fait du bien aux jambes
     for (const p of S.players) p.fatigue *= 0.7;
-    pauseFor(S, 'MI-TEMPS', HALFTIME_PAUSE, { type: 'kickoff', team: 1 });
+    pauseFor(S, "MI-TEMPS", HALFTIME_PAUSE, { type: "kickoff", team: 1 });
     return;
   }
   if (S.score[0] === S.score[1] && !S.allowDraw) beginShootout(S);
@@ -280,19 +394,39 @@ export function step(S: MatchState, dt: number): void {
   if (off) {
     S.offsideCall = null;
     S.offsides[off.p.team]++;
-    log(S, `Hors-jeu de ${off.p.name} (${S.teams[off.p.team].name})`, off.p.team, 'offside');
+    log(
+      S,
+      `Hors-jeu de ${off.p.name} (${S.teams[off.p.team].name})`,
+      off.p.team,
+      "offside"
+    );
     restartForOffside(S, off);
     return;
   }
-  if (ev?.type === 'goal') onGoal(S, ev.team);
-  else if (ev?.type === 'out') {
+  if (ev?.type === "goal") onGoal(S, ev.team);
+  else if (ev?.type === "out") {
     const r = restartForOut(S, ev);
-    if (r.kind === 'corner') log(S, `Corner pour ${S.teams[r.team].name}`, r.team, 'corner');
+    if (r.kind === "corner")
+      log(S, `Corner pour ${S.teams[r.team].name}`, r.team, "corner");
   } else if (S.ball.owner) S.poss[S.ball.owner.team] += dt;
 }
 
 /** Ballon « perçu », réutilisé à chaque pas pour ne pas allouer d'objet par joueur. */
-const seen = { x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, owner: null, last: null, kind: null, target: null, forced: null, diveY: null, offside: null } as Ball;
+const seen = {
+  x: 0,
+  y: 0,
+  vx: 0,
+  vy: 0,
+  z: 0,
+  vz: 0,
+  owner: null,
+  last: null,
+  kind: null,
+  target: null,
+  forced: null,
+  diveY: null,
+  offside: null,
+} as Ball;
 
 /** Faute : carton éventuel, avantage, coup franc ou penalty. */
 function onFoul(S: MatchState, foul: Foul): void {
@@ -300,14 +434,28 @@ function onFoul(S: MatchState, foul: Foul): void {
   const inBox = inPenaltyArea(by.team, on.x, on.y);
   const sanction = judgeFoul(S, by, on, inBox);
   // Avantage : l'équipe qui a subi la faute garde le ballon dans le dernier tiers
-  const advantage = !inBox && S.ball.owner === on && fracOf(on.team, on.x) > 0.66 && S.rng() < ADVANTAGE_CHANCE;
+  const advantage =
+    !inBox &&
+    S.ball.owner === on &&
+    fracOf(on.team, on.x) > 0.66 &&
+    S.rng() < ADVANTAGE_CHANCE;
 
   if (inBox) {
     S.stoppage += 40;
-    log(S, `Penalty pour ${S.teams[on.team].name} ! Faute de ${by.name} sur ${on.name}`, on.team, 'penalty');
+    log(
+      S,
+      `Penalty pour ${S.teams[on.team].name} ! Faute de ${by.name} sur ${on.name}`,
+      on.team,
+      "penalty"
+    );
   } else if (advantage) {
-    log(S, `Faute de ${by.name} sur ${on.name}, l'arbitre laisse l'avantage`, on.team, 'info');
-    flash(S, 'Avantage !');
+    log(
+      S,
+      `Faute de ${by.name} sur ${on.name}, l'arbitre laisse l'avantage`,
+      on.team,
+      "info"
+    );
+    flash(S, "Avantage !");
   }
   if (sanction.card) book(S, by, sanction.card, sanction.reason);
   if (!advantage) restartForFoul(S, foul);
@@ -331,13 +479,27 @@ function onGoal(S: MatchState, t: Side): void {
   let who: string;
   if (sc && sc.team === t) {
     sc.goals++;
-    who = `${sc.name} (n°${sc.num})${penalty ? ' sur penalty' : ''}`;
+    who = `${sc.name} (n°${sc.num})${penalty ? " sur penalty" : ""}`;
   } else {
-    who = sc ? `contre son camp ${/^[aeiouyàâéèêîïôûhAEIOUYÀÂÉÈÊÎÏÔÛH]/.test(sc.name) ? 'd’' : 'de '}${sc.name}` : 'contre son camp';
+    who = sc
+      ? `contre son camp ${/^[aeiouyàâéèêîïôûhAEIOUYÀÂÉÈÊÎÏÔÛH]/.test(sc.name) ? "d’" : "de "}${sc.name}`
+      : "contre son camp";
   }
-  S.goals.push({ team: t, name: sc ? sc.name : '?', minute: minute(S), extra: extraMinute(S), penalty, ownGoal: !(sc && sc.team === t) });
-  log(S, `BUT pour ${S.teams[t].name} ! ${who}  [${S.score[0]}–${S.score[1]}]`, t, 'goal');
-  pauseFor(S, 'BUT !', GOAL_PAUSE, { type: 'kickoff', team: other(t) });
+  S.goals.push({
+    team: t,
+    name: sc ? sc.name : "?",
+    minute: minute(S),
+    extra: extraMinute(S),
+    penalty,
+    ownGoal: !(sc && sc.team === t),
+  });
+  log(
+    S,
+    `BUT pour ${S.teams[t].name} ! ${who}  [${S.score[0]}–${S.score[1]}]`,
+    t,
+    "goal"
+  );
+  pauseFor(S, "BUT !", GOAL_PAUSE, { type: "kickoff", team: other(t) });
 }
 
 /** Vainqueur du match, tirs au but compris (null en cas d'égalité). */
@@ -349,12 +511,16 @@ export function winner(S: MatchState): Side | null {
 
 /** Meilleur buteur (null si aucun but marqué par un joueur dans le bon camp). */
 export function topScorer(S: MatchState): Player | null {
-  return [...S.players, ...S.sentOff].filter((p) => p.goals > 0).sort((x, y) => y.goals - x.goals)[0] ?? null;
+  return (
+    [...S.players, ...S.sentOff]
+      .filter((p) => p.goals > 0)
+      .sort((x, y) => y.goals - x.goals)[0] ?? null
+  );
 }
 
 function endMatch(S: MatchState): void {
   S.over = true;
-  S.banner = 'FIN DU MATCH';
+  S.banner = "FIN DU MATCH";
   S.notice = null;
   S.flash = null;
   S.restart = null;
@@ -365,14 +531,25 @@ function endMatch(S: MatchState): void {
   else if (S.shootout) {
     const [ta, tb] = shootoutScore(S.shootout);
     res = `${a}–${b}, victoire de ${S.teams[w].name} aux tirs au but (${Math.max(ta, tb)}–${Math.min(ta, tb)})`;
-  } else res = `Victoire de ${S.teams[w].name} ${Math.max(a, b)}–${Math.min(a, b)}`;
-  log(S, `Coup de sifflet final. ${res}`, w, 'whistle');
+  } else
+    res = `Victoire de ${S.teams[w].name} ${Math.max(a, b)}–${Math.min(a, b)}`;
+  log(S, `Coup de sifflet final. ${res}`, w, "whistle");
   const top = topScorer(S);
-  if (top) log(S, `Meilleur buteur : ${top.name} (${S.teams[top.team].name}) – ${top.goals} but${top.goals > 1 ? 's' : ''}`, top.team, 'goal');
+  if (top)
+    log(
+      S,
+      `Meilleur buteur : ${top.name} (${S.teams[top.team].name}) – ${top.goals} but${top.goals > 1 ? "s" : ""}`,
+      top.team,
+      "goal"
+    );
 }
 
 /** Joue le match jusqu'au bout d'un coup (utile pour les tests et les simulations rapides). */
-export function runToEnd(S: MatchState, dt = 1 / 60, maxSteps = 1_000_000): MatchState {
+export function runToEnd(
+  S: MatchState,
+  dt = 1 / 60,
+  maxSteps = 1_000_000
+): MatchState {
   for (let i = 0; i < maxSteps && !S.over; i++) step(S, dt);
   return S;
 }

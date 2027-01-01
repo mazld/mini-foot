@@ -1,4 +1,4 @@
-import type { Ball, MatchState, Player } from '../sim/types';
+import type { Ball, MatchState, Player } from "../sim/types";
 
 /**
  * Ralentis des buts. L'affichage garde en mémoire les dernières secondes de jeu
@@ -80,7 +80,8 @@ export interface Replay {
 }
 
 /** Durée totale du ralenti, en images (le ballon dans les filets compris). */
-export const replayLength = (r: Replay): number => Math.max(0, r.frames.length - 1) + REPLAY_AFTER * FPS;
+export const replayLength = (r: Replay): number =>
+  Math.max(0, r.frames.length - 1) + REPLAY_AFTER * FPS;
 
 /** Avance la lecture de `realDt` secondes réelles ; renvoie false quand le ralenti est fini. */
 export function advanceReplay(r: Replay, realDt: number): boolean {
@@ -102,14 +103,35 @@ export function frameAt(frames: readonly Frame[], t: number): Frame {
   if (k === 0 || a === b || a.players.length !== b.players.length) return a;
   const players = a.players.map((p, j) => {
     const q = b.players[j]!;
-    return { ...p, x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k), face: lerpAngle(p.face, q.face, k), stride: lerp(p.stride, q.stride, k) };
+    return {
+      ...p,
+      x: lerp(p.x, q.x, k),
+      y: lerp(p.y, q.y, k),
+      face: lerpAngle(p.face, q.face, k),
+      stride: lerp(p.stride, q.stride, k),
+    };
   });
-  const ball = { ...a.ball, x: lerp(a.ball.x, b.ball.x, k), y: lerp(a.ball.y, b.ball.y, k), z: lerp(a.ball.z, b.ball.z, k) };
+  const ball = {
+    ...a.ball,
+    x: lerp(a.ball.x, b.ball.x, k),
+    y: lerp(a.ball.y, b.ball.y, k),
+    z: lerp(a.ball.z, b.ball.z, k),
+  };
   return { players, ball, owner: a.owner };
 }
 
 /** État à dessiner pendant le ralenti : le match tel qu'il était, sans les annonces. */
 export function replayView(S: MatchState, f: Frame): MatchState {
-  const ball = { ...f.ball, owner: f.owner >= 0 ? f.players[f.owner] ?? null : null };
-  return { ...S, players: f.players, ball, banner: null, notice: null, flash: null };
+  const ball = {
+    ...f.ball,
+    owner: f.owner >= 0 ? (f.players[f.owner] ?? null) : null,
+  };
+  return {
+    ...S,
+    players: f.players,
+    ball,
+    banner: null,
+    notice: null,
+    flash: null,
+  };
 }

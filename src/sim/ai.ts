@@ -1,13 +1,34 @@
-import { atan2, clamp, cos, hyp, sin } from '../core/math';
-import { range } from '../core/random';
-import { TRAIT_MODS } from '../data/people';
-import { daring } from './attributes';
-import { AREA_R, F, GB, GT, dirOf, fracOf, goalX, other, ownGoalX, toWorld } from './field';
-import { type PassOption, bestPass, clearBall, clearance, cross, lob, lobChance, pass, shoot } from './actions';
-import { AIR_Z, landingPoint } from './physics';
-import { secondLastDefender } from './rules';
-import { phaseOf } from './strategy';
-import type { MatchState, Phase, Player, Side } from './types';
+import { atan2, clamp, cos, hyp, sin } from "../core/math";
+import { range } from "../core/random";
+import { TRAIT_MODS } from "../data/people";
+import { daring } from "./attributes";
+import {
+  AREA_R,
+  F,
+  GB,
+  GT,
+  dirOf,
+  fracOf,
+  goalX,
+  other,
+  ownGoalX,
+  toWorld,
+} from "./field";
+import {
+  type PassOption,
+  bestPass,
+  clearBall,
+  clearance,
+  cross,
+  lob,
+  lobChance,
+  pass,
+  shoot,
+} from "./actions";
+import { AIR_Z, landingPoint } from "./physics";
+import { secondLastDefender } from "./rules";
+import { phaseOf } from "./strategy";
+import type { MatchState, Phase, Player, Side } from "./types";
 
 export interface Nearest {
   p: Player | null;
@@ -43,9 +64,12 @@ export function computeRoles(S: MatchState): void {
   const py = land ? land.y : b.y + b.vy * 0.3;
   for (const t of [0, 1] as const) {
     const outs = S.players
-      .filter((p) => p.team === t && p.role !== 'GK' && p !== b.owner)
+      .filter((p) => p.team === t && p.role !== "GK" && p !== b.owner)
       .sort((a, c) => hyp(a.x - px, a.y - py) - hyp(c.x - px, c.y - py));
-    S.chaser[t] = !b.owner && b.target && b.target.team === t ? b.target : outs[0] ?? null;
+    S.chaser[t] =
+      !b.owner && b.target && b.target.team === t
+        ? b.target
+        : (outs[0] ?? null);
     S.cover[t] = outs.find((p) => p !== S.chaser[t]) ?? null;
   }
 
@@ -53,8 +77,16 @@ export function computeRoles(S: MatchState): void {
   S.markOf = new Map();
   if (!b.owner) return;
   const dt = other(b.owner.team);
-  const markers = S.players.filter((p) => p.team === dt && p.role !== 'GK' && p !== S.chaser[dt] && p !== S.cover[dt]);
-  const free = new Set(S.players.filter((o) => o.team !== dt && o.role !== 'GK' && o !== b.owner));
+  const markers = S.players.filter(
+    (p) =>
+      p.team === dt &&
+      p.role !== "GK" &&
+      p !== S.chaser[dt] &&
+      p !== S.cover[dt]
+  );
+  const free = new Set(
+    S.players.filter((o) => o.team !== dt && o.role !== "GK" && o !== b.owner)
+  );
   const pairs: [number, Player, Player][] = [];
   for (const p of markers) {
     const f = formTarget(S, p, false);
@@ -76,7 +108,11 @@ export function computeRoles(S: MatchState): void {
  * Position « dans le bloc » : le poste de base, décalé selon le ballon, la tactique et le profil.
  * En attaque l'équipe s'étire (largeur, profondeur) ; en défense elle se resserre côté ballon.
  */
-export function formTarget(S: MatchState, p: Player, attacking: boolean): { x: number; y: number } {
+export function formTarget(
+  S: MatchState,
+  p: Player,
+  attacking: boolean
+): { x: number; y: number } {
   const b = S.ball;
   const tac = tacticOf(S, p.team);
   const mods = TRAIT_MODS[p.trait];
@@ -85,16 +121,33 @@ export function formTarget(S: MatchState, p: Player, attacking: boolean): { x: n
 
   const phase = attacking ? phaseOf(S, p.team) : null;
   // Profondeur : le bloc suit le ballon, plus ou moins haut selon la ligne défensive et la phase de jeu
-  let fx = p.base[0] + (bf - 0.45) * 0.55 + (attacking ? 0.1 : -0.06) + (tac.line - 0.5) * 0.16 + mods.depth * (attacking ? 1 : 0.4);
-  if (phase) fx += PHASE_DEPTH[phase] * (p.role === 'D' ? 0.5 : 1);
+  let fx =
+    p.base[0] +
+    (bf - 0.45) * 0.55 +
+    (attacking ? 0.1 : -0.06) +
+    (tac.line - 0.5) * 0.16 +
+    mods.depth * (attacking ? 1 : 0.4);
+  if (phase) fx += PHASE_DEPTH[phase] * (p.role === "D" ? 0.5 : 1);
   // Peu discipliné : il rechigne à redescendre (sauf les défenseurs, tenus par la ligne)
   const lax = (6 - p.attr.discipline) / 5;
-  if (!attacking && p.role !== 'D' && lax > 0) fx += lax * 0.07;
+  if (!attacking && p.role !== "D" && lax > 0) fx += lax * 0.07;
   // La défense ne recule pas trop loin derrière le ballon : elle garde une ligne (et peut piéger un attaquant hors-jeu)
-  if (p.role === 'D') fx = clamp(attacking ? fx : Math.max(fx, bf - 0.24 + tac.line * 0.06), 0.08, 0.45 + tac.line * 0.2);
-  else if (p.role === 'M') fx = clamp(fx, 0.14, 0.8);
+  if (p.role === "D")
+    fx = clamp(
+      attacking ? fx : Math.max(fx, bf - 0.24 + tac.line * 0.06),
+      0.08,
+      0.45 + tac.line * 0.2
+    );
+  else if (p.role === "M") fx = clamp(fx, 0.14, 0.8);
   // Les attaquants ne redescendent pas tous : ils restent à l'affût sur l'épaule du dernier défenseur
-  else fx = clamp(attacking ? fx : Math.max(fx, Math.min(0.8, lastDefenderFrac(S, p.team) - 0.02)), 0.22, 0.9);
+  else
+    fx = clamp(
+      attacking
+        ? fx
+        : Math.max(fx, Math.min(0.8, lastDefenderFrac(S, p.team) - 0.02)),
+      0.22,
+      0.9
+    );
 
   // Largeur : on écarte en attaque, on se resserre côté ballon en défense
   let fy: number;
@@ -106,7 +159,8 @@ export function formTarget(S: MatchState, p: Player, attacking: boolean): { x: n
     // … et quitte son couloir pour se balader
     if (lax > 0) fy += sin(S.time * 0.45 + p.phase) * lax * 0.12;
     // Progression et attaque : le bloc glisse vers le couloir choisi
-    if ((phase === 'progression' || phase === 'attaque') && !mods.wide) fy += (S.plan.side - 0.5) * 0.22;
+    if ((phase === "progression" || phase === "attaque") && !mods.wide)
+      fy += (S.plan.side - 0.5) * 0.22;
   } else {
     fy = 0.5 + (p.base[1] - 0.5) * 0.62 + (ballFy - 0.5) * 0.38;
   }
@@ -114,7 +168,12 @@ export function formTarget(S: MatchState, p: Player, attacking: boolean): { x: n
 }
 
 /** Décalage de profondeur du bloc selon la phase : on se pose en conservation, on monte en attaque. */
-const PHASE_DEPTH: Record<Phase, number> = { conservation: -0.07, progression: 0, attaque: 0.06, contre: 0.08 };
+const PHASE_DEPTH: Record<Phase, number> = {
+  conservation: -0.07,
+  progression: 0,
+  attaque: 0.06,
+  contre: 0.08,
+};
 
 /**
  * L'équipe qui défend va-t-elle presser le porteur ? Ça dépend de son pressing
@@ -122,7 +181,10 @@ const PHASE_DEPTH: Record<Phase, number> = { conservation: -0.07, progression: 0
  */
 export function shouldPress(S: MatchState, p: Player): boolean {
   const ballFromOwnGoal = fracOf(p.team, S.ball.x);
-  const zone = (0.35 + tacticOf(S, p.team).press * 0.65) * TRAIT_MODS[p.trait].press * (0.85 + p.attr.aggression * 0.03);
+  const zone =
+    (0.35 + tacticOf(S, p.team).press * 0.65) *
+    TRAIT_MODS[p.trait].press *
+    (0.85 + p.attr.aggression * 0.03);
   return ballFromOwnGoal < zone;
 }
 
@@ -132,7 +194,7 @@ export function think(S: MatchState, p: Player, dt: number): void {
   const t = p.team;
   p.spd = 0.75;
   if (b.owner === p) return carrier(S, p, dt);
-  if (p.role === 'GK') return keeper(S, p);
+  if (p.role === "GK") return keeper(S, p);
   const poss: Side | null = b.owner ? b.owner.team : null;
   if (poss === t) return support(S, p);
   if (poss === null) {
@@ -143,9 +205,9 @@ export function think(S: MatchState, p: Player, dt: number): void {
     return;
   }
   // Le gardien adverse a le ballon en main : interdit de le charger, on sort de sa surface
-  if (b.owner!.role === 'GK') return leaveKeeper(S, p);
+  if (b.owner!.role === "GK") return leaveKeeper(S, p);
   // On défend (au sprint si l'adversaire part en contre)
-  const counter = S.plan.team === poss && S.plan.phase === 'contre';
+  const counter = S.plan.team === poss && S.plan.phase === "contre";
   if (S.chaser[t] === p) return shouldPress(S, p) ? chase(S, p) : contain(S, p);
   if (S.cover[t] === p) {
     const og = ownGoalX(t);
@@ -216,7 +278,8 @@ export function contain(S: MatchState, p: Player): void {
 /** Abscisse (en fraction depuis son but) du dernier défenseur adverse, hors gardien. */
 export function lastDefenderFrac(S: MatchState, t: Side): number {
   let max = 0.5;
-  for (const o of S.players) if (o.team !== t && o.role !== 'GK') max = Math.max(max, fracOf(t, o.x));
+  for (const o of S.players)
+    if (o.team !== t && o.role !== "GK") max = Math.max(max, fracOf(t, o.x));
   return max;
 }
 
@@ -226,21 +289,41 @@ export function lastDefenderFrac(S: MatchState, t: Side): number {
  */
 export function closeSupport(S: MatchState, c: Player): Player[] {
   // Calculé une fois par pas de jeu (tous les coéquipiers le demandent)
-  if (supportCache.S === S && supportCache.time === S.time && supportCache.c === c) return supportCache.list;
+  if (
+    supportCache.S === S &&
+    supportCache.time === S.time &&
+    supportCache.c === c
+  )
+    return supportCache.list;
   supportCache.S = S;
   supportCache.time = S.time;
   supportCache.c = c;
-  const gap = (a: Player, b: Player): number => hyp(a.x - c.x, a.y - c.y) - hyp(b.x - c.x, b.y - c.y);
+  const gap = (a: Player, b: Player): number =>
+    hyp(a.x - c.x, a.y - c.y) - hyp(b.x - c.x, b.y - c.y);
   // À 5 ou moins, au coup d'envoi, les deux défenseurs sont à égale distance, à un arrondi près. Le second soutien
   // se place en bas : à égalité, on prend celui du bas, pour qu'il n'ait pas à traverser le terrain.
   // (Pas au-delà de 5 : cela changerait le score des matchs déjà joués dans les compétitions enregistrées.)
-  const order = S.perTeam <= 5 ? (a: Player, b: Player) => Math.round(gap(a, b) * 1e6) || b.y - a.y : gap;
+  const order =
+    S.perTeam <= 5
+      ? (a: Player, b: Player) => Math.round(gap(a, b) * 1e6) || b.y - a.y
+      : gap;
   return (supportCache.list = S.players
-    .filter((q) => q.team === c.team && q !== c && q.role !== 'GK' && (q.role !== 'A' || S.perTeam <= 5))
+    .filter(
+      (q) =>
+        q.team === c.team &&
+        q !== c &&
+        q.role !== "GK" &&
+        (q.role !== "A" || S.perTeam <= 5)
+    )
     .sort(order)
     .slice(0, 2));
 }
-const supportCache: { S: MatchState | null; time: number; c: Player | null; list: Player[] } = { S: null, time: -1, c: null, list: [] };
+const supportCache: {
+  S: MatchState | null;
+  time: number;
+  c: Player | null;
+  list: Player[];
+} = { S: null, time: -1, c: null, list: [] };
 
 /** Sans ballon, dans l'équipe qui attaque : chacun joue son rôle dans le plan de jeu. */
 export function support(S: MatchState, p: Player): void {
@@ -250,10 +333,13 @@ export function support(S: MatchState, p: Player): void {
   const phase = phaseOf(S, p.team);
   const f = formTarget(S, p, true);
   const cf = fracOf(p.team, c.x);
-  p.spd = phase === 'contre' ? 0.95 : 0.82;
+  p.spd = phase === "contre" ? 0.95 : 0.82;
   let run = false;
 
-  const close = phase === 'conservation' || phase === 'progression' ? closeSupport(S, c) : [];
+  const close =
+    phase === "conservation" || phase === "progression"
+      ? closeSupport(S, c)
+      : [];
   const rank = close.indexOf(p);
   if (rank >= 0) {
     // Triangle autour du porteur : une solution à côté, une autre en soutien
@@ -261,53 +347,69 @@ export function support(S: MatchState, p: Player): void {
     const away = F.b - c.y > c.y - F.t ? 1 : -1;
     const side = rank === 0 ? away : -away;
     const gap = S.perTeam <= 5 ? 125 : 105;
-    const ahead = phase === 'progression' ? (rank === 0 ? 40 : 75) : rank === 0 ? 0 : -65;
+    const ahead =
+      phase === "progression" ? (rank === 0 ? 40 : 75) : rank === 0 ? 0 : -65;
     f.x = c.x + d * ahead;
     f.y = c.y + side * gap * (rank === 0 ? 1 : 0.75);
   } else {
     switch (p.trait) {
-      case 'buteur': {
+      case "buteur": {
         // Sur la ligne du dernier défenseur ; appel en profondeur quand l'équipe avance
         const last = lastDefenderFrac(S, p.team);
-        run = phase === 'contre' || (phase !== 'conservation' && sin(S.time * 0.9 + p.phase) > 0.35 && cf > 0.3);
+        run =
+          phase === "contre" ||
+          (phase !== "conservation" &&
+            sin(S.time * 0.9 + p.phase) > 0.35 &&
+            cf > 0.3);
         const fx = clamp(run ? last + 0.1 : last - 0.01, 0.45, 0.96);
         f.x = toWorld(p.team, fx, 0.5).x;
         f.y += cos(S.time * 0.7 + p.phase) * 30;
         if (run) p.spd = 1;
         break;
       }
-      case 'meneur':
+      case "meneur":
         // Décroche pour offrir une solution au porteur
-        f.x = c.x - d * (phase === 'attaque' ? 20 : 45);
+        f.x = c.x - d * (phase === "attaque" ? 20 : 45);
         f.y = c.y + (p.y > c.y ? 1 : -1) * 85;
         break;
-      case 'ailier':
-        if (phase === 'conservation') break; // reste large, à mi-hauteur : il étire le bloc adverse
+      case "ailier":
+        if (phase === "conservation") break; // reste large, à mi-hauteur : il étire le bloc adverse
         f.x = toWorld(p.team, clamp(cf + 0.12, 0.3, 0.9), 0.5).x;
         // Ballon de l'autre côté dans le dernier tiers : il attaque le second poteau
-        if (phase === 'attaque' && Math.abs(c.y - F.cy) > 90 && (p.y - F.cy) * (c.y - F.cy) < 0) {
+        if (
+          phase === "attaque" &&
+          Math.abs(c.y - F.cy) > 90 &&
+          (p.y - F.cy) * (c.y - F.cy) < 0
+        ) {
           f.x = toWorld(p.team, 0.9, 0.5).x;
           f.y = F.cy - Math.sign(c.y - F.cy) * 45;
           p.spd = 0.95;
         }
-        if (phase === 'contre') p.spd = 1;
+        if (phase === "contre") p.spd = 1;
         break;
-      case 'defenseur':
+      case "defenseur":
         // Reste derrière pour couvrir une perte de balle
         f.x = toWorld(p.team, Math.min(fracOf(p.team, f.x), 0.42), 0.5).x;
         break;
       default:
-        if (p.role === 'A') {
+        if (p.role === "A") {
           // Attaquant : sur la ligne de la défense, il fixe les défenseurs ; il prend la profondeur quand on avance
           const last = lastDefenderFrac(S, p.team);
-          run = phase === 'contre' || (phase !== 'conservation' && sin(S.time * 1.1 + p.phase) > 0.55 && cf > 0.35);
-          let fx = run ? last + 0.1 : Math.max(fracOf(p.team, f.x), last - 0.02);
+          run =
+            phase === "contre" ||
+            (phase !== "conservation" &&
+              sin(S.time * 1.1 + p.phase) > 0.55 &&
+              cf > 0.35);
+          let fx = run
+            ? last + 0.1
+            : Math.max(fracOf(p.team, f.x), last - 0.02);
           // Attaque placée, ballon sur un côté : il va dans la surface
-          if (phase === 'attaque' && Math.abs(c.y - F.cy) > 90) fx = Math.max(fx, 0.87);
+          if (phase === "attaque" && Math.abs(c.y - F.cy) > 90)
+            fx = Math.max(fx, 0.87);
           f.x = toWorld(p.team, clamp(fx, 0.4, 0.96), 0.5).x;
           f.y += cos(S.time * 0.9 + p.phase) * 40;
           p.spd = run ? 1 : 0.92;
-        } else if (phase === 'attaque' && p.role === 'M') {
+        } else if (phase === "attaque" && p.role === "M") {
           // Les milieux viennent à l'entrée de la surface pour les ballons en retrait
           f.x = toWorld(p.team, Math.max(fracOf(p.team, f.x), 0.68), 0.5).x;
         }
@@ -316,8 +418,10 @@ export function support(S: MatchState, p: Player): void {
 
   // Rester en jeu : pas plus loin que l'avant-dernier défenseur (sauf pendant un appel) ;
   // un joueur peu discipliné laisse traîner un pied devant la ligne
-  const line = secondLastDefender(S, p.team) + Math.max(0, 6 - p.attr.discipline) * 0.006;
-  if (!run && fracOf(p.team, f.x) > line) f.x = toWorld(p.team, Math.max(0.5, line - 0.005), 0.5).x;
+  const line =
+    secondLastDefender(S, p.team) + Math.max(0, 6 - p.attr.discipline) * 0.006;
+  if (!run && fracOf(p.team, f.x) > line)
+    f.x = toWorld(p.team, Math.max(0.5, line - 0.005), 0.5).x;
 
   // Se démarquer : s'écarter de l'adversaire le plus proche
   const o = nearestOpp(S, p);
@@ -334,13 +438,17 @@ export function mark(S: MatchState, p: Player): void {
   const target = S.markOf.get(p);
   if (target) {
     const a = atan2(F.cy - target.y, ownGoalX(p.team) - target.x);
-    const gap = p.trait === 'recuperateur' ? 18 : 26;
+    const gap = p.trait === "recuperateur" ? 18 : 26;
     p.tx = target.x + cos(a) * gap;
     p.ty = target.y + sin(a) * gap;
     // On tient la ligne au lieu de suivre un appel en profondeur : l'attaquant peut se retrouver hors-jeu
     const fb = fracOf(p.team, S.ball.x);
     if (fb > 0.35) {
-      const line = clamp(fb - 0.28, 0.08 + S.teams[p.team].tactic.line * 0.15, 0.6);
+      const line = clamp(
+        fb - 0.28,
+        0.08 + S.teams[p.team].tactic.line * 0.15,
+        0.6
+      );
       if (fracOf(p.team, p.tx) < line) p.tx = toWorld(p.team, line, 0.5).x;
     }
   } else {
@@ -370,7 +478,7 @@ export function keeper(S: MatchState, p: Player): void {
     tx = b.x + b.vx * T;
     ty = b.y + b.vy * T;
     p.spd = 1;
-  } else if (!b.owner && b.kind === 'shot' && b.last && b.last.team !== t) {
+  } else if (!b.owner && b.kind === "shot" && b.last && b.last.team !== t) {
     if (b.diveY !== null) {
       ty = b.diveY; // penalty : le gardien a choisi son côté
     } else if (Math.abs(b.vx) > 1) {
@@ -389,7 +497,9 @@ export function keeper(S: MatchState, p: Player): void {
     }
   } else if (!b.owner && bd < AREA_R) {
     const myD = hyp(b.x - p.x, b.y - p.y);
-    const oppCloser = S.players.some((o) => o.team !== t && hyp(b.x - o.x, b.y - o.y) < myD);
+    const oppCloser = S.players.some(
+      (o) => o.team !== t && hyp(b.x - o.x, b.y - o.y) < myD
+    );
     if (!oppCloser || bd < 60) {
       tx = b.x;
       ty = b.y;
@@ -401,22 +511,36 @@ export function keeper(S: MatchState, p: Player): void {
 }
 
 /** Allure du porteur selon la phase : il temporise en conservation, il file en contre. */
-const CARRY_SPEED: Record<Phase, number> = { conservation: 0.68, progression: 0.82, attaque: 0.88, contre: 1 };
+const CARRY_SPEED: Record<Phase, number> = {
+  conservation: 0.68,
+  progression: 0.82,
+  attaque: 0.88,
+  contre: 1,
+};
 /** Portée de tir selon la phase : pas de frappe lointaine pendant qu'on construit. */
-const SHOT_REACH: Record<Phase, number> = { conservation: 0.55, progression: 0.8, attaque: 1, contre: 1 };
+const SHOT_REACH: Record<Phase, number> = {
+  conservation: 0.55,
+  progression: 0.8,
+  attaque: 1,
+  contre: 1,
+};
 
 /** Envie de jouer la passe proposée, selon la phase, la pression et le risque. */
-export function passWant(q: PassOption, phase: Phase, pressed: boolean): number {
+export function passWant(
+  q: PassOption,
+  phase: Phase,
+  pressed: boolean
+): number {
   // Passe interceptable : seulement en dernier recours
   if (q.safe < 0.02) return pressed ? 0.2 : 0.02;
   switch (phase) {
-    case 'conservation':
+    case "conservation":
       return pressed ? 0.9 : q.safe < 0.1 ? 0.1 : q.s > 0 ? 0.45 : 0.22;
-    case 'progression':
+    case "progression":
       return pressed ? 0.85 : q.prog > 40 ? 0.5 : q.s > 20 ? 0.22 : 0.06;
-    case 'attaque':
+    case "attaque":
       return pressed ? 0.75 : q.s > 40 ? 0.45 : 0.14;
-    case 'contre':
+    case "contre":
       return q.prog > 60 ? 0.55 : pressed ? 0.6 : 0.05;
   }
 }
@@ -431,7 +555,7 @@ export function carrier(S: MatchState, p: Player, dt: number): void {
   const phase = phaseOf(S, t);
   p.spd = CARRY_SPEED[phase];
 
-  if (p.role === 'GK') {
+  if (p.role === "GK") {
     p.hold += dt;
     p.tx = p.x;
     p.ty = p.y;
@@ -441,7 +565,8 @@ export function carrier(S: MatchState, p: Player, dt: number): void {
       // Relance courte vers un partenaire libre ; les équipes directes (ou faute de solution) dégagent loin
       const q = bestPass(S, p);
       if (q && q.safe > 0.05 && q.s > -60) pass(S, p, q.p);
-      else if (p.hold > 2.2 || S.rng() < tac.directness * tac.directness * 0.1) clearBall(S, p);
+      else if (p.hold > 2.2 || S.rng() < tac.directness * tac.directness * 0.1)
+        clearBall(S, p);
     }
     return;
   }
@@ -453,30 +578,65 @@ export function carrier(S: MatchState, p: Player, dt: number): void {
   const bf = fracOf(t, p.x);
   // Un adversaire arrive sur lui : il réagit tout de suite (plus vite s'il est bon passeur)
   // (« hold » retient qu’il est déjà sous pression : il ne réagit qu’une fois)
-  if (pressed && p.hold === 0) p.decide = Math.min(p.decide, 0.02 + (11 - p.st.passe) * 0.012);
+  if (pressed && p.hold === 0)
+    p.decide = Math.min(p.decide, 0.02 + (11 - p.st.passe) * 0.012);
   p.hold = pressed ? 1 : 0;
   if (p.decide <= 0) {
     // Fatigué, il met plus de temps à se décider
     p.decide = range(S.rng, 0.18, 0.36) * (1 + 0.4 * p.fatigue);
     const dare = daring(p);
-    const shotRange = (150 + p.st.tir * 12 + mods.shootRange + (dare - 5) * 6) * SHOT_REACH[phase];
+    const shotRange =
+      (150 + p.st.tir * 12 + mods.shootRange + (dare - 5) * 6) *
+      SHOT_REACH[phase];
     if (dGoal < shotRange && Math.abs(p.y - F.cy) < dGoal * 0.85 + 20) {
-      const prob = 0.06 + (1 - dGoal / shotRange) * 0.5 + (pressed ? 0.1 : 0) + mods.shootBias + (dare - 5) * 0.015;
-      if (S.rng() < prob) return lobChance(S, p) && S.rng() < 0.5 + p.st.tir * 0.03 ? lob(S, p) : shoot(S, p);
+      const prob =
+        0.06 +
+        (1 - dGoal / shotRange) * 0.5 +
+        (pressed ? 0.1 : 0) +
+        mods.shootBias +
+        (dare - 5) * 0.015;
+      if (S.rng() < prob)
+        return lobChance(S, p) && S.rng() < 0.5 + p.st.tir * 0.03
+          ? lob(S, p)
+          : shoot(S, p);
     }
     // Arrivé près de la ligne de but adverse, sur le côté : on centre
-    if ((phase === 'attaque' || phase === 'contre') && bf > 0.76 && Math.abs(p.y - F.cy) > 110 && S.rng() < (mods.wide ? 0.6 : 0.25)) return cross(S, p);
+    if (
+      (phase === "attaque" || phase === "contre") &&
+      bf > 0.76 &&
+      Math.abs(p.y - F.cy) > 110 &&
+      S.rng() < (mods.wide ? 0.6 : 0.25)
+    )
+      return cross(S, p);
 
     const q = bestPass(S, p);
     // Celui qui ose garde plus volontiers le ballon pour dribbler
-    if (q && S.rng() < Math.min(0.95, passWant(q, phase, pressed) * mods.passWant * tac.passing * (1.25 - dare * 0.05))) return pass(S, p, q.p);
+    if (
+      q &&
+      S.rng() <
+        Math.min(
+          0.95,
+          passWant(q, phase, pressed) *
+            mods.passWant *
+            tac.passing *
+            (1.25 - dare * 0.05)
+        )
+    )
+      return pass(S, p, q.p);
     // Pressé près de son but sans solution sûre : on dégage (surtout les défenseurs rugueux)
-    if (p.role !== 'A' && bf < 0.32 && pressed && (!q || q.safe < 0) && S.rng() < 0.5 * mods.clear) return clearance(S, p);
+    if (
+      p.role !== "A" &&
+      bf < 0.32 &&
+      pressed &&
+      (!q || q.safe < 0) &&
+      S.rng() < 0.5 * mods.clear
+    )
+      return clearance(S, p);
   }
 
   let tx: number;
   let ty: number;
-  if (phase === 'conservation') {
+  if (phase === "conservation") {
     // On garde le ballon : on avance doucement et on protège le ballon dos à l'adversaire
     tx = p.x + d * 35;
     ty = p.y + (F.cy - p.y) * 0.1;
@@ -489,12 +649,16 @@ export function carrier(S: MatchState, p: Player, dt: number): void {
     }
   } else {
     // Vers l'avant : par le couloir choisi en progression, vers le but en attaque et en contre
-    tx = p.x + d * (phase === 'contre' ? 120 : 90);
+    tx = p.x + d * (phase === "contre" ? 120 : 90);
     const laneY = F.t + S.plan.side * F.h;
-    ty = phase === 'progression'
-      ? p.y + (laneY - p.y) * 0.3
-      : mods.wide && bf < 0.78 ? p.y : p.y + (F.cy - p.y) * 0.25;
-    if (opp.p && opp.d < 90 && (opp.p.x - p.x) * d > -10) ty += (p.y > opp.p.y ? 1 : -1) * (mods.dribble > 0 ? 75 : 60);
+    ty =
+      phase === "progression"
+        ? p.y + (laneY - p.y) * 0.3
+        : mods.wide && bf < 0.78
+          ? p.y
+          : p.y + (F.cy - p.y) * 0.25;
+    if (opp.p && opp.d < 90 && (opp.p.x - p.x) * d > -10)
+      ty += (p.y > opp.p.y ? 1 : -1) * (mods.dribble > 0 ? 75 : 60);
   }
   p.tx = clamp(tx, F.l + 15, F.r - 15);
   p.ty = clamp(ty, F.t + 15, F.b - 15);

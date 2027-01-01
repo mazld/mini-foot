@@ -4,15 +4,26 @@
  */
 
 /** Fichiers à précharger : la page (sous « ./ »), le build et le dossier public, sauf l'image de partage. */
-export function precacheList(bundle: string[], publicFiles: string[]): string[] {
-  const keep = (f: string) => !f.endsWith('.map') && f !== 'sw.js' && f !== 'index.html' && f !== 'og-image.png';
-  return ['./', ...[...new Set([...bundle, ...publicFiles])].filter(keep).sort()];
+export function precacheList(
+  bundle: string[],
+  publicFiles: string[]
+): string[] {
+  const keep = (f: string) =>
+    !f.endsWith(".map") &&
+    f !== "sw.js" &&
+    f !== "index.html" &&
+    f !== "og-image.png";
+  return [
+    "./",
+    ...[...new Set([...bundle, ...publicFiles])].filter(keep).sort(),
+  ];
 }
 
 /** Empreinte courte (FNV-1a) : le nom du cache change à chaque nouvelle version du jeu. */
 function hash(s: string): string {
   let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  for (let i = 0; i < s.length; i++)
+    h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(16);
 }
 
@@ -23,7 +34,7 @@ function hash(s: string): string {
  * hors ligne les fichiers chargés avec crossorigin (feuille de style, scripts).
  */
 export function swSource(files: string[]): string {
-  const cache = `mini-foot-${hash(files.join('\n'))}`;
+  const cache = `mini-foot-${hash(files.join("\n"))}`;
   return `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(files)};
 

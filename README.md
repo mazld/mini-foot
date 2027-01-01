@@ -83,14 +83,14 @@ pnpm build         # version finale dans dist/
 
 ## Organisation du code
 
-| Dossier | Rôle |
-|---|---|
-| `src/core/` | Outils génériques : maths, hasard déterministe (graine) |
-| `src/data/` | Clubs, maillots, effectifs réels (`squads/`), noms de secours |
-| `src/sim/` | Le moteur, sans aucun lien avec l'affichage : terrain, formations, physique, frappes, IA, règles (`rules.ts`), déroulement du match |
-| `src/render/` | Dessin du terrain et des joueurs sur le canvas |
-| `src/ui/` | Écran de sélection, tableau d'affichage, résumé et statistiques |
-| `src/main.ts` | Point d'entrée : branche l'interface et la boucle de jeu |
+| Dossier       | Rôle                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/`   | Outils génériques : maths, hasard déterministe (graine)                                                                             |
+| `src/data/`   | Clubs, maillots, effectifs réels (`squads/`), noms de secours                                                                       |
+| `src/sim/`    | Le moteur, sans aucun lien avec l'affichage : terrain, formations, physique, frappes, IA, règles (`rules.ts`), déroulement du match |
+| `src/render/` | Dessin du terrain et des joueurs sur le canvas                                                                                      |
+| `src/ui/`     | Écran de sélection, tableau d'affichage, résumé et statistiques                                                                     |
+| `src/main.ts` | Point d'entrée : branche l'interface et la boucle de jeu                                                                            |
 
 Les tests sont à côté du code qu'ils vérifient (`*.test.ts`). Le moteur accepte une graine
 (`createMatch({ ..., seed: 42 })`) : avec la même graine, le match se déroule exactement pareil.

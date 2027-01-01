@@ -1,5 +1,5 @@
-import { hyp } from '../core/math';
-import type { Player } from '../sim/types';
+import { hyp } from "../core/math";
+import type { Player } from "../sim/types";
 
 export interface Arm {
   shoulder: { x: number; y: number };
@@ -26,7 +26,10 @@ export function armPositions(p: Player, pr: number): [Arm, Arm] {
     const s = side * swing; // un bras vers l'avant, l'autre vers l'arrière
     return {
       shoulder: { x: p.x + sx * pr * 0.75, y: p.y + sy * pr * 0.75 },
-      hand: { x: p.x + sx * pr * 1.45 + fx * s, y: p.y + sy * pr * 1.45 + fy * s },
+      hand: {
+        x: p.x + sx * pr * 1.45 + fx * s,
+        y: p.y + sy * pr * 1.45 + fy * s,
+      },
     };
   };
   return [arm(-1), arm(1)];

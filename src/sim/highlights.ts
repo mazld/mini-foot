@@ -2,20 +2,33 @@
  * Meilleurs matchs d'une compétition : une note d'intérêt pour chaque match joué,
  * d'après son scénario (buts, suspense, retournements, fin de match, tirs au but, exploit, enjeu).
  */
-import { teamById } from '../data/teams';
-import { type Competition, type Fixture, type GoalLine, type MatchResult, fixtures } from './competition';
+import { teamById } from "../data/teams";
+import {
+  type Competition,
+  type Fixture,
+  type GoalLine,
+  type MatchResult,
+  fixtures,
+} from "./competition";
 
 /** Ce qui rend le match remarquable, affiché sous forme d'étiquettes. */
-export type Highlight = 'remontada' | 'late' | 'pens' | 'goals' | 'upset' | 'final' | 'thriller';
+export type Highlight =
+  | "remontada"
+  | "late"
+  | "pens"
+  | "goals"
+  | "upset"
+  | "final"
+  | "thriller";
 
 export const HIGHLIGHT_LABEL: Record<Highlight, string> = {
-  remontada: 'Remontada',
-  late: 'But décisif en fin de match',
-  pens: 'Tirs au but',
-  goals: 'Festival de buts',
-  upset: 'Exploit',
-  final: 'Finale',
-  thriller: 'Match à rebondissements',
+  remontada: "Remontada",
+  late: "But décisif en fin de match",
+  pens: "Tirs au but",
+  goals: "Festival de buts",
+  upset: "Exploit",
+  final: "Finale",
+  thriller: "Match à rebondissements",
 };
 
 export interface BestMatch {
@@ -37,7 +50,11 @@ const level = (id: string): number => {
 };
 
 /** Note d'intérêt d'un match joué, et ce qui le rend remarquable. */
-export function rateMatch(f: Fixture, r: MatchResult, roundName = ''): { score: number; tags: Highlight[] } {
+export function rateMatch(
+  f: Fixture,
+  r: MatchResult,
+  roundName = ""
+): { score: number; tags: Highlight[] } {
   const tags: Highlight[] = [];
   const total = r.score[0] + r.score[1];
   const margin = Math.abs(r.score[0] - r.score[1]);
@@ -65,54 +82,68 @@ export function rateMatch(f: Fixture, r: MatchResult, roundName = ''): { score: 
   }
   if (total > 0 && margin <= 1) score += 2;
   score += equalizers * 1.5 + leadChanges * 2;
-  if (equalizers + leadChanges >= 3) tags.push('thriller');
+  if (equalizers + leadChanges >= 3) tags.push("thriller");
 
-  const winnerSide: 0 | 1 | null = r.winner === f.home ? 0 : r.winner === f.away ? 1 : null;
+  const winnerSide: 0 | 1 | null =
+    r.winner === f.home ? 0 : r.winner === f.away ? 1 : null;
   // Remontada : le vainqueur a été mené puis a gagné dans le temps réglementaire,
   // ou un nul (tirs au but compris) arraché après avoir eu deux buts de retard
   const worst = Math.max(...deficit);
-  const comeback = winnerSide !== null && !r.pens ? deficit[winnerSide] : worst >= 2 ? worst : 0;
+  const comeback =
+    winnerSide !== null && !r.pens
+      ? deficit[winnerSide]
+      : worst >= 2
+        ? worst
+        : 0;
   if (comeback > 0) {
     score += 2 + comeback * 1.5;
-    tags.push('remontada');
+    tags.push("remontada");
   }
   if (lateDecider) {
     score += 3;
-    tags.push('late');
+    tags.push("late");
   }
   if (r.pens) {
     score += 3;
-    tags.push('pens');
+    tags.push("pens");
   }
-  if (total >= 6) tags.push('goals');
+  if (total >= 6) tags.push("goals");
   if (winnerSide !== null) {
-    const gap = level(winnerSide === 0 ? f.away : f.home) - level(winnerSide === 0 ? f.home : f.away);
+    const gap =
+      level(winnerSide === 0 ? f.away : f.home) -
+      level(winnerSide === 0 ? f.home : f.away);
     if (gap >= UPSET_GAP) {
       score += gap * 2.5;
-      tags.push('upset');
+      tags.push("upset");
     }
   }
   // Enjeu : en coupe, plus on avance, plus le match compte
-  if (roundName === 'Finale') {
+  if (roundName === "Finale") {
     score += 4;
-    tags.unshift('final');
-  } else if (roundName.startsWith('Demi')) score += 2;
-  else if (roundName.startsWith('Quarts')) score += 1;
+    tags.unshift("final");
+  } else if (roundName.startsWith("Demi")) score += 2;
+  else if (roundName.startsWith("Quarts")) score += 1;
   return { score: Math.round(score * 10) / 10, tags };
 }
 
 /** Les `n` meilleurs matchs déjà joués, du plus spectaculaire au moins spectaculaire. */
 export function bestMatches(c: Competition, n = 5): BestMatch[] {
-  const cup = c.config.format === 'cup';
+  const cup = c.config.format === "cup";
   const out: BestMatch[] = [];
   for (const f of fixtures(c)) {
     const result = c.results[f.id];
     if (!result) continue;
-    const { score, tags } = rateMatch(f, result, cup ? c.rounds[f.round]!.name : '');
+    const { score, tags } = rateMatch(
+      f,
+      result,
+      cup ? c.rounds[f.round]!.name : ""
+    );
     out.push({ fixture: f, result, score, tags });
   }
   // À note égale, le premier joué d'abord
-  return out.sort((a, b) => b.score - a.score || a.fixture.id - b.fixture.id).slice(0, n);
+  return out
+    .sort((a, b) => b.score - a.score || a.fixture.id - b.fixture.id)
+    .slice(0, n);
 }
 
 // ------------------------------------------------------------------
@@ -120,18 +151,27 @@ export function bestMatches(c: Competition, n = 5): BestMatch[] {
 // ------------------------------------------------------------------
 
 /** Ce qui rend le but remarquable. */
-export type GoalTag = 'longshot' | 'team' | 'solo' | 'header' | 'lob' | 'freekick' | 'corner' | 'decisive' | 'penalty';
+export type GoalTag =
+  | "longshot"
+  | "team"
+  | "solo"
+  | "header"
+  | "lob"
+  | "freekick"
+  | "corner"
+  | "decisive"
+  | "penalty";
 
 export const GOAL_TAG_LABEL: Record<GoalTag, string> = {
-  longshot: 'Frappe lointaine',
-  team: 'Action collective',
-  solo: 'Rush solitaire',
-  header: 'De la tête',
-  lob: 'Lob',
-  freekick: 'Coup franc direct',
-  corner: 'Sur corner',
-  decisive: 'But décisif',
-  penalty: 'Penalty',
+  longshot: "Frappe lointaine",
+  team: "Action collective",
+  solo: "Rush solitaire",
+  header: "De la tête",
+  lob: "Lob",
+  freekick: "Coup franc direct",
+  corner: "Sur corner",
+  decisive: "But décisif",
+  penalty: "Penalty",
 };
 
 export interface BestGoal {
@@ -152,34 +192,42 @@ const TEAM_PASSES = 3;
 const SOLO_RUN = 10;
 
 /** Note de beauté d'un but (0 pour un but contre son camp). */
-export function rateGoal(r: MatchResult, f: Fixture, index: number, roundName = ''): { score: number; tags: GoalTag[] } {
+export function rateGoal(
+  r: MatchResult,
+  f: Fixture,
+  index: number,
+  roundName = ""
+): { score: number; tags: GoalTag[] } {
   const g = r.goals[index]!;
   if (g.ownGoal) return { score: 0, tags: [] };
   const tags: GoalTag[] = [];
   const s = g.style;
   let score = 1;
   if (g.penalty) {
-    tags.push('penalty');
+    tags.push("penalty");
     score = 0.5;
   } else if (s) {
-    score += Math.max(0, s.dist - 12) * 0.3 + Math.min(s.passes, 8) * 1.2 + Math.max(0, s.carry - 3) * 0.35;
+    score +=
+      Math.max(0, s.dist - 12) * 0.3 +
+      Math.min(s.passes, 8) * 1.2 +
+      Math.max(0, s.carry - 3) * 0.35;
     if (s.freeKick) {
       score += 5;
-      tags.push('freekick');
-    } else if (s.dist >= LONG_SHOT) tags.push('longshot');
+      tags.push("freekick");
+    } else if (s.dist >= LONG_SHOT) tags.push("longshot");
     if (s.lob) {
       score += 4;
-      tags.push('lob');
+      tags.push("lob");
     }
     if (s.header) {
       score += 2;
-      tags.push('header');
+      tags.push("header");
     }
-    if (s.passes >= TEAM_PASSES) tags.push('team');
-    if (s.carry >= SOLO_RUN) tags.push('solo');
+    if (s.passes >= TEAM_PASSES) tags.push("team");
+    if (s.carry >= SOLO_RUN) tags.push("solo");
     if (s.corner && !s.freeKick) {
       score += 0.5;
-      tags.push('corner');
+      tags.push("corner");
     }
   }
   // Contexte : un but qui change l'issue dans les dernières minutes, ou en finale
@@ -190,25 +238,30 @@ export function rateGoal(r: MatchResult, f: Fixture, index: number, roundName = 
   const changes = lead === 0 || lead === 1; // égalise ou prend l'avantage
   if (changes && g.minute >= LATE_MINUTE) {
     score += 2;
-    tags.push('decisive');
+    tags.push("decisive");
   }
-  if (roundName === 'Finale') score += 1.5;
+  if (roundName === "Finale") score += 1.5;
   return { score: Math.round(score * 10) / 10, tags };
 }
 
 /** Les `n` plus beaux buts déjà marqués, du plus beau au moins beau. */
 export function bestGoals(c: Competition, n = 5): BestGoal[] {
-  const cup = c.config.format === 'cup';
+  const cup = c.config.format === "cup";
   const out: BestGoal[] = [];
   for (const f of fixtures(c)) {
     const result = c.results[f.id];
     if (!result) continue;
-    const round = cup ? c.rounds[f.round]!.name : '';
+    const round = cup ? c.rounds[f.round]!.name : "";
     result.goals.forEach((goal, index) => {
       if (goal.ownGoal) return;
       const { score, tags } = rateGoal(result, f, index, round);
       out.push({ fixture: f, result, index, goal, score, tags });
     });
   }
-  return out.sort((a, b) => b.score - a.score || a.fixture.id - b.fixture.id || a.index - b.index).slice(0, n);
+  return out
+    .sort(
+      (a, b) =>
+        b.score - a.score || a.fixture.id - b.fixture.id || a.index - b.index
+    )
+    .slice(0, n);
 }

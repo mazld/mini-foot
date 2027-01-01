@@ -1,8 +1,21 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { freeBall, outfieldOf, parkEveryone, place, testMatch } from '../test/helpers';
-import { movePlayer } from './physics';
-import type { MatchState, Player } from './types';
-import { SCAN_AFTER, hiddenByPlayer, inFieldOfView, perceivedBall, seesBall, updateVision } from './vision';
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  freeBall,
+  outfieldOf,
+  parkEveryone,
+  place,
+  testMatch,
+} from "../test/helpers";
+import { movePlayer } from "./physics";
+import type { MatchState, Player } from "./types";
+import {
+  SCAN_AFTER,
+  hiddenByPlayer,
+  inFieldOfView,
+  perceivedBall,
+  seesBall,
+  updateVision,
+} from "./vision";
 
 const DT = 1 / 60;
 let S: MatchState;
@@ -16,19 +29,19 @@ beforeEach(() => {
   p.face = 0; // regarde vers la droite
 });
 
-describe('champ de vision', () => {
-  it('voit le ballon devant lui, pas derrière', () => {
+describe("champ de vision", () => {
+  it("voit le ballon devant lui, pas derrière", () => {
     expect(inFieldOfView(p, 500, 320)).toBe(true);
     expect(inFieldOfView(p, 410, 200)).toBe(true); // sur le côté, à la limite
     expect(inFieldOfView(p, 300, 300)).toBe(false);
     expect(inFieldOfView(p, 330, 340)).toBe(false);
   });
 
-  it('sent le ballon collé à lui, même derrière', () => {
+  it("sent le ballon collé à lui, même derrière", () => {
     expect(inFieldOfView(p, 390, 300)).toBe(true);
   });
 
-  it('ne voit pas un ballon au sol caché par un autre joueur, mais le voit en l’air', () => {
+  it("ne voit pas un ballon au sol caché par un autre joueur, mais le voit en l’air", () => {
     const o = outfieldOf(S, 1)[0]!;
     place(o, 450, 300);
     freeBall(S, 520, 300);
@@ -38,15 +51,15 @@ describe('champ de vision', () => {
     expect(seesBall(S, p)).toBe(true);
   });
 
-  it('un ballon en l’air derrière lui reste invisible', () => {
+  it("un ballon en l’air derrière lui reste invisible", () => {
     freeBall(S, 250, 300);
     S.ball.z = 30;
     expect(seesBall(S, p)).toBe(false);
   });
 });
 
-describe('mémoire du ballon', () => {
-  it('se souvient du ballon vu et imagine sa trajectoire quand il ne le voit plus', () => {
+describe("mémoire du ballon", () => {
+  it("se souvient du ballon vu et imagine sa trajectoire quand il ne le voit plus", () => {
     freeBall(S, 500, 300, 200, 0);
     updateVision(S, DT);
     expect(p.mem.unseen).toBe(0);
@@ -64,7 +77,7 @@ describe('mémoire du ballon', () => {
     expect(S.ball.x).toBe(700); // le vrai ballon n'a pas bougé
   });
 
-  it('le destinataire d’une passe est prévenu par l’appel de son coéquipier', () => {
+  it("le destinataire d’une passe est prévenu par l’appel de son coéquipier", () => {
     p.face = Math.PI;
     freeBall(S, 600, 280, -300, 0);
     S.ball.target = p;
@@ -73,7 +86,7 @@ describe('mémoire du ballon', () => {
     expect(p.mem.x).toBe(600);
   });
 
-  it('au bout d’un moment sans le voir, il tourne la tête pour le chercher, même en courant', () => {
+  it("au bout d’un moment sans le voir, il tourne la tête pour le chercher, même en courant", () => {
     freeBall(S, 250, 300);
     p.face = 0;
     p.spd = 1;

@@ -22,10 +22,11 @@ export function mulberry32(seed: number): SeededRng {
 export const randomSeed = (): number => Math.floor(Math.random() * 2 ** 32);
 
 /** Nombre aléatoire dans [min, max). */
-export const range = (rng: Rng, min = 0, max = 1): number => min + rng() * (max - min);
+export const range = (rng: Rng, min = 0, max = 1): number =>
+  min + rng() * (max - min);
 
 export function pick<T>(rng: Rng, items: readonly T[]): T {
-  if (items.length === 0) throw new Error('pick : liste vide');
+  if (items.length === 0) throw new Error("pick : liste vide");
   return items[Math.floor(rng() * items.length)]!;
 }
 

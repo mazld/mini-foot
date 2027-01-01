@@ -1,21 +1,30 @@
-import type { Rng } from '../core/random';
+import type { Rng } from "../core/random";
 
-export type StatKey = 'vit' | 'passe' | 'tir' | 'def' | 'gk';
+export type StatKey = "vit" | "passe" | "tir" | "def" | "gk";
 /** Notes de 1 à 10. */
 export type Stats = Record<StatKey, number>;
 
 /** Motif du maillot. */
 export type KitPattern =
-  | 'plain'     // uni
-  | 'stripes'   // rayures verticales
-  | 'hoops'     // cerceaux horizontaux
-  | 'halves'    // moitié / moitié
-  | 'diagonal'  // coupé en diagonale (style Monaco)
-  | 'sash'      // écharpe en diagonale
-  | 'band'      // bande sur la poitrine
-  | 'hechter';  // bande centrale bordée de blanc (style PSG)
+  | "plain" // uni
+  | "stripes" // rayures verticales
+  | "hoops" // cerceaux horizontaux
+  | "halves" // moitié / moitié
+  | "diagonal" // coupé en diagonale (style Monaco)
+  | "sash" // écharpe en diagonale
+  | "band" // bande sur la poitrine
+  | "hechter"; // bande centrale bordée de blanc (style PSG)
 
-export const KIT_PATTERNS: readonly KitPattern[] = ['plain', 'stripes', 'hoops', 'halves', 'diagonal', 'sash', 'band', 'hechter'];
+export const KIT_PATTERNS: readonly KitPattern[] = [
+  "plain",
+  "stripes",
+  "hoops",
+  "halves",
+  "diagonal",
+  "sash",
+  "band",
+  "hechter",
+];
 
 /** Maillot : couleur principale (p), secondaire (s), motif, couleur d'accent (t) et des manches (sl). */
 export interface Kit {
@@ -27,11 +36,35 @@ export interface Kit {
 }
 
 /** Écusson de mon club : forme, symbole, ornements autour et au-dessus. Les couleurs sont celles du maillot domicile. */
-export const CREST_SHAPES = ['shield', 'pointed', 'scallop', 'round', 'hexagon', 'diamond'] as const;
-export const CREST_SYMBOLS = ['none', 'ball', 'star', 'bolt', 'flame', 'mountain', 'anchor', 'tower', 'heart', 'penguin'] as const;
-export const CREST_SIDES = ['none', 'laurels', 'wings'] as const;
-export const CREST_TOPS = ['none', 'crown', 'stars1', 'stars2', 'stars3'] as const;
-export const CREST_METALS = ['gold', 'silver', 'green'] as const;
+export const CREST_SHAPES = [
+  "shield",
+  "pointed",
+  "scallop",
+  "round",
+  "hexagon",
+  "diamond",
+] as const;
+export const CREST_SYMBOLS = [
+  "none",
+  "ball",
+  "star",
+  "bolt",
+  "flame",
+  "mountain",
+  "anchor",
+  "tower",
+  "heart",
+  "penguin",
+] as const;
+export const CREST_SIDES = ["none", "laurels", "wings"] as const;
+export const CREST_TOPS = [
+  "none",
+  "crown",
+  "stars1",
+  "stars2",
+  "stars3",
+] as const;
+export const CREST_METALS = ["gold", "silver", "green"] as const;
 
 export interface Crest {
   shape: (typeof CREST_SHAPES)[number];
@@ -61,7 +94,17 @@ export interface Tactic {
 }
 
 /** Championnat : Ligue 1, Premier League, Liga, Serie A, Bundesliga, Liga Portugal, Ekstraklasa, les sélections de la Coupe du Monde, ou « mon club » (MC). */
-export type League = 'L1' | 'L2' | 'PL' | 'LL' | 'SA' | 'BL' | 'LP' | 'EK' | 'WC' | 'MC';
+export type League =
+  | "L1"
+  | "L2"
+  | "PL"
+  | "LL"
+  | "SA"
+  | "BL"
+  | "LP"
+  | "EK"
+  | "WC"
+  | "MC";
 
 export interface TeamDef {
   id: string;
@@ -104,7 +147,15 @@ export interface Attributes {
 }
 
 /** Profil de joueur : change sa façon de jouer. */
-export type Trait = 'gardien' | 'buteur' | 'dribbleur' | 'meneur' | 'ailier' | 'recuperateur' | 'defenseur' | 'polyvalent';
+export type Trait =
+  | "gardien"
+  | "buteur"
+  | "dribbleur"
+  | "meneur"
+  | "ailier"
+  | "recuperateur"
+  | "defenseur"
+  | "polyvalent";
 
 /** Équipe engagée dans un match, avec le maillot effectivement porté. */
 export interface TeamState extends TeamDef {
@@ -113,7 +164,7 @@ export interface TeamState extends TeamDef {
 
 /** 0 = équipe de gauche (attaque vers la droite), 1 = équipe de droite. */
 export type Side = 0 | 1;
-export type Role = 'GK' | 'D' | 'M' | 'A';
+export type Role = "GK" | "D" | "M" | "A";
 export type Pair = [number, number];
 
 export interface Player {
@@ -166,9 +217,9 @@ export interface Player {
   red: boolean;
 }
 
-export type BallKind = 'pass' | 'shot' | null;
+export type BallKind = "pass" | "shot" | null;
 /** Issue décidée à l'avance pour un penalty (pour l'animation). */
-export type PenaltyOutcome = 'goal' | 'save' | 'miss';
+export type PenaltyOutcome = "goal" | "save" | "miss";
 
 /** Souvenir du ballon : où le joueur l'a vu pour la dernière fois, et depuis combien de temps. */
 export interface BallMemory {
@@ -209,7 +260,12 @@ export interface OffsideMark {
 }
 
 /** Remises en jeu. */
-export type RestartKind = 'throw' | 'corner' | 'goalkick' | 'freekick' | 'penalty';
+export type RestartKind =
+  | "throw"
+  | "corner"
+  | "goalkick"
+  | "freekick"
+  | "penalty";
 
 export interface Restart {
   kind: RestartKind;
@@ -240,10 +296,24 @@ export interface Shootout {
 }
 
 /** Ce qui se passe à la fin d'une pause de jeu. */
-export type Pending = { type: 'kickoff'; team: Side } | { type: 'shootoutKick' } | { type: 'end' } | null;
+export type Pending =
+  | { type: "kickoff"; team: Side }
+  | { type: "shootoutKick" }
+  | { type: "end" }
+  | null;
 
 /** Type d'événement : sert à choisir l'icône du résumé. */
-export type EventKind = 'goal' | 'yellow' | 'red' | 'offside' | 'corner' | 'penalty' | 'sub' | 'whistle' | 'shootout' | 'info';
+export type EventKind =
+  | "goal"
+  | "yellow"
+  | "red"
+  | "offside"
+  | "corner"
+  | "penalty"
+  | "sub"
+  | "whistle"
+  | "shootout"
+  | "info";
 
 export interface MatchEvent {
   minute: number;
@@ -275,7 +345,7 @@ export interface BenchPlayer {
 }
 
 /** Phase du plan de jeu de l'équipe qui a le ballon. */
-export type Phase = 'conservation' | 'progression' | 'attaque' | 'contre';
+export type Phase = "conservation" | "progression" | "attaque" | "contre";
 
 /** Plan de jeu collectif de l'équipe en possession (voir strategy.ts). */
 export interface TeamPlan {

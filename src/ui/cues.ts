@@ -2,8 +2,8 @@
  * Bruitages : ce qu'il faut faire entendre, déduit de l'état du match avant et après un pas de simulation.
  * Le moteur n'en sait rien : on regarde seulement le ballon, les événements et le score.
  */
-import { hyp } from '../core/math';
-import type { MatchState, RestartKind } from '../sim/types';
+import { hyp } from "../core/math";
+import type { MatchState, RestartKind } from "../sim/types";
 
 /**
  * - kick / shot : frappe de balle (passe, dégagement, déviation) ou tir
@@ -14,7 +14,20 @@ import type { MatchState, RestartKind } from '../sim/types';
  * - tear / flip / shine : ouverture d'un booster, carte retournée, carte rare
  * - charge / chargeLong / boom : tension qui monte (Or, Légende), puis explosion
  */
-export type Cue = 'kick' | 'shot' | 'whistle' | 'half' | 'final' | 'goal' | 'fanfare' | 'tear' | 'flip' | 'shine' | 'charge' | 'chargeLong' | 'boom';
+export type Cue =
+  | "kick"
+  | "shot"
+  | "whistle"
+  | "half"
+  | "final"
+  | "goal"
+  | "fanfare"
+  | "tear"
+  | "flip"
+  | "shine"
+  | "charge"
+  | "chargeLong"
+  | "boom";
 
 /** Ce qu'on retient de l'état du match avant un pas. */
 export interface Watch {
@@ -32,7 +45,10 @@ const KICK_MIN_SPEED = 150;
 const KICK_MIN_CHANGE = 100;
 
 const shootoutGoals = (S: MatchState): number =>
-  S.shootout ? S.shootout.kicks[0].filter(Boolean).length + S.shootout.kicks[1].filter(Boolean).length : 0;
+  S.shootout
+    ? S.shootout.kicks[0].filter(Boolean).length +
+      S.shootout.kicks[1].filter(Boolean).length
+    : 0;
 
 export function watch(S: MatchState): Watch {
   return {
@@ -50,18 +66,39 @@ export function cuesBetween(before: Watch, S: MatchState): Cue[] {
   const cues: Cue[] = [];
   const b = S.ball;
   const change = hyp(b.vx - before.vx, b.vy - before.vy);
-  if (!b.owner && hyp(b.vx, b.vy) >= KICK_MIN_SPEED && change >= KICK_MIN_CHANGE) cues.push(b.kind === 'shot' ? 'shot' : 'kick');
+  if (
+    !b.owner &&
+    hyp(b.vx, b.vy) >= KICK_MIN_SPEED &&
+    change >= KICK_MIN_CHANGE
+  )
+    cues.push(b.kind === "shot" ? "shot" : "kick");
 
   let whistle: Cue | null = null;
   for (const e of S.events.slice(before.events)) {
-    if (e.kind === 'whistle') whistle = S.over ? 'final' : e.text.startsWith('Mi-temps') ? 'half' : 'whistle';
-    else if (e.kind === 'yellow' || e.kind === 'red' || e.kind === 'offside' || e.kind === 'penalty') whistle ??= 'whistle';
+    if (e.kind === "whistle")
+      whistle = S.over
+        ? "final"
+        : e.text.startsWith("Mi-temps")
+          ? "half"
+          : "whistle";
+    else if (
+      e.kind === "yellow" ||
+      e.kind === "red" ||
+      e.kind === "offside" ||
+      e.kind === "penalty"
+    )
+      whistle ??= "whistle";
   }
   // Coup franc ou penalty accordé : l'arbitre siffle la faute
   const restart = S.restart?.kind ?? null;
-  if (restart !== before.restart && (restart === 'freekick' || restart === 'penalty')) whistle ??= 'whistle';
+  if (
+    restart !== before.restart &&
+    (restart === "freekick" || restart === "penalty")
+  )
+    whistle ??= "whistle";
   if (whistle) cues.push(whistle);
 
-  if (S.goals.length > before.goals || shootoutGoals(S) > before.shootoutGoals) cues.push('goal');
+  if (S.goals.length > before.goals || shootoutGoals(S) > before.shootoutGoals)
+    cues.push("goal");
   return cues;
 }

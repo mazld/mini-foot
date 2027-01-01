@@ -2,15 +2,30 @@
  * Bruitages, fabriqués à la volée avec Web Audio (aucun fichier son) : frappes, sifflet, clameur de la foule.
  * Le son peut être coupé ; le choix est gardé d'une visite à l'autre.
  */
-import type { Cue } from './cues';
+import type { Cue } from "./cues";
 
-export const SOUND_KEY = 'mini-foot:sound';
+export const SOUND_KEY = "mini-foot:sound";
 
 /** Son activé sauf si on l'a coupé. */
-export const soundOn = (saved: string | null | undefined): boolean => saved !== 'off';
+export const soundOn = (saved: string | null | undefined): boolean =>
+  saved !== "off";
 
 /** Écart minimal entre deux sons du même genre (secondes) : en accéléré, les frappes s'enchaînent trop vite. */
-const MIN_GAP: Record<Cue, number> = { kick: 0.06, shot: 0.1, whistle: 0.4, half: 1, final: 2, goal: 2.5, fanfare: 3, tear: 0.5, flip: 0.05, shine: 0.3, charge: 0.5, chargeLong: 1, boom: 0.5 };
+const MIN_GAP: Record<Cue, number> = {
+  kick: 0.06,
+  shot: 0.1,
+  whistle: 0.4,
+  half: 1,
+  final: 2,
+  goal: 2.5,
+  fanfare: 3,
+  tear: 0.5,
+  flip: 0.05,
+  shine: 0.3,
+  charge: 0.5,
+  chargeLong: 1,
+  boom: 0.5,
+};
 
 const VOLUME = 0.5;
 
@@ -26,7 +41,10 @@ export class Sfx {
   unlock(): void {
     if (this.muted) return;
     if (!this.ctx) {
-      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const Ctx =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
       if (!Ctx) return;
       this.ctx = new Ctx();
       this.out = this.ctx.createGain();
@@ -38,7 +56,7 @@ export class Sfx {
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state === "suspended") void this.ctx.resume();
   }
 
   setMuted(muted: boolean): void {
@@ -49,49 +67,55 @@ export class Sfx {
 
   play(cue: Cue): void {
     const ctx = this.ctx;
-    if (this.muted || !ctx || ctx.state !== 'running') return;
+    if (this.muted || !ctx || ctx.state !== "running") return;
     const now = ctx.currentTime;
     if (now - (this.last[cue] ?? -Infinity) < MIN_GAP[cue]) return;
     this.last[cue] = now;
     switch (cue) {
-      case 'kick':
+      case "kick":
         return this.thump(now, 0.35);
-      case 'shot':
+      case "shot":
         return this.thump(now, 0.8);
-      case 'whistle':
+      case "whistle":
         return this.whistle(now, 0.22);
-      case 'half':
+      case "half":
         this.whistle(now, 0.3);
         return this.whistle(now + 0.45, 0.3);
-      case 'final':
+      case "final":
         this.whistle(now, 0.3);
         this.whistle(now + 0.45, 0.3);
         return this.whistle(now + 0.9, 0.9);
-      case 'goal':
+      case "goal":
         return this.crowd(now);
-      case 'fanfare':
+      case "fanfare":
         return this.fanfare(now);
-      case 'tear':
+      case "tear":
         return this.swish(now, 0.45, 2400, 600, 0.5);
-      case 'flip':
+      case "flip":
         return this.swish(now, 0.12, 1800, 3200, 0.25);
-      case 'shine':
+      case "shine":
         return this.shine(now);
-      case 'charge':
+      case "charge":
         return this.riser(now, 1);
-      case 'chargeLong':
+      case "chargeLong":
         return this.riser(now, 2.2);
-      case 'boom':
+      case "boom":
         return this.boom(now);
     }
   }
 
   /** Souffle filtré qui glisse d'une fréquence à l'autre : papier déchiré, carte retournée. */
-  private swish(t: number, dur: number, from: number, to: number, vol: number): void {
+  private swish(
+    t: number,
+    dur: number,
+    from: number,
+    to: number,
+    vol: number
+  ): void {
     const ctx = this.ctx!;
     const src = this.noiseSource(t, dur);
     const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
+    bp.type = "bandpass";
     bp.Q.value = 1.2;
     bp.frequency.setValueAtTime(from, t);
     bp.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -107,11 +131,11 @@ export class Sfx {
     const ctx = this.ctx!;
     this.swish(t, dur, 300, 5000, 0.25);
     const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
+    osc.type = "sawtooth";
     osc.frequency.setValueAtTime(70, t);
     osc.frequency.exponentialRampToValueAtTime(420, t + dur);
     const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
+    lp.type = "lowpass";
     lp.frequency.setValueAtTime(200, t);
     lp.frequency.exponentialRampToValueAtTime(2400, t + dur);
     const g = ctx.createGain();
@@ -127,7 +151,7 @@ export class Sfx {
   private boom(t: number): void {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();
-    osc.type = 'sine';
+    osc.type = "sine";
     osc.frequency.setValueAtTime(130, t);
     osc.frequency.exponentialRampToValueAtTime(32, t + 0.8);
     const g = ctx.createGain();
@@ -145,7 +169,7 @@ export class Sfx {
     [1318.5, 1568, 1975.5, 2637].forEach((f, i) => {
       const at = t + i * 0.07;
       const osc = ctx.createOscillator();
-      osc.type = 'sine';
+      osc.type = "sine";
       osc.frequency.value = f;
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, at);
@@ -162,18 +186,22 @@ export class Sfx {
     const ctx = this.ctx!;
     // Do – Mi – Sol – Do, puis l'accord de do majeur
     const notes: [number, number, number][] = [
-      [523.25, 0, 0.16], [659.25, 0.18, 0.16], [783.99, 0.36, 0.16], [1046.5, 0.54, 1.3],
-      [659.25, 0.54, 1.3], [783.99, 0.54, 1.3],
+      [523.25, 0, 0.16],
+      [659.25, 0.18, 0.16],
+      [783.99, 0.36, 0.16],
+      [1046.5, 0.54, 1.3],
+      [659.25, 0.54, 1.3],
+      [783.99, 0.54, 1.3],
     ];
     for (const [f, at, dur] of notes) {
       const start = t + at;
       for (const detune of [-6, 6]) {
         const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
+        osc.type = "sawtooth";
         osc.frequency.value = f;
         osc.detune.value = detune;
         const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
+        lp.type = "lowpass";
         lp.frequency.setValueAtTime(900, start);
         lp.frequency.linearRampToValueAtTime(2600, start + 0.06);
         const g = ctx.createGain();
@@ -192,7 +220,7 @@ export class Sfx {
   private thump(t: number, power: number): void {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();
-    osc.type = 'sine';
+    osc.type = "sine";
     osc.frequency.setValueAtTime(170, t);
     osc.frequency.exponentialRampToValueAtTime(55, t + 0.12);
     const g = ctx.createGain();
@@ -204,7 +232,7 @@ export class Sfx {
 
     const click = this.noiseSource(t, 0.03);
     const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
+    hp.type = "highpass";
     hp.frequency.value = 1500;
     const cg = ctx.createGain();
     cg.gain.setValueAtTime(power * 0.25, t);
@@ -216,7 +244,7 @@ export class Sfx {
   private whistle(t: number, dur: number): void {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();
-    osc.type = 'triangle';
+    osc.type = "triangle";
     osc.frequency.value = 2900;
     const trill = ctx.createOscillator();
     trill.frequency.value = 32;
@@ -241,7 +269,7 @@ export class Sfx {
     const dur = 3.2;
     const src = this.noiseSource(t, dur);
     const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
+    bp.type = "bandpass";
     bp.frequency.setValueAtTime(500, t);
     bp.frequency.linearRampToValueAtTime(900, t + 0.6);
     bp.frequency.linearRampToValueAtTime(600, t + dur);
@@ -276,24 +304,24 @@ const readSaved = (): string | null => {
 export function initSound(button: HTMLElement): Sfx {
   const sfx = new Sfx(!soundOn(readSaved()));
   const apply = (): void => {
-    button.classList.toggle('muted', sfx.muted);
-    button.setAttribute('aria-pressed', String(sfx.muted));
-    const label = sfx.muted ? 'Activer les bruitages' : 'Couper les bruitages';
+    button.classList.toggle("muted", sfx.muted);
+    button.setAttribute("aria-pressed", String(sfx.muted));
+    const label = sfx.muted ? "Activer les bruitages" : "Couper les bruitages";
     button.title = label;
-    button.setAttribute('aria-label', label);
+    button.setAttribute("aria-label", label);
   };
   apply();
   button.onclick = () => {
     sfx.setMuted(!sfx.muted);
     try {
-      localStorage.setItem(SOUND_KEY, sfx.muted ? 'off' : 'on');
+      localStorage.setItem(SOUND_KEY, sfx.muted ? "off" : "on");
     } catch {
       // Stockage interdit : le choix ne vaut que pour cette visite
     }
     apply();
   };
   // Le navigateur n'autorise le son qu'après un geste : on prépare l'audio au premier clic ou toucher
-  document.addEventListener('pointerdown', () => sfx.unlock());
-  document.addEventListener('keydown', () => sfx.unlock());
+  document.addEventListener("pointerdown", () => sfx.unlock());
+  document.addEventListener("keydown", () => sfx.unlock());
   return sfx;
 }

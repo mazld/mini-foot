@@ -12,8 +12,16 @@ export interface Friend {
 export const FRIENDS_MAX = 50;
 
 /** Ajoute un ami ou met son club à jour ; un lien plus ancien que la fiche ne change rien. */
-export function addFriend(list: readonly Friend[], f: Friend): { list: readonly Friend[]; result: 'added' | 'updated' | 'old' | 'full' } {
+export function addFriend(
+  list: readonly Friend[],
+  f: Friend
+): { list: readonly Friend[]; result: "added" | "updated" | "old" | "full" } {
   const known = list.find((x) => x.id === f.id);
-  if (known) return known.at > f.at ? { list, result: 'old' } : { list: list.map((x) => (x === known ? f : x)), result: 'updated' };
-  return list.length >= FRIENDS_MAX ? { list, result: 'full' } : { list: [...list, f], result: 'added' };
+  if (known)
+    return known.at > f.at
+      ? { list, result: "old" }
+      : { list: list.map((x) => (x === known ? f : x)), result: "updated" };
+  return list.length >= FRIENDS_MAX
+    ? { list, result: "full" }
+    : { list: [...list, f], result: "added" };
 }

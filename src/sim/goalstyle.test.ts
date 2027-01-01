@@ -1,11 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { teamById } from '../data/teams';
-import { GoalWatcher } from './goalstyle';
-import { createMatch, step } from './match';
+import { describe, expect, it } from "vitest";
+import { teamById } from "../data/teams";
+import { GoalWatcher } from "./goalstyle";
+import { createMatch, step } from "./match";
 
-describe('style des buts', () => {
-  it('décrit chaque but, sans changer le match', () => {
-    const opts = { teamA: teamById('psg'), teamB: teamById('om'), playersPerTeam: 5, seed: 5, duration: 60 };
+describe("style des buts", () => {
+  it("décrit chaque but, sans changer le match", () => {
+    const opts = {
+      teamA: teamById("psg"),
+      teamB: teamById("om"),
+      playersPerTeam: 5,
+      seed: 5,
+      duration: 60,
+    };
     const S = createMatch(opts);
     const ref = createMatch(opts);
     const w = new GoalWatcher();

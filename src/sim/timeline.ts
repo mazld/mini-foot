@@ -5,10 +5,10 @@
  * Pour aller vite, on photographie l'état du match à intervalles réguliers : se placer à un
  * instant, c'est repartir de la photo la plus proche et rejouer les quelques pas qui manquent.
  */
-import { mulberry32, type SeededRng } from '../core/random';
-import { minuteLabel } from './clock';
-import { step } from './match';
-import type { MatchState, Side } from './types';
+import { mulberry32, type SeededRng } from "../core/random";
+import { minuteLabel } from "./clock";
+import { step } from "./match";
+import type { MatchState, Side } from "./types";
 
 /** Pas de simulation (secondes réelles), le même que celui du match affiché. */
 export const STEP = 1 / 60;
@@ -21,7 +21,15 @@ const CARD_LEAD = 2 / STEP;
 /** … et juste avant un tir au but ou un penalty. */
 const KICK_LEAD = 1.5 / STEP;
 
-export type MarkKind = 'goal' | 'yellow' | 'red' | 'penalty' | 'half' | 'shootout' | 'kick' | 'end';
+export type MarkKind =
+  | "goal"
+  | "yellow"
+  | "red"
+  | "penalty"
+  | "half"
+  | "shootout"
+  | "kick"
+  | "end";
 
 /** Moment fort, placé sur la frise. */
 export interface Mark {
@@ -38,14 +46,15 @@ export interface Mark {
 
 /** État du match à un instant, sans son générateur (une fonction ne se copie pas) : on garde son état à part. */
 interface Photo {
-  state: Omit<MatchState, 'rng'>;
+  state: Omit<MatchState, "rng">;
   rng: number;
 }
 
 function photograph(S: MatchState): Photo {
   const { rng, ...state } = S;
   const seeded = rng as SeededRng;
-  if (typeof seeded.state !== 'number') throw new Error('Frise : le match doit avoir une graine');
+  if (typeof seeded.state !== "number")
+    throw new Error("Frise : le match doit avoir une graine");
   return { state: structuredClone(state), rng: seeded.state };
 }
 
@@ -83,7 +92,10 @@ export class Timeline {
   get length(): number {
     if (this.sim.over) return this.sim.tick;
     // Temps réglementaire, plus un peu de temps additionnel
-    return Math.max(this.sim.tick + 1, Math.round((this.sim.dur * 1.06) / STEP));
+    return Math.max(
+      this.sim.tick + 1,
+      Math.round((this.sim.dur * 1.06) / STEP)
+    );
   }
 
   /** Joue au plus `maxSteps` pas en coulisse ; renvoie vrai quand le match est fini. */
@@ -93,17 +105,37 @@ export class Timeline {
       const half = S.half;
       const shootout = S.shootout !== null;
       step(S, STEP);
-      if (half === 1 && S.half === 2) this.mark('half', S.tick, S.tick, 'Mi-temps', null);
-      if (!shootout && S.shootout) this.mark('shootout', S.tick, S.tick, 'Fin du temps réglementaire : tirs au but', null);
+      if (half === 1 && S.half === 2)
+        this.mark("half", S.tick, S.tick, "Mi-temps", null);
+      if (!shootout && S.shootout)
+        this.mark(
+          "shootout",
+          S.tick,
+          S.tick,
+          "Fin du temps réglementaire : tirs au but",
+          null
+        );
       this.collect();
       if (S.tick % PHOTO_EVERY === 0) this.photos.push(photograph(S));
-      if (S.over) this.mark('end', S.tick, S.tick, 'Fin du match', null);
+      if (S.over) this.mark("end", S.tick, S.tick, "Fin du match", null);
     }
     return S.over;
   }
 
-  private mark(kind: MarkKind, tick: number, at: number, label: string, team: Side | null): void {
-    this.marks.push({ kind, tick, at: Math.max(0, Math.round(at)), label, team });
+  private mark(
+    kind: MarkKind,
+    tick: number,
+    at: number,
+    label: string,
+    team: Side | null
+  ): void {
+    this.marks.push({
+      kind,
+      tick,
+      at: Math.max(0, Math.round(at)),
+      label,
+      team,
+    });
   }
 
   /** Relève les événements marquants apparus au dernier pas. */
@@ -113,21 +145,21 @@ export class Timeline {
       const e = S.events[this.seen]!;
       const when = `${minuteLabel(e.minute, e.extra)} `;
       switch (e.kind) {
-        case 'goal':
+        case "goal":
           // (le « meilleur buteur » annoncé au coup de sifflet final est aussi un événement « but »)
           if (S.goals.length <= this.goals) break;
           this.goals++;
-          this.mark('goal', S.tick, S.tick - GOAL_LEAD, when + e.text, e.team);
+          this.mark("goal", S.tick, S.tick - GOAL_LEAD, when + e.text, e.team);
           break;
-        case 'yellow':
-        case 'red':
+        case "yellow":
+        case "red":
           this.mark(e.kind, S.tick, S.tick - CARD_LEAD, when + e.text, e.team);
           break;
-        case 'penalty':
-          this.mark('penalty', S.tick, S.tick, when + e.text, e.team);
+        case "penalty":
+          this.mark("penalty", S.tick, S.tick, when + e.text, e.team);
           break;
-        case 'shootout': {
-          this.mark('kick', S.tick, S.tick - KICK_LEAD, e.text, e.team);
+        case "shootout": {
+          this.mark("kick", S.tick, S.tick - KICK_LEAD, e.text, e.team);
           const kicks = e.team === null ? undefined : S.shootout?.kicks[e.team];
           this.marks.at(-1)!.miss = kicks?.at(-1) === false;
           break;
